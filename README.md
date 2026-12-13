@@ -24,6 +24,12 @@ Keep the password and key in Netlify's environment settings. The chat, draft and
 
 To archive Entry 000 or another local exchange, open **Import a transcript** and paste the question, thinking text, and answer separately. Saving creates a private draft.
 
-## Version one
+## Use the studio
 
-The studio accepts text and holds up to eight turns per conversation. Save drafts before refreshing or signing out. Each draft is a saved snapshot, and publication creates a separate public snapshot. The studio sets temperature to 0.6 and requests a 512-token thinking budget and a 1,200-token generation cap. The public page makes no model calls. The site does not embed or contact the local Ollama installation.
+Create an entry for field notes, up to three study images, and a Qwen conversation. The studio compresses JPEG, PNG and WebP files to JPEG study copies before saving. Keep your high-resolution originals elsewhere.
+
+Select **Send current notes and images with this question** to attach the current material to a Qwen call. This setting is off when you open an entry or start a new one. It sends up to 12,000 characters of notes, plus the active captions and images. Each entry holds up to eight turns. Save the draft before refreshing or leaving.
+
+Publishing copies the saved entry into the public archive. Changes to a saved draft do not change its public copy until you update that copy. The thinking text is optional. Public reads make no model calls.
+
+The studio sets temperature to 0.6 and requests a 512-token thinking budget and a 1,200-token generation cap.

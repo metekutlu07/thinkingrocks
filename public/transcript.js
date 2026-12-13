@@ -7,7 +7,10 @@ export function element(tag, value, className) {
 
 export function renderTurn(turn) {
   const article = element('article')
-  article.append(element('p', turn.question, 'transcript'))
+  if (turn.model || turn.usedMaterials) {
+    article.append(element('p', [turn.model, turn.usedMaterials && 'Field material supplied'].filter(Boolean).join(' · '), 'meta'))
+  }
+  article.append(element('p', turn.question, 'transcript question'))
   const details = element('details')
   const thinking = element('p', turn.thinking, 'transcript thinking')
   details.append(element('summary', 'Thinking'), thinking)
@@ -19,7 +22,22 @@ export function renderTurn(turn) {
 
 export function renderEntry(entry) {
   const container = element('article')
-  container.append(element('h2', entry.title), element('p', entry.model + ' · ' + entry.source, 'meta'))
+  container.append(element('h2', entry.title), element('p', [entry.model, entry.source].filter(Boolean).join(' · '), 'meta'))
+  if (entry.notes) container.append(element('p', entry.notes, 'field-text'))
+  if (entry.images?.length) {
+    const gallery = element('div', '', 'image-grid archive-images')
+    for (const image of entry.images) {
+      const figure = element('figure')
+      const picture = element('img')
+      picture.src = image.url
+      picture.alt = image.caption || 'Study image'
+      picture.loading = 'lazy'
+      figure.append(picture)
+      if (image.caption) figure.append(element('figcaption', image.caption))
+      gallery.append(figure)
+    }
+    container.append(gallery)
+  }
   for (const turn of entry.turns) container.append(renderTurn(turn).article)
   return container
 }

@@ -3,8 +3,31 @@ import { api, element, renderEntry } from './transcript.js'
 const archive = document.querySelector('#archive')
 try {
   const entries = await api('archive')
-  if (entries.length) archive.replaceChildren(...entries.map(renderEntry))
-  else archive.append(element('p', 'No published entries yet.', 'meta'))
+  for (const entry of entries) {
+    const article = element('article', '', 'archive-card')
+    const details = element('details')
+    const summary = element('summary', entry.title)
+    const content = element('div')
+    details.append(summary, content)
+    article.append(details)
+    let loading = false
+    let loaded = false
+    details.addEventListener('toggle', async () => {
+      if (!details.open || loading || loaded) return
+      loading = true
+      content.textContent = 'Loading entry…'
+      try {
+        const rendered = renderEntry(await api('archive?id=' + encodeURIComponent(entry.id)))
+        rendered.querySelector('h2').remove()
+        content.replaceChildren(rendered)
+        loaded = true
+      } catch {
+        content.textContent = 'This entry could not be opened.'
+      } finally { loading = false }
+    })
+    archive.append(article)
+  }
+  if (!entries.length) archive.append(element('p', 'No published entries yet.', 'meta'))
 } catch {
   archive.append(element('p', 'The archive is temporarily unavailable.', 'meta'))
 }

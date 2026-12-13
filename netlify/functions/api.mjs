@@ -31,16 +31,32 @@ function sessionCookie(value, age, request) {
 
 async function body(request) {
   const raw = await request.text()
-  if (raw.length > 200000) throw new RangeError('Request is too large.')
+  if (raw.length > 1800000) throw new RangeError('Request is too large.')
   return JSON.parse(raw)
 }
 
+const validId = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value)
+
+function cleanMaterial(notes = '', images = []) {
+  if (typeof notes !== 'string' || notes.length > 30000 || !Array.isArray(images) || images.length > 3) {
+    throw new RangeError('Unsupported field notes or image count.')
+  }
+  return {
+    notes,
+    images: images.map(({ url, caption = '' } = {}) => {
+      if (typeof url !== 'string' || url.length > 380000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(url) ||
+          typeof caption !== 'string' || caption.length > 220) throw new RangeError('Unsupported image or caption.')
+      return { url, caption }
+    })
+  }
+}
+
 function cleanTurn(value) {
-  const { question, thinking = '', answer } = value || {}
+  const { question, thinking = '', answer, model, usedMaterials } = value || {}
   if (typeof question !== 'string' || typeof thinking !== 'string' || typeof answer !== 'string' ||
       !question.trim() || !answer.trim() || question.length > 4000 || thinking.length > 32000 ||
       answer.length > 20000) throw new RangeError('Invalid question or transcript length.')
-  return { question, thinking, answer }
+  return { question, thinking, answer, ...(typeof model === 'string' && model.length <= 120 ? { model } : {}), ...(usedMaterials === true ? { usedMaterials: true } : {}) }
 }
 
 async function readEntries(store, prefix) {
@@ -50,6 +66,21 @@ async function readEntries(store, prefix) {
     entries.push(...values.filter(Boolean))
   }
   return entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+async function readCollection(store, prefix, id) {
+  if (id !== null) {
+    if (!validId(id)) return json({ error: 'Invalid entry.' }, 400)
+    const entry = await store.get(prefix + id, { type: 'json' })
+    return entry ? json(entry) : json({ error: 'Entry not found.' }, 404)
+  }
+  const entries = await readEntries(store, prefix)
+  return json(entries.map(({ id, title, source, model, createdAt, updatedAt, turns, images }) => ({
+    id, title, source, model, createdAt, updatedAt,
+    imageCount: images?.length ?? 0,
+    turnCount: turns.length,
+    hasThinking: turns.some(turn => Boolean(turn.thinking))
+  })))
 }
 
 export function createHandler({ env, openStore, upstreamFetch = fetch }) {
@@ -65,7 +96,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         return json({ error: 'Request must come from this site.' }, 403)
       }
       if (path === '/api/archive' && method === 'GET') {
-        return json(await readEntries(await openStore(), 'published/'))
+        return await readCollection(await openStore(), 'published/', url.searchParams.get('id'))
       }
       if (path === '/api/login' && method === 'POST') {
         if (!secret || secret.length < 32) return json({ error: 'Studio access has yet to be configured.' }, 503)
@@ -83,7 +114,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
       }
       if (path === '/api/chat' && method === 'POST') {
         if (!env.QWEN_API_KEY || !env.QWEN_BASE_URL) return json({ error: 'Add the Qwen credentials before starting a conversation.' }, 503)
-        const { question, previous = [] } = await body(request)
+        const { question, previous = [], material } = await body(request)
         if (typeof question !== 'string' || !question.trim() || question.length > 4000 || !Array.isArray(previous) || previous.length > 8) {
           return json({ error: 'Enter a question of up to 4,000 characters.' }, 400)
         }
@@ -91,7 +122,17 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           { role: 'user', content: turn.question },
           { role: 'assistant', content: turn.answer }
         ])
-        messages.push({ role: 'user', content: question.trim() })
+        let content = question.trim()
+        if (material) {
+          const { notes, images } = cleanMaterial(material.notes, material.images)
+          const context = ['Question: ' + content, 'Field notes from the researcher: ' + notes.slice(0, 12000),
+            ...images.map((image, index) => 'Image ' + (index + 1) + ' caption: ' + image.caption)]
+          content = [
+            { type: 'text', text: context.join('\n') },
+            ...images.map(({ url }) => ({ type: 'image_url', image_url: { url } }))
+          ]
+        }
+        messages.push({ role: 'user', content })
         const result = await upstreamFetch(env.QWEN_BASE_URL.replace(/\/$/, '') + '/chat/completions', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + env.QWEN_API_KEY, 'Content-Type': 'application/json' },
@@ -123,30 +164,39 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         return new Response(result.body, { headers: { ...privateHeaders, 'Content-Type': 'text/event-stream; charset=utf-8', 'X-Qwen-Model': model } })
       }
       if (path === '/api/entries' && method === 'GET') {
-        return json(await readEntries(await openStore(), 'drafts/'))
+        return await readCollection(await openStore(), 'drafts/', url.searchParams.get('id'))
       }
       if (path === '/api/entries' && method === 'POST') {
-        const { title, model: entryModel, turns, source = 'Hosted studio' } = await body(request)
-        if (typeof title !== 'string' || !title.trim() || title.length > 160 || !Array.isArray(turns) || !turns.length || turns.length > 8 ||
-            typeof entryModel !== 'string' || entryModel.length > 120 || typeof source !== 'string' || source.length > 160) {
-          return json({ error: 'Provide a title and at least one completed exchange.' }, 400)
+        const { id, title, model: entryModel = '', turns = [], source = 'Studio notebook', notes, images } = await body(request)
+        const material = cleanMaterial(notes, images)
+        if ((id !== undefined && !validId(id)) || typeof title !== 'string' || !title.trim() || title.length > 160 ||
+            !Array.isArray(turns) || turns.length > 8 || typeof entryModel !== 'string' || entryModel.length > 120 ||
+            typeof source !== 'string' || source.length > 160) {
+          return json({ error: 'Check the title and entry length.' }, 400)
         }
-        const entry = { id: randomUUID(), title: title.trim(), model: entryModel, source, createdAt: new Date().toISOString(), turns: turns.map(cleanTurn) }
         const store = await openStore()
+        const previous = id ? await store.get('drafts/' + id, { type: 'json' }) : null
+        if (id && !previous) return json({ error: 'Draft not found.' }, 404)
+        const now = new Date().toISOString()
+        const entry = {
+          id: id ?? randomUUID(), title: title.trim(), model: entryModel, source,
+          createdAt: previous?.createdAt ?? now, updatedAt: now,
+          turns: turns.map(cleanTurn), ...material
+        }
         await store.setJSON('drafts/' + entry.id, entry)
-        return json(entry, 201)
+        return json(entry, id ? 200 : 201)
       }
       if (path === '/api/publication' && method === 'POST') {
         const { id, publish, showThinking } = await body(request)
-        if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id) || typeof publish !== 'boolean') {
+        if (!validId(id) || typeof publish !== 'boolean') {
           return json({ error: 'Invalid publication request.' }, 400)
         }
         const store = await openStore()
         const entry = await store.get('drafts/' + id, { type: 'json' })
         if (!entry) return json({ error: 'Draft not found.' }, 404)
         if (publish) {
-          const turns = entry.turns.map(({ question, answer, thinking }) => ({
-            question, answer, ...(showThinking === true ? { thinking } : {})
+          const turns = entry.turns.map(({ thinking, ...turn }) => ({
+            ...turn, ...(showThinking === true ? { thinking } : {})
           }))
           await store.setJSON('published/' + id, { ...entry, turns })
         } else {
