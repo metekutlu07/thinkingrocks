@@ -41,3 +41,9 @@ The public site displays only published snapshots plus three licensed reference 
 Pin an entry or reference photograph to use it in a request. Find related entries searches saved titles, captions and notes by words from the question and the attached notes. If needed, it fills remaining places with recent entries. The API includes up to three sources, with a limited excerpt and at most one photograph per archive source. It records the titles consulted in the private transcript. The current entry’s images are a separate opt-in. The model’s answers do not change the archive.
 
 The Space Grotesk font is distributed under the SIL Open Font License included alongside the font.
+
+## Voice in the private studio
+
+Choose a voice language, click **Dictate**, then review the transcription in the question field before sending it. **Speak replies** plays the completed answer through browser speech synthesis. **Stop audio** interrupts playback, and **Read reply aloud** replays a saved reply. Thinking text is excluded from playback.
+
+The studio saves transcript text with the entry. It does not record or store audio. Speech recognition depends on the browser and may use a browser-provided online service. Typing remains available when the microphone or recognition is unavailable. No new environment variables are required.

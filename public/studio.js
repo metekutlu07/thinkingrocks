@@ -1,3 +1,4 @@
+import { createVoiceControls } from './voice.js'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 
@@ -13,6 +14,26 @@ let galleryRevision = 0
 let active = blankEntry()
 let dirty = false
 let busy = false
+
+const voice = createVoiceControls({
+  mic: get('voice-mic'), stop: get('voice-stop'), autoplay: get('voice-autoplay'),
+  locale: get('voice-locale'), question: get('question'), send: get('send-question'),
+  toolbar: get('voice-toolbar'), announce: text => { get('voice-status').textContent = text }
+})
+
+function addPlayback(article, turn) {
+  if (!voice.canSpeak || !turn.answer) return
+  const button = element('button', 'Read reply aloud', 'read-answer')
+  button.type = 'button'
+  button.onclick = () => voice.speak(turn.answer)
+  article.append(button)
+}
+
+function renderStudioTurn(turn) {
+  const row = renderTurn(turn)
+  addPlayback(row.article, turn)
+  return row.article
+}
 
 function blankEntry() {
   return { title: '', notes: '', images: [], turns: [], model: '', source: 'Studio notebook' }
@@ -44,6 +65,7 @@ function updateControls() {
   }
   get('title').readOnly = busy
   get('notes').readOnly = busy
+  voice.setBusy(busy)
 }
 
 function setBusy(value) {
@@ -87,6 +109,7 @@ function renderImages() {
 }
 
 function openEntry(entry) {
+  voice.close()
   active = { ...blankEntry(), ...entry }
   dirty = false
   get('title').value = active.title
@@ -94,7 +117,7 @@ function openEntry(entry) {
   get('question').value = ''
   get('use-material').checked = false
   get('publish-thinking').checked = Boolean(publications.get(active.id)?.hasThinking)
-  get('conversation').replaceChildren(...active.turns.map(turn => renderTurn(turn).article))
+  get('conversation').replaceChildren(...active.turns.map(renderStudioTurn))
   renderImages()
   for (const button of get('entries').querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.id === active.id))
@@ -170,6 +193,7 @@ function renderSources() {
 }
 
 function switchView(collection) {
+  if (collection) voice.close()
   get('collection-view').hidden = !collection
   get('notebook-view').hidden = collection
   get('show-collection').setAttribute('aria-pressed', String(collection))
@@ -223,6 +247,7 @@ get('collection-search').oninput = () => { shownStudies = 4; renderStudies() }
 get('more-studies').onclick = () => { shownStudies += 4; renderStudies() }
 referenceGallery(get('studio-references'), addSource)
 get('suggest').onclick = () => {
+  voice.close()
   get('find-related').checked = true
   if (active.notes.trim() || active.images.length) get('use-material').checked = true
   get('question').value = 'From the available research material, suggest one concrete experiment for the next session. Explain what to observe, what two possibilities it could distinguish, and which records led you to the suggestion.'
@@ -317,6 +342,7 @@ get('login').onsubmit = async event => {
 get('logout').onclick = async () => {
   if (!canLeave()) return
   try {
+    voice.close()
     await api('logout', {})
     dirty = false
     location.reload()
@@ -350,6 +376,7 @@ async function streamReply(response, onDelta) {
 get('reset').onclick = () => {
   if (active.turns.length && !confirm('Clear the dialogue in this entry?')) return
   if (active.turns.length) change()
+  voice.close()
   active.turns = []
   active.model = ''
   get('conversation').replaceChildren()
@@ -359,7 +386,7 @@ get('reset').onclick = () => {
 
 get('chat').onsubmit = async event => {
   event.preventDefault()
-  if (busy) return
+  if (busy || voice.recording) return
   if (active.turns.length >= 8) { chatStatus('This entry holds eight exchanges. Start a new entry to continue.'); return }
   const question = get('question').value.trim()
   if (!question) return
@@ -367,6 +394,7 @@ get('chat').onsubmit = async event => {
     ? { notes: active.notes, images: active.images } : undefined
   const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material) }
   const row = renderTurn(turn)
+  voice.stopSpeaking()
   setBusy(true)
   get('conversation').append(row.article)
   chatStatus('Waiting for Qwen…')
@@ -405,7 +433,9 @@ get('chat').onsubmit = async event => {
     active.turns.push(turn)
     get('question').value = ''
     change()
+    addPlayback(row.article, turn)
     chatStatus('Reply complete.')
+    if (!get('notebook-view').hidden) voice.speakReply(turn.answer)
   } catch (error) {
     row.article.remove()
     chatStatus(error.message)

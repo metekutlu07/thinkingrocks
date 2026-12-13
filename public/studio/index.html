@@ -86,12 +86,26 @@
         <div id="conversation" aria-label="Current conversation"></div>
         <div id="sources" class="sources" hidden></div>
         <form id="chat">
+          <div class="voice-toolbar" id="voice-toolbar" aria-label="Voice controls">
+            <button type="button" class="voice-mic" id="voice-mic" aria-pressed="false">
+              <span class="mic-symbol" aria-hidden="true"></span><span class="voice-label">Dictate</span>
+            </button>
+            <label class="voice-playback"><input id="voice-autoplay" type="checkbox" checked> Speak replies</label>
+            <button type="button" id="voice-stop" hidden>Stop audio</button>
+            <select id="voice-locale" aria-label="Voice language">
+              <option value="en-US">English</option>
+              <option value="fr-FR">Français</option>
+              <option value="tr-TR">Türkçe</option>
+              <option value="zh-CN">中文</option>
+            </select>
+          </div>
+          <p class="meta voice-status" id="voice-status" role="status"></p>
           <label for="question">Ask Qwen</label>
           <textarea id="question" maxlength="4000" rows="2" required placeholder="What is your body made of?"></textarea>
           <label class="context"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
           <label class="context"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
           <div class="actions">
-            <button class="primary">Send</button>
+            <button class="primary" id="send-question">Send</button>
             <button type="button" id="suggest">Suggest an experiment</button>
             <button type="button" id="reset">Clear</button>
           </div>
