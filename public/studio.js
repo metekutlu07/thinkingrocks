@@ -1,3 +1,4 @@
+import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
@@ -347,30 +348,6 @@ get('logout').onclick = async () => {
     dirty = false
     location.reload()
   } catch (error) { status(error.message) }
-}
-
-async function streamReply(response, onDelta) {
-  if (!response.ok) {
-    const data = await response.json()
-    throw new Error(data.error)
-  }
-  let pending = ''
-  let done = false
-  for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
-    pending += chunk
-    const lines = pending.split('\n')
-    pending = lines.pop()
-    for (const line of lines) {
-      if (!line.startsWith('data:')) continue
-      const value = line.slice(5).trim()
-      if (value === '[DONE]') { done = true; break }
-      const event = JSON.parse(value)
-      if (event.error) throw new Error('Qwen interrupted the reply.')
-      if (event.choices?.[0]?.delta) onDelta(event.choices[0].delta)
-    }
-    if (done) break
-  }
-  if (!done && pending.trim() !== 'data: [DONE]') throw new Error('The reply stream ended early. Retry the question.')
 }
 
 get('reset').onclick = () => {

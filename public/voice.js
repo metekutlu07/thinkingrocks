@@ -39,17 +39,17 @@ export function createVoiceControls({ browser = globalThis, mic, stop, autoplay,
   const synth = browser.speechSynthesis
   const canSpeak = Boolean(synth && browser.SpeechSynthesisUtterance)
   const micLabel = mic.querySelector('.voice-label')
-  let recognition = null
-  let finishDraft = null
+  let dictation = null
   let phase = 'idle'
   let busy = false
   let playback = null
 
   function sync() {
-    toolbar.dataset.listening = String(phase === 'listening')
-    mic.disabled = !Recognition || busy || phase === 'starting' || phase === 'finishing'
-    mic.setAttribute('aria-pressed', String(phase === 'listening'))
-    micLabel.textContent = phase === 'listening' ? 'Finish dictation' : 'Dictate'
+    const active = Boolean(dictation)
+    toolbar.dataset.listening = String(active)
+    mic.disabled = !Recognition || (!active && busy) || phase === 'finishing'
+    mic.setAttribute('aria-pressed', String(active))
+    micLabel.textContent = active ? 'Finish dictation' : 'Dictate'
     locale.disabled = busy || phase !== 'idle'
     autoplay.disabled = !canSpeak
     send.disabled = busy || phase !== 'idle'
@@ -66,85 +66,122 @@ export function createVoiceControls({ browser = globalThis, mic, stop, autoplay,
     if (report) announce('Playback stopped.')
   }
 
-  function cancelDictation() {
-    if (!recognition) return
-    const activeRecognition = recognition
-    recognition = null
-    phase = 'idle'
-    finishDraft?.()
-    finishDraft = null
-    activeRecognition.abort()
-    sync()
+  function updateDraft(job) {
+    const live = job.parts.map(part => part?.text).join(' ').trim()
+    question.value = [job.initial, ...job.segments, live].filter(Boolean).join(' ').slice(0, question.maxLength)
+    return live
   }
 
-  function toggleDictation() {
-    if (recognition && phase === 'listening') {
-      phase = 'finishing'
-      sync()
-      recognition.stop()
-      announce('Finishing transcription…')
-      return
+  function finishDictation(job, message, abort = false) {
+    if (dictation !== job) return
+    dictation = null
+    browser.clearTimeout(job.retryTimer)
+    browser.clearTimeout(job.finishTimer)
+    phase = 'idle'
+    updateDraft(job)
+    if (abort && job.recognition) {
+      try { job.recognition.abort() } catch { /* The browser may have already closed the session. */ }
     }
-    if (!Recognition || busy || recognition) return
-    stopSpeaking()
-    const activeRecognition = new Recognition()
-    recognition = activeRecognition
-    activeRecognition.lang = locale.value
-    activeRecognition.continuous = false
-    activeRecognition.interimResults = true
-    const initial = question.value
-    const selections = []
-    let failure = ''
-    finishDraft = () => {
-      const transcript = selections.filter(part => part?.final).map(part => part.text).join(' ').trim()
-      question.value = transcript
-        ? [initial.trimEnd(), transcript].filter(Boolean).join(' ').slice(0, question.maxLength)
-        : initial
-      return transcript
-    }
-    phase = 'starting'
-    announce('Waiting for microphone…')
     sync()
+    if (message) announce(message)
+  }
 
+  function cancelDictation() {
+    if (dictation) finishDictation(dictation, '', true)
+  }
+
+  function readyMessage(job) {
+    return job.segments.length || job.parts.some(part => part?.text.trim())
+      ? 'Dictation ready. Review the question before sending.'
+      : 'Dictation stopped. No speech detected.'
+  }
+
+  function beginRecognition(job) {
+    if (dictation !== job) return
+    const activeRecognition = new Recognition()
+    job.recognition = activeRecognition
+    job.parts = []
+    phase = 'starting'
+    sync()
+    const isCurrent = () => dictation === job && job.recognition === activeRecognition
+
+    activeRecognition.lang = job.language
+    activeRecognition.continuous = true
+    activeRecognition.interimResults = true
     activeRecognition.onstart = () => {
-      if (recognition !== activeRecognition) return
+      if (!isCurrent()) return
       phase = 'listening'
-      announce('Listening…')
+      announce('Listening. Tap Finish dictation when you’re done.')
       sync()
     }
     activeRecognition.onresult = event => {
-      if (recognition !== activeRecognition) return
-      selections.length = event.results.length
+      if (!isCurrent()) return
+      job.parts.length = event.results.length
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const part = event.results[index]
-        selections[index] = { text: part[0].transcript, final: part.isFinal }
+        job.parts[index] = { text: part[0].transcript, final: part.isFinal }
       }
-      question.value = [initial.trimEnd(), selections.map(part => part?.text).join(' ').trim()].filter(Boolean).join(' ').slice(0, question.maxLength)
+      updateDraft(job)
     }
     activeRecognition.onerror = event => {
-      if (recognition !== activeRecognition) return
-      failure = recognitionErrors[event.error] || 'Dictation stopped. You can still type your question.'
-      announce(failure)
+      if (!isCurrent() || job.stopping || event.error === 'no-speech') return
+      finishDictation(job, recognitionErrors[event.error] || 'Dictation stopped. Tap Dictate to continue.', true)
     }
     activeRecognition.onend = () => {
-      if (recognition !== activeRecognition) return
-      recognition = null
-      const transcript = finishDraft()
-      finishDraft = null
-      phase = 'idle'
+      if (!isCurrent()) return
+      const finalized = job.parts.filter(part => part?.final).map(part => part.text).join(' ').trim()
+      const segment = finalized || updateDraft(job)
+      if (segment) job.segments.push(segment)
+      job.parts = []
+      job.recognition = null
+      updateDraft(job)
+      if (job.stopping) {
+        finishDictation(job, readyMessage(job))
+        return
+      }
+      job.emptyRestarts = segment ? 0 : job.emptyRestarts + 1
+      if (job.emptyRestarts > 2) {
+        finishDictation(job, 'The browser paused dictation. Tap Dictate to continue.')
+        return
+      }
+      phase = 'starting'
+      announce('Resuming microphone…')
       sync()
-      announce(failure || (transcript ? 'Dictation ready. Review the question before sending.' : 'No speech detected.'))
-      if (!busy && transcript) question.focus()
+      job.retryTimer = browser.setTimeout(() => beginRecognition(job), 180)
     }
     try {
       activeRecognition.start()
     } catch {
-      recognition = null
-      finishDraft = null
-      phase = 'idle'
-      sync()
-      announce('Could not start dictation. Check your browser microphone settings.')
+      finishDictation(job, 'The browser couldn’t start dictation. Tap Dictate to try again.', true)
     }
+  }
+
+  function toggleDictation() {
+    if (dictation) {
+      const job = dictation
+      if (job.stopping) return
+      job.stopping = true
+      if (phase !== 'listening' || !job.recognition) {
+        finishDictation(job, readyMessage(job), true)
+        return
+      }
+      phase = 'finishing'
+      sync()
+      announce('Finishing transcription…')
+      job.finishTimer = browser.setTimeout(() => finishDictation(job, readyMessage(job), true), 2500)
+      try {
+        job.recognition.stop()
+      } catch {
+        finishDictation(job, readyMessage(job), true)
+      }
+      return
+    }
+    if (!Recognition || busy) return
+    stopSpeaking()
+    const job = { initial: question.value.trimEnd(), language: locale.value, segments: [], parts: [], emptyRestarts: 0 }
+    dictation = job
+    announce('Waiting for microphone…')
+    beginRecognition(job)
   }
 
   function speak(answer) {
