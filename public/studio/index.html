@@ -11,7 +11,7 @@
 <body class="studio-page">
   <main>
     <header class="studio-header">
-      <div><h1>Thinking Rocks</h1><p class="meta">Research studio</p></div>
+      <div><h1>Thinking Rocks<span class="accent">.</span></h1><p class="meta">Private research studio</p></div>
       <nav aria-label="Studio links"><a href="/">Public archive</a><button type="button" id="logout" hidden>Sign out</button></nav>
     </header>
     <form id="login" hidden>
@@ -20,7 +20,19 @@
       <button>Sign in</button>
     </form>
     <p id="status" role="status"></p>
-    <div id="studio" class="workbench" hidden>
+    <div id="studio" hidden>
+      <nav class="studio-tabs" aria-label="Workspace views">
+        <button id="show-notebook" type="button" aria-pressed="true">Notebook</button>
+        <button id="show-collection" type="button" aria-pressed="false">Collection</button>
+      </nav>
+      <section id="collection-view" hidden aria-labelledby="collection-title">
+        <div class="section-head"><h2 id="collection-title">Study images</h2><label class="collection-search">Find a study<input type="search" id="collection-search" placeholder="Search title or caption"></label></div>
+        <div id="study-collection" class="specimen-grid"></div>
+        <button id="more-studies" type="button" hidden>Load more images</button>
+        <div class="section-head"><h2>Reference specimens</h2><p class="meta">Sample photographs from Wikimedia Commons</p></div>
+        <div class="specimen-grid" id="studio-references"></div>
+      </section>
+      <div id="notebook-view" class="workbench">
       <aside class="entry-index" aria-labelledby="entries-title">
         <h2 id="entries-title">Entries</h2>
         <button id="new-entry" type="button">＋ New entry</button>
@@ -72,17 +84,21 @@
       <section class="dialogue" aria-labelledby="dialogue-title">
         <div class="panel-heading"><h2 id="dialogue-title">Dialogue</h2><span class="meta" id="model"></span></div>
         <div id="conversation" aria-label="Current conversation"></div>
+        <div id="sources" class="sources" hidden></div>
         <form id="chat">
           <label for="question">Ask Qwen</label>
           <textarea id="question" maxlength="4000" rows="2" required placeholder="What is your body made of?"></textarea>
-          <label class="context"><input id="use-material" type="checkbox"> Send current notes and images with this question</label>
+          <label class="context"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
+          <label class="context"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
           <div class="actions">
             <button class="primary">Send</button>
-            <button type="button" id="reset">Clear dialogue</button>
+            <button type="button" id="suggest">Suggest an experiment</button>
+            <button type="button" id="reset">Clear</button>
           </div>
           <p class="meta" id="chat-status" role="status"></p>
         </form>
       </section>
+      </div>
     </div>
   </main>
 </body>

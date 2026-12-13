@@ -1,4 +1,7 @@
+import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
+
+referenceGallery(document.querySelector('#reference-gallery'))
 
 const archive = document.querySelector('#archive')
 try {
@@ -6,7 +9,11 @@ try {
   for (const entry of entries) {
     const article = element('article', '', 'archive-card')
     const details = element('details')
-    const summary = element('summary', entry.title)
+    const summary = element('summary')
+    summary.append(element('span', entry.title), element('span', [
+      entry.imageCount ? entry.imageCount + (entry.imageCount === 1 ? ' image' : ' images') : '',
+      entry.turnCount ? 'Dialogue' : ''
+    ].filter(Boolean).join(' · ') || 'Field note', 'meta'))
     const content = element('div')
     details.append(summary, content)
     article.append(details)

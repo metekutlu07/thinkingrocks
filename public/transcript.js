@@ -17,6 +17,9 @@ export function renderTurn(turn) {
   details.hidden = !turn.thinking
   const answer = element('p', turn.answer, 'transcript')
   article.append(details, answer)
+  if (turn.consulted?.length) {
+    article.append(element('p', turn.consulted.map((title, index) => '[S' + (index + 1) + '] ' + title).join(' · '), 'meta consulted'))
+  }
   return { article, details, thinking, answer }
 }
 

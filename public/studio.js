@@ -1,3 +1,4 @@
+import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 
 const get = id => document.getElementById(id)
@@ -5,6 +6,10 @@ const status = text => { get('status').textContent = text }
 const chatStatus = text => { get('chat-status').textContent = text }
 let model = ''
 let publications = new Map()
+let entryIndex = []
+let sourceShelf = new Map()
+let shownStudies = 4
+let galleryRevision = 0
 let active = blankEntry()
 let dirty = false
 let busy = false
@@ -101,25 +106,127 @@ function openEntry(entry) {
 async function refreshEntries() {
   const [entries, published] = await Promise.all([api('entries'), api('archive')])
   publications = new Map(published.map(entry => [entry.id, entry]))
+  entryIndex = entries
   const buttons = entries.map(entry => {
     const button = element('button', '', 'entry-link')
     button.type = 'button'
     button.dataset.id = entry.id
     button.setAttribute('aria-pressed', String(entry.id === active.id))
     button.append(element('strong', entry.title), element('span', publications.has(entry.id) ? 'Published copy' : 'Draft', 'meta'))
-    button.onclick = async () => {
-      if (busy || entry.id === active.id || !canLeave()) return
-      setBusy(true)
-      try {
-        openEntry(await api('entries?id=' + encodeURIComponent(entry.id)))
-        status('')
-      } catch (error) { status(error.message) }
-      finally { setBusy(false) }
-    }
-    return button
+    button.onclick = () => selectEntry(entry.id)
+    const source = element('button', '＋')
+    source.type = 'button'
+    source.className = 'pin-entry'
+    source.setAttribute('aria-label', 'Add ' + entry.title + ' to dialogue sources')
+    source.onclick = () => addSource(entry)
+    const row = element('div', '', 'index-row')
+    row.append(button, source)
+    return row
   })
   get('entries').replaceChildren(...(buttons.length ? buttons : [element('p', 'No saved entries yet.', 'meta')]))
   updateControls()
+}
+
+async function selectEntry(id) {
+  if (busy) return
+  if (id === active.id) { switchView(false); return }
+  if (!canLeave()) return
+  setBusy(true)
+  try {
+    openEntry(await api('entries?id=' + encodeURIComponent(id)))
+    switchView(false)
+    status('')
+  } catch (error) { status(error.message) }
+  finally { setBusy(false) }
+}
+
+function addSource(entry) {
+  if (busy) return
+  if (!sourceShelf.has(entry.id) && sourceShelf.size >= 3) {
+    status('Remove a source before adding another. Each question can use up to three archive sources.')
+    return
+  }
+  sourceShelf.set(entry.id, entry.title)
+  renderSources()
+  switchView(false)
+  status('Added to dialogue sources.')
+}
+
+function renderSources() {
+  const panel = get('sources')
+  panel.hidden = sourceShelf.size === 0
+  panel.replaceChildren(element('p', 'Sources for the next question', 'meta'))
+  for (const [id, title] of sourceShelf) {
+    const button = element('button', title + ' ×')
+    button.type = 'button'
+    button.setAttribute('aria-label', 'Remove source ' + title)
+    button.onclick = () => {
+      if (busy) return
+      sourceShelf.delete(id)
+      renderSources()
+    }
+    panel.append(button)
+  }
+}
+
+function switchView(collection) {
+  get('collection-view').hidden = !collection
+  get('notebook-view').hidden = collection
+  get('show-collection').setAttribute('aria-pressed', String(collection))
+  get('show-notebook').setAttribute('aria-pressed', String(!collection))
+  if (collection) renderStudies()
+}
+
+async function renderStudies() {
+  const revision = ++galleryRevision
+  const grid = get('study-collection')
+  const query = get('collection-search').value.trim().toLowerCase()
+  const matches = entryIndex.filter(entry => entry.imageCount > 0 &&
+    [entry.title, ...(entry.captions ?? [])].join(' ').toLowerCase().includes(query))
+  get('more-studies').hidden = matches.length <= shownStudies
+  grid.replaceChildren(element('p', matches.length ? 'Loading study images…' : 'No study images found. Add images to a notebook entry and save it.', 'meta'))
+  if (!matches.length) return
+  const fetched = await Promise.allSettled(matches.slice(0, shownStudies).map(entry => api('entries?id=' + encodeURIComponent(entry.id))))
+  if (revision !== galleryRevision) return
+  grid.replaceChildren()
+  for (const result of fetched) {
+    if (result.status !== 'fulfilled') {
+      grid.append(element('p', 'An entry could not be loaded.', 'meta'))
+      continue
+    }
+    const entry = result.value
+    for (const image of entry.images) {
+      const card = element('article', '', 'specimen')
+      const opener = element('button', '', 'specimen-image')
+      opener.type = 'button'
+      opener.setAttribute('aria-label', 'Open ' + (image.caption || entry.title) + ' in notebook')
+      opener.onclick = () => selectEntry(entry.id)
+      const picture = element('img')
+      picture.src = image.url
+      picture.alt = image.caption || 'Study image'
+      picture.loading = 'lazy'
+      opener.append(picture)
+      const info = element('div', '', 'specimen-details')
+      const use = element('button', 'Add to dialogue')
+      use.type = 'button'
+      use.onclick = () => addSource(entry)
+      info.append(element('p', entry.title, 'meta'), element('h3', image.caption || 'Study image'), use)
+      card.append(opener, info)
+      grid.append(card)
+    }
+  }
+}
+
+get('show-notebook').onclick = () => switchView(false)
+get('show-collection').onclick = () => switchView(true)
+get('collection-search').oninput = () => { shownStudies = 4; renderStudies() }
+get('more-studies').onclick = () => { shownStudies += 4; renderStudies() }
+referenceGallery(get('studio-references'), addSource)
+get('suggest').onclick = () => {
+  get('find-related').checked = true
+  if (active.notes.trim() || active.images.length) get('use-material').checked = true
+  get('question').value = 'From the available research material, suggest one concrete experiment for the next session. Explain what to observe, what two possibilities it could distinguish, and which records led you to the suggestion.'
+  get('question').focus()
 }
 
 function canLeave() {
@@ -267,7 +374,10 @@ get('chat').onsubmit = async event => {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, previous: active.turns, material })
+      body: JSON.stringify({
+        question, previous: active.turns, material, sourceIds: [...sourceShelf.keys()],
+        findRelated: get('find-related').checked, excludeId: material ? active.id : undefined
+      })
     })
     let startedThinking = false
     await streamReply(response, delta => {
@@ -285,6 +395,12 @@ get('chat').onsubmit = async event => {
     })
     if (!turn.answer.trim()) throw new Error('Qwen returned an empty answer. Try a shorter prompt.')
     turn.model = response.headers.get('X-Qwen-Model') || model
+    try {
+      turn.consulted = JSON.parse(decodeURIComponent(response.headers.get('X-Archive-Context') || '%5B%5D'))
+    } catch { turn.consulted = [] }
+    if (turn.consulted.length) {
+      row.article.append(element('p', turn.consulted.map((title, index) => '[S' + (index + 1) + '] ' + title).join(' · '), 'meta consulted'))
+    }
     if (!active.model) active.model = turn.model
     active.turns.push(turn)
     get('question').value = ''

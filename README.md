@@ -33,3 +33,11 @@ Select **Send current notes and images with this question** to attach the curren
 Publishing copies the saved entry into the public archive. Changes to a saved draft do not change its public copy until you update that copy. The thinking text is optional. Public reads make no model calls.
 
 The studio sets temperature to 0.6 and requests a 512-token thinking budget and a 1,200-token generation cap.
+
+## Collection and Qwen sources
+
+The public site displays only published snapshots plus three licensed reference photographs. The private Collection view gathers your saved study images across entries. Source and license links appear with the reference photographs.
+
+Pin an entry or reference photograph to use it in a request. Find related entries searches saved titles, captions and notes by words from the question and the attached notes. If needed, it fills remaining places with recent entries. The API includes up to three sources, with a limited excerpt and at most one photograph per archive source. It records the titles consulted in the private transcript. The current entry’s images are a separate opt-in. The model’s answers do not change the archive.
+
+The Space Grotesk font is distributed under the SIL Open Font License included alongside the font.
