@@ -98,10 +98,28 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           body: JSON.stringify({ model, messages, stream: true, enable_thinking: true, thinking_budget: 512, max_tokens: 1200, temperature: 0.6 }),
           signal: AbortSignal.any([request.signal, AbortSignal.timeout(54000)])
         })
-        if (!result.ok || !result.body) {
-          await result.body?.cancel()
-          return json({ error: 'Qwen returned HTTP ' + result.status + '. Check the Model Studio key, model availability, and quota.' }, 502)
+        if (!result.ok) {
+          const details = await result.json().catch(() => null)
+          const code = details?.error?.code ?? details?.code
+          const hints = new Map([
+            ['AccessDenied.Unpurchased', 'Model Studio reports that model services are not activated for this account. Check activation and account setup in the Singapore console.'],
+            ['AllocationQuota.FreeTierOnly', 'Model Studio reports that the free quota cannot be used for this request. Check the model’s remaining quota and account setup in Singapore.'],
+            ['Model.AccessDenied', 'Check that this workspace is authorized to call the selected model.'],
+            ['access_denied', 'Check the API key’s model permissions and the workspace’s model authorization in Singapore.'],
+            ['Workspace.AccessDenied', 'Check that the API key and workspace-specific base URL belong to the same Singapore workspace.'],
+            ['Endpoint.AccessDenied', 'Check that the selected model is still available at this endpoint.'],
+            ['Arrearage', 'Model Studio reports a billing restriction. Review Usage & Billing in your Alibaba Cloud account.'],
+            ['invalid_api_key', 'Check that the API key and base URL belong to the same region and plan.']
+          ])
+          const hint = hints.get(code)
+          const requestId = details?.request_id ?? details?.error?.request_id ?? result.headers.get('x-request-id')
+          const trace = typeof requestId === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId)
+            ? ' Request ID ' + requestId + '.'
+            : ''
+          const explanation = hint ? ' (' + code + '). ' + hint : '. Check the model’s call logs in Model Studio for the provider error.'
+          return json({ error: 'Qwen returned HTTP ' + result.status + explanation + trace }, 502)
         }
+        if (!result.body) return json({ error: 'Qwen returned an empty reply stream.' }, 502)
         return new Response(result.body, { headers: { ...privateHeaders, 'Content-Type': 'text/event-stream; charset=utf-8', 'X-Qwen-Model': model } })
       }
       if (path === '/api/entries' && method === 'GET') {
