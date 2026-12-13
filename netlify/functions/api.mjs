@@ -1,0 +1,156 @@
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+
+const cookieName = 'thinking_rocks_session'
+const maxAge = 8 * 60 * 60
+const privateHeaders = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
+
+function json(value, status = 200, headers = {}) {
+  return Response.json(value, { status, headers: { ...privateHeaders, ...headers } })
+}
+
+function sameSecret(a, b) {
+  const digest = value => createHash('sha256').update(value).digest()
+  return timingSafeEqual(digest(a), digest(b))
+}
+
+function signature(payload, secret) {
+  return createHmac('sha256', secret).update('studio-session:' + payload).digest('base64url')
+}
+
+function hasSession(request, secret) {
+  const token = request.headers.get('cookie')?.split('; ').find(item => item.startsWith(cookieName + '='))?.slice(cookieName.length + 1)
+  const [expires, hash, extra] = (token || '').split('.')
+  return Boolean(secret?.length >= 32 && hash && !extra && Number(expires) > Date.now() &&
+    sameSecret(hash, signature(expires, secret)))
+}
+
+function sessionCookie(value, age, request) {
+  const secure = ['localhost', '127.0.0.1'].includes(new URL(request.url).hostname) ? '' : '; Secure'
+  return cookieName + '=' + value + '; Path=/api; HttpOnly; SameSite=Strict; Max-Age=' + age + secure
+}
+
+async function body(request) {
+  const raw = await request.text()
+  if (raw.length > 200000) throw new RangeError('Request is too large.')
+  return JSON.parse(raw)
+}
+
+function cleanTurn(value) {
+  const { question, thinking = '', answer } = value || {}
+  if (typeof question !== 'string' || typeof thinking !== 'string' || typeof answer !== 'string' ||
+      !question.trim() || !answer.trim() || question.length > 4000 || thinking.length > 32000 ||
+      answer.length > 20000) throw new RangeError('Invalid question or transcript length.')
+  return { question, thinking, answer }
+}
+
+async function readEntries(store, prefix) {
+  const entries = []
+  for await (const page of store.list({ prefix, paginate: true })) {
+    const values = await Promise.all(page.blobs.map(({ key }) => store.get(key, { type: 'json' })))
+    entries.push(...values.filter(Boolean))
+  }
+  return entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+export function createHandler({ env, openStore, upstreamFetch = fetch }) {
+  return async request => {
+    const url = new URL(request.url)
+    const path = url.pathname
+    const method = request.method
+    const secret = env.STUDIO_PASSWORD
+    const model = env.QWEN_MODEL || 'qwen3-vl-plus'
+
+    try {
+      if (method === 'POST' && request.headers.get('origin') !== url.origin) {
+        return json({ error: 'Request must come from this site.' }, 403)
+      }
+      if (path === '/api/archive' && method === 'GET') {
+        return json(await readEntries(await openStore(), 'published/'))
+      }
+      if (path === '/api/login' && method === 'POST') {
+        if (!secret || secret.length < 32) return json({ error: 'Studio access has yet to be configured.' }, 503)
+        const { password } = await body(request)
+        if (typeof password !== 'string' || !sameSecret(password, secret)) {
+          return json({ error: 'Incorrect password.' }, 401)
+        }
+        const expires = String(Date.now() + maxAge * 1000)
+        return json({ model }, 200, { 'Set-Cookie': sessionCookie(expires + '.' + signature(expires, secret), maxAge, request) })
+      }
+      if (!hasSession(request, secret)) return json({ error: 'Sign in to open the studio.' }, 401)
+      if (path === '/api/session' && method === 'GET') return json({ model })
+      if (path === '/api/logout' && method === 'POST') {
+        return json({}, 200, { 'Set-Cookie': sessionCookie('', 0, request) })
+      }
+      if (path === '/api/chat' && method === 'POST') {
+        if (!env.QWEN_API_KEY || !env.QWEN_BASE_URL) return json({ error: 'Add the Qwen credentials before starting a conversation.' }, 503)
+        const { question, previous = [] } = await body(request)
+        if (typeof question !== 'string' || !question.trim() || question.length > 4000 || !Array.isArray(previous) || previous.length > 8) {
+          return json({ error: 'Enter a question of up to 4,000 characters.' }, 400)
+        }
+        const messages = previous.map(cleanTurn).flatMap(turn => [
+          { role: 'user', content: turn.question },
+          { role: 'assistant', content: turn.answer }
+        ])
+        messages.push({ role: 'user', content: question.trim() })
+        const result = await upstreamFetch(env.QWEN_BASE_URL.replace(/\/$/, '') + '/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + env.QWEN_API_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model, messages, stream: true, enable_thinking: true, thinking_budget: 512, max_tokens: 1200, temperature: 0.6 }),
+          signal: AbortSignal.any([request.signal, AbortSignal.timeout(54000)])
+        })
+        if (!result.ok || !result.body) {
+          await result.body?.cancel()
+          return json({ error: 'Qwen returned HTTP ' + result.status + '. Check the Model Studio key, model availability, and quota.' }, 502)
+        }
+        return new Response(result.body, { headers: { ...privateHeaders, 'Content-Type': 'text/event-stream; charset=utf-8', 'X-Qwen-Model': model } })
+      }
+      if (path === '/api/entries' && method === 'GET') {
+        return json(await readEntries(await openStore(), 'drafts/'))
+      }
+      if (path === '/api/entries' && method === 'POST') {
+        const { title, model: entryModel, turns, source = 'Hosted studio' } = await body(request)
+        if (typeof title !== 'string' || !title.trim() || title.length > 160 || !Array.isArray(turns) || !turns.length || turns.length > 8 ||
+            typeof entryModel !== 'string' || entryModel.length > 120 || typeof source !== 'string' || source.length > 160) {
+          return json({ error: 'Provide a title and at least one completed exchange.' }, 400)
+        }
+        const entry = { id: randomUUID(), title: title.trim(), model: entryModel, source, createdAt: new Date().toISOString(), turns: turns.map(cleanTurn) }
+        const store = await openStore()
+        await store.setJSON('drafts/' + entry.id, entry)
+        return json(entry, 201)
+      }
+      if (path === '/api/publication' && method === 'POST') {
+        const { id, publish, showThinking } = await body(request)
+        if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id) || typeof publish !== 'boolean') {
+          return json({ error: 'Invalid publication request.' }, 400)
+        }
+        const store = await openStore()
+        const entry = await store.get('drafts/' + id, { type: 'json' })
+        if (!entry) return json({ error: 'Draft not found.' }, 404)
+        if (publish) {
+          const turns = entry.turns.map(({ question, answer, thinking }) => ({
+            question, answer, ...(showThinking === true ? { thinking } : {})
+          }))
+          await store.setJSON('published/' + id, { ...entry, turns })
+        } else {
+          await store.delete('published/' + id)
+        }
+        return json({ published: publish })
+      }
+      return json({ error: 'Route not found.' }, 404)
+    } catch (error) {
+      if (error instanceof RangeError || error instanceof SyntaxError) return json({ error: 'Invalid request or unsupported length.' }, 400)
+      if (error.name === 'TimeoutError') return json({ error: 'Qwen timed out. Try a shorter prompt.' }, 504)
+      return json({ error: 'The service could not complete this request.' }, 500)
+    }
+  }
+}
+
+export const config = { path: '/api/*' }
+
+export default createHandler({
+  env: process.env,
+  openStore: async () => {
+    const { getStore } = await import('@netlify/blobs')
+    return getStore({ name: 'thinking-rocks', consistency: 'strong' })
+  }
+})

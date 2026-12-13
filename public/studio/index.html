@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Thinking Rocks · Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/studio.js"></script>
+</head>
+<body>
+  <main>
+    <header><a href="/">Archive</a><button type="button" id="logout" hidden>Sign out</button></header>
+    <h1>Thinking Rocks</h1>
+    <p class="subtitle">Private studio</p>
+    <form id="login" hidden>
+      <label for="password">Studio password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button>Sign in</button>
+    </form>
+    <div id="studio" hidden>
+      <p class="meta" id="model"></p>
+      <section id="conversation" aria-label="Current conversation"></section>
+      <form id="chat">
+        <label for="question">Ask Qwen</label>
+        <textarea id="question" maxlength="4000" rows="2" required placeholder="What is your body made of?"></textarea>
+        <button>Send</button>
+        <button type="button" id="reset">New conversation</button>
+      </form>
+      <form id="save" hidden>
+        <label for="title">Entry title</label>
+        <input id="title" maxlength="160" required placeholder="Title of this exchange">
+        <button>Save draft</button>
+      </form>
+      <details>
+        <summary>Import a transcript</summary>
+        <form id="import">
+          <label for="importTitle">Entry title</label>
+          <input id="importTitle" maxlength="160" placeholder="Entry 000 · Before the Encounter" required>
+          <label for="importModel">Original model</label>
+          <input id="importModel" maxlength="120" value="Qwen3-VL 4B · Local Ollama" required>
+          <label for="importQuestion">Original question</label>
+          <textarea id="importQuestion" maxlength="4000" rows="2" required>What is your body made of?</textarea>
+          <label for="importThinking">Original thinking text</label>
+          <textarea id="importThinking" maxlength="32000" rows="4"></textarea>
+          <label for="importAnswer">Original answer</label>
+          <textarea id="importAnswer" maxlength="20000" rows="4" required></textarea>
+          <button>Save imported draft</button>
+        </form>
+      </details>
+      <section aria-labelledby="entries-title">
+        <h2 id="entries-title">Entries</h2>
+        <div id="entries"></div>
+      </section>
+    </div>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>
