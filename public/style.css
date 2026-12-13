@@ -281,3 +281,11 @@ button, .explore { border-radius: 0; font-family: var(--face); font-size: .88rem
 .read-answer { margin: .25rem 0 .65rem; }
 
 #voice-play { border-color: var(--accent); color: var(--accent); }
+
+.narration { margin-top: 1.15rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.narration summary { color: var(--accent); }
+.narration-options { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .8rem; }
+.narration-options select { color: var(--text); background: var(--field); border: 1px solid var(--line); padding: .4rem; }
+.narration-clip { border-top: 1px solid var(--line); padding: .45rem 0; }
+.narration-clip audio { width: 100%; }
+#narration-status:empty { display: none; }

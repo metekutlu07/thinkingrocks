@@ -1,3 +1,4 @@
+import { createNarration } from './narration.js'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js'
 import { referenceGallery } from './collection.js'
@@ -22,11 +23,18 @@ const voice = createVoiceControls({
   toolbar: get('voice-toolbar'), announce: text => { get('voice-status').textContent = text }
 })
 
+const narration = createNarration({
+  panel: get('narration'), form: get('narration-form'), script: get('narration-script'),
+  shorten: get('narration-draft'), example: get('narration-example'), language: get('narration-locale'),
+  voice: get('narration-voice'), clips: get('narration-clips'), status: get('narration-status'),
+  stopDeviceVoice: () => voice.stopSpeaking()
+})
+
 function addPlayback(article, turn) {
   if (!voice.canSpeak || !turn.answer) return
   const button = element('button', 'Read reply aloud', 'read-answer')
   button.type = 'button'
-  button.onclick = () => voice.speak(turn.answer)
+  button.onclick = () => { narration.pause(); voice.speak(turn.answer) }
   article.append(button)
 }
 
@@ -41,6 +49,7 @@ function blankEntry() {
 }
 
 function activate(session) {
+  narration.configure(session.voicePreview)
   model = session.model
   get('model').textContent = model
   get('login').hidden = true
@@ -113,6 +122,8 @@ function openEntry(entry) {
   voice.close()
   active = { ...blankEntry(), ...entry }
   voice.setLatest(active.turns.at(-1)?.answer)
+  narration.setLatest(active.turns.at(-1)?.answer)
+  narration.pause()
   dirty = false
   get('title').value = active.title
   get('notes').value = active.notes
@@ -195,7 +206,7 @@ function renderSources() {
 }
 
 function switchView(collection) {
-  if (collection) voice.close()
+  if (collection) { voice.close(); narration.pause() }
   get('collection-view').hidden = !collection
   get('notebook-view').hidden = collection
   get('show-collection').setAttribute('aria-pressed', String(collection))
@@ -357,6 +368,8 @@ get('reset').onclick = () => {
   voice.close()
   active.turns = []
   voice.setLatest('')
+  narration.setLatest('')
+  narration.pause()
   active.model = ''
   get('conversation').replaceChildren()
   get('question').value = ''
@@ -374,6 +387,7 @@ get('chat').onsubmit = async event => {
   const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material) }
   const row = renderTurn(turn)
   voice.stopSpeaking()
+  narration.pause()
   voice.prepareReply()
   setBusy(true)
   get('conversation').append(row.article)
@@ -415,6 +429,7 @@ get('chat').onsubmit = async event => {
     change()
     addPlayback(row.article, turn)
     voice.setLatest(turn.answer)
+    narration.setLatest(turn.answer)
     get('conversation').scrollTop = get('conversation').scrollHeight
     chatStatus('Reply complete.')
     if (!get('notebook-view').hidden) voice.speakReply(turn.answer)

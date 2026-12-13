@@ -112,6 +112,24 @@
           </div>
           <p class="meta" id="chat-status" role="status"></p>
         </form>
+        <details id="narration" class="narration" hidden>
+          <summary>Voice audition · Alibaba</summary>
+          <form id="narration-form">
+            <label for="narration-script">Spoken passage</label>
+            <textarea id="narration-script" rows="3" maxlength="600" required></textarea>
+            <div class="actions">
+              <button type="button" id="narration-draft">Shorten latest reply</button>
+              <button type="button" id="narration-example">Use test passage</button>
+            </div>
+            <div class="narration-options">
+              <label>Voice <select id="narration-voice"><option>Serena</option><option>Cherry</option></select></label>
+              <label>Language <select id="narration-locale"><option value="en-US">English</option><option value="fr-FR">Français</option><option value="zh-CN">中文</option></select></label>
+            </div>
+            <button type="submit" class="primary">Generate clip</button>
+            <p id="narration-status" class="meta" role="status"></p>
+          </form>
+          <div id="narration-clips" class="narration-clips"></div>
+        </details>
       </section>
       </div>
     </div>

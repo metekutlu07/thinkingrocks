@@ -47,3 +47,9 @@ The Space Grotesk font is distributed under the SIL Open Font License included a
 Choose a voice language, click **Dictate**, then review the transcription in the question field before sending it. **Speak replies** plays the completed answer through browser speech synthesis. **Stop audio** interrupts playback, and **Read reply aloud** replays a saved reply. Thinking text is excluded from playback.
 
 The studio saves transcript text with the entry. It does not record or store audio. Speech recognition depends on the browser and may use a browser-provided online service. Typing remains available when the microphone or recognition is unavailable. No new environment variables are required.
+
+## Optional hosted voice audition
+
+In the Singapore Model Studio Free Quota tab, locate **qwen3-tts-flash** and enable **Stop-on-Exhaust** if you want to limit speech generation to its separate free quota. This is separate from the quota for qwen3-vl-plus. To expose **Voice audition · Alibaba** in the private studio, add `QWEN_TTS_ENABLED=true` to the Netlify Functions environment and redeploy. The audition reuses the configured Singapore `QWEN_API_KEY` and `QWEN_BASE_URL`.
+
+Use the test passage or generate and review a short spoken script from the latest Qwen reply. Generate the same script with Serena and Cherry and compare the clips using their play buttons. Hosted auditions send only the spoken passage to the speech model. Shortening sends the latest written answer to the chat model. Speech clips stay in the current page and are not written to the collection. The built-in voice and the original written transcript remain available. Hosted auditions offer English, French and Mandarin. Use the built-in voice for Turkish.

@@ -1,3 +1,4 @@
+import { voicePreview, voicePreviewEnabled } from '../lib/voice-preview.mjs'
 import { references } from '../../public/references.js'
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 
@@ -118,6 +119,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
     const method = request.method
     const secret = env.STUDIO_PASSWORD
     const model = env.QWEN_MODEL || 'qwen3-vl-plus'
+    const session = { model, voicePreview: voicePreviewEnabled(env) }
 
     try {
       if (method === 'POST' && request.headers.get('origin') !== url.origin) {
@@ -133,12 +135,18 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           return json({ error: 'Incorrect password.' }, 401)
         }
         const expires = String(Date.now() + maxAge * 1000)
-        return json({ model }, 200, { 'Set-Cookie': sessionCookie(expires + '.' + signature(expires, secret), maxAge, request) })
+        return json(session, 200, { 'Set-Cookie': sessionCookie(expires + '.' + signature(expires, secret), maxAge, request) })
       }
       if (!hasSession(request, secret)) return json({ error: 'Sign in to open the studio.' }, 401)
-      if (path === '/api/session' && method === 'GET') return json({ model })
+      if (path === '/api/session' && method === 'GET') return json(session)
       if (path === '/api/logout' && method === 'POST') {
         return json({}, 200, { 'Set-Cookie': sessionCookie('', 0, request) })
+      }
+      if (method === 'POST' && (path === '/api/voice-script' || path === '/api/voice-clip')) {
+        const { status, ...result } = await voicePreview({
+          path, body: await body(request), env, model, fetcher: upstreamFetch, signal: request.signal
+        })
+        return json(result, status)
       }
       if (path === '/api/chat' && method === 'POST') {
         if (!env.QWEN_API_KEY || !env.QWEN_BASE_URL) return json({ error: 'Add the Qwen credentials before starting a conversation.' }, 503)
