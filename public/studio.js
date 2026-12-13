@@ -28,7 +28,12 @@ const narration = createNarration({
   full: get('narration-full'), shorten: get('narration-draft'), example: get('narration-example'), language: get('narration-locale'),
   voice: get('narration-voice'), clips: get('narration-clips'), status: get('narration-status'),
   count: get('narration-count'), auto: get('narration-auto'), cancel: get('narration-cancel'),
+  spoken: get('spoken-reply'), spokenStatus: get('spoken-reply-status'), voicePicker: get('reply-voice'),
   stopDeviceVoice: () => voice.stopSpeaking()
+})
+
+get('voice-mic').addEventListener('click', () => {
+  if (voice.recording) narration.pause()
 })
 
 function addPlayback(article, turn) {
@@ -124,7 +129,7 @@ function openEntry(entry) {
   active = { ...blankEntry(), ...entry }
   voice.setLatest(active.turns.at(-1)?.answer)
   narration.setLatest(active.turns.at(-1)?.answer)
-  narration.pause()
+  narration.clearReply()
   dirty = false
   get('title').value = active.title
   get('notes').value = active.notes
@@ -369,8 +374,9 @@ get('reset').onclick = () => {
   voice.close()
   active.turns = []
   voice.setLatest('')
+  voice.clearSpoken()
   narration.setLatest('')
-  narration.pause()
+  narration.clearReply()
   active.model = ''
   get('conversation').replaceChildren()
   get('question').value = ''
@@ -389,7 +395,8 @@ get('chat').onsubmit = async event => {
   const row = renderTurn(turn)
   voice.stopSpeaking()
   narration.pause()
-  voice.prepareReply()
+  const replyVoiceLocale = get('voice-autoplay').checked ? narration.prepareReply(voice.spokenLocale) : ''
+  if (!replyVoiceLocale) voice.prepareReply()
   setBusy(true)
   get('conversation').append(row.article)
   chatStatus('Waiting for Qwen…')
@@ -427,13 +434,14 @@ get('chat').onsubmit = async event => {
     if (!active.model) active.model = turn.model
     active.turns.push(turn)
     get('question').value = ''
+    voice.clearSpoken()
     change()
     addPlayback(row.article, turn)
     voice.setLatest(turn.answer)
     narration.setLatest(turn.answer)
     get('conversation').scrollTop = get('conversation').scrollHeight
     chatStatus('Reply complete.')
-    if (!get('notebook-view').hidden && get('voice-autoplay').checked && !narration.speakLatest()) {
+    if (!get('notebook-view').hidden && get('voice-autoplay').checked && !narration.speakLatest(replyVoiceLocale)) {
       voice.speakReply(turn.answer)
     }
   } catch (error) {

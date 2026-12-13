@@ -289,3 +289,7 @@ button, .explore { border-radius: 0; font-family: var(--face); font-size: .88rem
 .narration-clip { border-top: 1px solid var(--line); padding: .45rem 0; }
 .narration-clip audio { width: 100%; }
 #narration-status:empty { display: none; }
+
+#spoken-reply { display: block; width: 100%; margin-top: .55rem; }
+#reply-voice { background: transparent; border-color: var(--line); }
+.voice-mic { font-weight: 600; }

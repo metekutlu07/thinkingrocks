@@ -48,6 +48,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   let busy = false
   let playback = null
   let latest = ''
+  let spokenLocale = ''
   let primer = null
   let primed = false
 
@@ -56,7 +57,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     toolbar.dataset.listening = String(active)
     mic.disabled = !Recognition || (!active && busy) || phase === 'finishing'
     mic.setAttribute('aria-pressed', String(active))
-    micLabel.textContent = active ? 'Finish dictation' : 'Dictate'
+    micLabel.textContent = active ? 'Done speaking' : 'Speak'
     locale.disabled = busy || phase !== 'idle'
     autoplay.disabled = !canSpeak
     send.disabled = busy || phase !== 'idle'
@@ -88,7 +89,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     browser.clearTimeout(job.retryTimer)
     browser.clearTimeout(job.finishTimer)
     phase = 'idle'
-    updateDraft(job)
+    const captured = updateDraft(job)
+    if (job.segments.length || captured) spokenLocale = job.language
     if (abort && job.recognition) {
       try { job.recognition.abort() } catch { /* The browser may have already closed the session. */ }
     }
@@ -102,8 +104,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
 
   function readyMessage(job) {
     return job.segments.length || job.parts.some(part => part?.text.trim())
-      ? 'Dictation ready. Review the question before sending.'
-      : 'Dictation stopped. No speech detected.'
+      ? 'Voice question ready. Review it, then send.'
+      : 'No speech captured.'
   }
 
   function beginRecognition(job) {
@@ -121,7 +123,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     activeRecognition.onstart = () => {
       if (!isCurrent()) return
       phase = 'listening'
-      announce('Listening. Tap Finish dictation when you’re done.')
+      announce('Listening. Tap Done speaking when you’re ready.')
       sync()
     }
     activeRecognition.onresult = event => {
@@ -135,7 +137,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     }
     activeRecognition.onerror = event => {
       if (!isCurrent() || job.stopping || event.error === 'no-speech') return
-      finishDictation(job, recognitionErrors[event.error] || 'Dictation stopped. Tap Dictate to continue.', true)
+      finishDictation(job, recognitionErrors[event.error] || 'The microphone stopped. Tap Speak to continue.', true)
     }
     activeRecognition.onend = () => {
       if (!isCurrent()) return
@@ -151,7 +153,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       }
       job.emptyRestarts = segment ? 0 : job.emptyRestarts + 1
       if (job.emptyRestarts > 2) {
-        finishDictation(job, 'The browser paused dictation. Tap Dictate to continue.')
+        finishDictation(job, 'The microphone paused. Tap Speak to continue.')
         return
       }
       phase = 'starting'
@@ -162,7 +164,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     try {
       activeRecognition.start()
     } catch {
-      finishDictation(job, 'The browser couldn’t start dictation. Tap Dictate to try again.', true)
+      finishDictation(job, 'The microphone didn’t start. Tap Speak to try again.', true)
     }
   }
 
@@ -274,6 +276,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     next()
   }
 
+  question.addEventListener('input', () => { if (!question.value.trim()) spokenLocale = '' })
   mic.addEventListener('click', toggleDictation)
   play.addEventListener('click', () => { if (latest) speak(latest) })
   stop.addEventListener('click', () => stopSpeaking(true))
@@ -284,6 +287,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   return {
     canSpeak,
     get recording() { return phase !== 'idle' },
+    get spokenLocale() { return spokenLocale },
+    clearSpoken() { spokenLocale = '' },
     setBusy(value) { busy = value; sync() },
     prepareReply,
     setLatest(answer) { latest = answer || ''; sync() },
@@ -292,6 +297,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     stopSpeaking,
     close() {
       cancelDictation()
+      spokenLocale = ''
       stopSpeaking()
       if (Recognition) announce('')
     }

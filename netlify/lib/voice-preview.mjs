@@ -3,7 +3,7 @@ const langs = new Map([
   ['fr-FR', 'French'],
   ['zh-CN', 'Chinese']
 ])
-const voices = new Set(['Serena', 'Cherry', 'Ethan', 'Maia', 'Kai', 'Neil', 'Elias'])
+const voices = new Set(['Dylan', 'Serena', 'Cherry', 'Ethan', 'Maia', 'Kai', 'Neil', 'Elias'])
 const maxClipBytes = 2500000
 
 export function voicePreviewEnabled(env) {

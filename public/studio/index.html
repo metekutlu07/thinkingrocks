@@ -88,9 +88,10 @@
         <form id="chat">
           <div class="voice-toolbar" id="voice-toolbar" aria-label="Voice controls">
             <button type="button" class="voice-mic" id="voice-mic" aria-pressed="false">
-              <span class="mic-symbol" aria-hidden="true"></span><span class="voice-label">Dictate</span>
+              <span class="mic-symbol" aria-hidden="true"></span><span class="voice-label">Speak</span>
             </button>
             <label class="voice-playback"><input id="voice-autoplay" type="checkbox" checked> Speak replies</label>
+            <button type="button" id="reply-voice" hidden>Reply voice · Dylan</button>
             <button type="button" id="voice-play" hidden>▶ Play reply</button>
             <button type="button" id="voice-stop" hidden>Stop audio</button>
             <select id="voice-locale" aria-label="Voice language">
@@ -101,19 +102,21 @@
             </select>
           </div>
           <p class="meta voice-status" id="voice-status" role="status"></p>
+          <p class="meta voice-status" id="spoken-reply-status" role="status"></p>
+          <audio id="spoken-reply" controls preload="none" aria-label="Latest spoken reply" hidden></audio>
           <label for="question">Ask Qwen</label>
           <textarea id="question" maxlength="4000" rows="2" required placeholder="What is your body made of?"></textarea>
           <label class="context"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
           <label class="context"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
           <div class="actions">
-            <button class="primary" id="send-question">Send</button>
+            <button class="primary" id="send-question">Send question</button>
             <button type="button" id="suggest">Suggest an experiment</button>
             <button type="button" id="reset">Clear</button>
           </div>
           <p class="meta" id="chat-status" role="status"></p>
         </form>
         <details id="narration" class="narration" hidden>
-          <summary>Voice audition · Alibaba</summary>
+          <summary>Reply voice &amp; audition</summary>
           <form id="narration-form">
             <label for="narration-script">Spoken passage</label>
             <textarea id="narration-script" rows="4" maxlength="20000" required></textarea>
@@ -125,19 +128,20 @@
             <div class="narration-options">
               <label>Voice
                 <select id="narration-voice">
-                  <option value="Serena">Serena · gentle</option>
-                  <option value="Cherry">Cherry · warm</option>
-                  <option value="Ethan">Ethan · energetic</option>
-                  <option value="Maia">Maia · intimate</option>
+                  <option value="Dylan" selected>Beijing-Xiaodong · Dylan</option>
                   <option value="Kai">Kai · relaxed</option>
                   <option value="Neil">Neil · measured</option>
+                  <option value="Ethan">Ethan · energetic</option>
+                  <option value="Serena">Serena · gentle</option>
+                  <option value="Cherry">Cherry · warm</option>
+                  <option value="Maia">Maia · intimate</option>
                   <option value="Elias">Elias · explanatory</option>
                 </select>
               </label>
               <label>Language <select id="narration-locale"><option value="en-US">English</option><option value="fr-FR">Français</option><option value="zh-CN">中文</option></select></label>
             </div>
             <p class="meta"><a href="https://www.alibabacloud.com/help/en/model-studio/qwen-tts-voice-list" target="_blank" rel="noopener noreferrer">Listen to the Alibaba voice catalogue ↗</a></p>
-            <label class="context"><input type="checkbox" id="narration-auto"> Use Alibaba for spoken replies this session</label>
+            <label class="context"><input type="checkbox" id="narration-auto"> Use the selected voice for typed questions too</label>
             <p class="meta" id="narration-count"></p>
             <div class="actions">
               <button type="submit" class="primary">Generate audio</button>
