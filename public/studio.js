@@ -17,7 +17,7 @@ let dirty = false
 let busy = false
 
 const voice = createVoiceControls({
-  mic: get('voice-mic'), stop: get('voice-stop'), autoplay: get('voice-autoplay'),
+  mic: get('voice-mic'), play: get('voice-play'), stop: get('voice-stop'), autoplay: get('voice-autoplay'),
   locale: get('voice-locale'), question: get('question'), send: get('send-question'),
   toolbar: get('voice-toolbar'), announce: text => { get('voice-status').textContent = text }
 })
@@ -112,6 +112,7 @@ function renderImages() {
 function openEntry(entry) {
   voice.close()
   active = { ...blankEntry(), ...entry }
+  voice.setLatest(active.turns.at(-1)?.answer)
   dirty = false
   get('title').value = active.title
   get('notes').value = active.notes
@@ -355,6 +356,7 @@ get('reset').onclick = () => {
   if (active.turns.length) change()
   voice.close()
   active.turns = []
+  voice.setLatest('')
   active.model = ''
   get('conversation').replaceChildren()
   get('question').value = ''
@@ -372,6 +374,7 @@ get('chat').onsubmit = async event => {
   const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material) }
   const row = renderTurn(turn)
   voice.stopSpeaking()
+  voice.prepareReply()
   setBusy(true)
   get('conversation').append(row.article)
   chatStatus('Waiting for Qwen…')
@@ -411,6 +414,8 @@ get('chat').onsubmit = async event => {
     get('question').value = ''
     change()
     addPlayback(row.article, turn)
+    voice.setLatest(turn.answer)
+    get('conversation').scrollTop = get('conversation').scrollHeight
     chatStatus('Reply complete.')
     if (!get('notebook-view').hidden) voice.speakReply(turn.answer)
   } catch (error) {

@@ -279,3 +279,5 @@ button, .explore { border-radius: 0; font-family: var(--face); font-size: .88rem
 .voice-status { margin: .4rem 0 0; color: var(--accent); }
 .voice-status:empty { display: none; }
 .read-answer { margin: .25rem 0 .65rem; }
+
+#voice-play { border-color: var(--accent); color: var(--accent); }

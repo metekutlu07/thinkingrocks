@@ -34,7 +34,7 @@ export function speechChunks(markdown, locale) {
   }).filter(Boolean)
 }
 
-export function createVoiceControls({ browser = globalThis, mic, stop, autoplay, locale, question, send, toolbar, announce }) {
+export function createVoiceControls({ browser = globalThis, mic, play, stop, autoplay, locale, question, send, toolbar, announce }) {
   const Recognition = browser.SpeechRecognition || browser.webkitSpeechRecognition
   const synth = browser.speechSynthesis
   const canSpeak = Boolean(synth && browser.SpeechSynthesisUtterance)
@@ -43,6 +43,9 @@ export function createVoiceControls({ browser = globalThis, mic, stop, autoplay,
   let phase = 'idle'
   let busy = false
   let playback = null
+  let latest = ''
+  let primer = null
+  let primed = false
 
   function sync() {
     const active = Boolean(dictation)
@@ -54,12 +57,15 @@ export function createVoiceControls({ browser = globalThis, mic, stop, autoplay,
     autoplay.disabled = !canSpeak
     send.disabled = busy || phase !== 'idle'
     question.readOnly = phase !== 'idle'
-    stop.hidden = !playback
+    play.hidden = !canSpeak || !latest || Boolean(playback?.started)
+    play.disabled = busy
+    stop.hidden = !playback?.started
     stop.disabled = false
   }
 
   function stopSpeaking(report = false) {
     if (!playback) return
+    browser.clearTimeout(playback.startTimer)
     playback = null
     synth.cancel()
     sync()
@@ -184,14 +190,36 @@ export function createVoiceControls({ browser = globalThis, mic, stop, autoplay,
     beginRecognition(job)
   }
 
+  function prepareReply() {
+    if (!canSpeak || !autoplay.checked || primed) return
+    // Safari can ignore speech queued after the network round trip. Initialize it
+    // synchronously from Send, while the submit gesture is still active.
+    primer = new browser.SpeechSynthesisUtterance('.')
+    primer.lang = locale.value
+    primer.volume = 0
+    primer.onend = () => { primer = null }
+    primer.onerror = () => { primer = null; primed = false }
+    try {
+      primed = true
+      synth.speak(primer)
+    } catch {
+      primer = null
+      primed = false
+    }
+  }
+
   function speak(answer) {
     if (!canSpeak) return
     stopSpeaking()
     cancelDictation()
+    if (primer) {
+      primer = null
+      synth.cancel()
+    }
     const language = locale.value
     const chunks = speechChunks(answer, language)
     if (!chunks.length) return
-    const job = { chunks, index: 0 }
+    const job = { index: 0, started: false }
     playback = job
     sync()
     const voices = synth.getVoices()
@@ -199,6 +227,13 @@ export function createVoiceControls({ browser = globalThis, mic, stop, autoplay,
     const matching = voices.filter(voice => voice.lang.split('-')[0] === prefix)
     const voice = matching.find(item => item.lang === language && item.localService) ||
       matching.find(item => item.localService) || matching.find(item => item.lang === language) || matching[0]
+
+    function failed() {
+      if (playback !== job) return
+      stopSpeaking()
+      announce('Playback didn’t start. Tap Play reply to try again.')
+    }
+
     function next() {
       if (playback !== job) return
       if (job.index === chunks.length) {
@@ -212,20 +247,31 @@ export function createVoiceControls({ browser = globalThis, mic, stop, autoplay,
       utterance.rate = 0.94
       if (voice) utterance.voice = voice
       job.utterance = utterance
-      utterance.onend = next
-      utterance.onerror = () => {
+      utterance.onstart = () => {
         if (playback !== job) return
-        playback = null
+        browser.clearTimeout(job.startTimer)
+        job.started = true
         sync()
-        announce('Playback couldn’t start or was interrupted. Try Read reply.')
+        announce('Reading Qwen’s reply…')
       }
-      synth.speak(utterance)
+      utterance.onend = () => {
+        browser.clearTimeout(job.startTimer)
+        next()
+      }
+      utterance.onerror = failed
+      job.startTimer = browser.setTimeout(failed, 3000)
+      try {
+        synth.speak(utterance)
+      } catch {
+        failed()
+      }
     }
-    announce('Reading Qwen’s reply…')
+    announce('Starting audio…')
     next()
   }
 
   mic.addEventListener('click', toggleDictation)
+  play.addEventListener('click', () => { if (latest) speak(latest) })
   stop.addEventListener('click', () => stopSpeaking(true))
   autoplay.addEventListener('change', () => { if (!autoplay.checked) stopSpeaking(true) })
   if (!Recognition) announce('Dictation is unavailable in this browser. You can type your question.')
@@ -235,6 +281,8 @@ export function createVoiceControls({ browser = globalThis, mic, stop, autoplay,
     canSpeak,
     get recording() { return phase !== 'idle' },
     setBusy(value) { busy = value; sync() },
+    prepareReply,
+    setLatest(answer) { latest = answer || ''; sync() },
     speak,
     speakReply(answer) { if (autoplay.checked) speak(answer) },
     stopSpeaking,
