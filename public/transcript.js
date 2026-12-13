@@ -45,9 +45,10 @@ export function renderEntry(entry) {
   return container
 }
 
-export async function api(path, payload) {
+export async function api(path, payload, { signal } = {}) {
   const response = await fetch('/api/' + path, payload === undefined ? {} : {
     method: 'POST',
+    signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   })

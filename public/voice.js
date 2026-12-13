@@ -7,8 +7,8 @@ const recognitionErrors = {
   'language-not-supported': 'Try a different voice language, or type your question.'
 }
 
-export function speechChunks(markdown, locale) {
-  const clean = markdown
+export function spokenText(markdown) {
+  return markdown
     .replace(/\x60{3}[\s\S]*?\x60{3}/g, ' ')
     .replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\[S\d+\]/gi, ' ')
@@ -18,6 +18,10 @@ export function speechChunks(markdown, locale) {
     .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+export function speechChunks(markdown, locale) {
+  const clean = spokenText(markdown)
   if (!clean) return []
   const sentences = typeof Intl.Segmenter === 'function'
     ? [...new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(clean)].map(item => item.segment.trim())

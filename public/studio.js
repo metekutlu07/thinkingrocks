@@ -25,8 +25,9 @@ const voice = createVoiceControls({
 
 const narration = createNarration({
   panel: get('narration'), form: get('narration-form'), script: get('narration-script'),
-  shorten: get('narration-draft'), example: get('narration-example'), language: get('narration-locale'),
+  full: get('narration-full'), shorten: get('narration-draft'), example: get('narration-example'), language: get('narration-locale'),
   voice: get('narration-voice'), clips: get('narration-clips'), status: get('narration-status'),
+  count: get('narration-count'), auto: get('narration-auto'), cancel: get('narration-cancel'),
   stopDeviceVoice: () => voice.stopSpeaking()
 })
 
@@ -432,7 +433,9 @@ get('chat').onsubmit = async event => {
     narration.setLatest(turn.answer)
     get('conversation').scrollTop = get('conversation').scrollHeight
     chatStatus('Reply complete.')
-    if (!get('notebook-view').hidden) voice.speakReply(turn.answer)
+    if (!get('notebook-view').hidden && get('voice-autoplay').checked && !narration.speakLatest()) {
+      voice.speakReply(turn.answer)
+    }
   } catch (error) {
     row.article.remove()
     chatStatus(error.message)
