@@ -1,0 +1,29 @@
+# Thinking Rocks
+
+A public archive at `/` and a password-protected studio at `/studio/`. The studio streams Qwen replies through a Netlify Function and stores drafts and published snapshots in Netlify Blobs. Public reads access published snapshots only.
+
+## Deploy on Netlify
+
+1. Import the GitHub repository as a new Netlify project. Netlify reads the function and publish paths from `netlify.toml`.
+2. Activate Alibaba Cloud Model Studio in the Singapore region. Enable **Free Quota Only** in Model Studio before using the endpoint if you want inference to stop at the free limit.
+3. Add these environment variables to the Netlify site with Functions access. Redeploy after adding them.
+
+| Name | Value |
+|---|---|
+| `STUDIO_PASSWORD` | A random secret of at least 32 characters. Generate one with a password manager or `openssl rand -hex 32`. |
+| `QWEN_API_KEY` | The key for your Singapore Model Studio workspace. |
+| `QWEN_BASE_URL` | The OpenAI-compatible base URL from Model Studio, ending in `/compatible-mode/v1`. Copy the workspace-specific URL from the console. |
+| `QWEN_MODEL` | Optional. Defaults to `qwen3-vl-plus`. Use a model that supports thinking mode in your region. |
+
+4. Open the Netlify URL and sign in at `/studio/`. Ask a question and check that thinking text and the answer both appear. Save the exchange as a draft. Open the public archive in a signed-out window, then publish the entry and check it there. Select **Include thinking text in public entry** only if you want that text to be public.
+5. Connect `thinkingrocks.com` in Netlify domain management once the preview works.
+
+Keep the password and key in Netlify's environment settings. The chat, draft and publishing endpoints require the studio session. Sessions last eight hours. Rotating the studio password invalidates existing sessions.
+
+## Entry 000 and imported transcripts
+
+To archive Entry 000 or another local exchange, open **Import a transcript** and paste the question, thinking text, and answer separately. Saving creates a private draft.
+
+## Version one
+
+The studio accepts text and holds up to eight turns per conversation. Save drafts before refreshing or signing out. Each draft is a saved snapshot, and publication creates a separate public snapshot. The studio sets temperature to 0.6 and requests a 512-token thinking budget and a 1,200-token generation cap. The public page makes no model calls. The site does not embed or contact the local Ollama installation.
