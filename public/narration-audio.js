@@ -97,3 +97,31 @@ export function combineWaves(clips) {
   view.setUint32(header.length - 4, length, true)
   return new Blob([header, ...waves.map(clip => clip.data), new Uint8Array(length % 2)], { type: 'audio/wav' })
 }
+
+
+// Downsample 16-bit PCM levels to 40 frames per second for voice animation.
+export function waveEnvelope(bytes) {
+  try {
+    const { format, data } = readWave(bytes)
+    const spec = new DataView(format.buffer, format.byteOffset, format.byteLength)
+    const rate = spec.getUint32(4, true)
+    const stride = spec.getUint16(12, true)
+    if (spec.getUint16(0, true) !== 1 || spec.getUint16(14, true) !== 16 || stride < 2 || rate < 40) return []
+    const samples = new DataView(data.buffer, data.byteOffset, data.byteLength)
+    const frames = Math.floor(samples.byteLength / stride)
+    const energy = []
+    for (let bin = 0; Math.floor(bin * rate / 40) < frames; bin++) {
+      const start = Math.floor(bin * rate / 40)
+      const end = Math.min(frames, Math.floor((bin + 1) * rate / 40))
+      let squares = 0
+      for (let frame = start; frame < end; frame++) {
+        const sample = samples.getInt16(frame * stride, true) / 32768
+        squares += sample * sample
+      }
+      energy.push(Math.min(1, Math.sqrt(squares / (end - start)) * 4))
+    }
+    return energy
+  } catch {
+    return []
+  }
+}

@@ -1,4 +1,4 @@
-import { silentWave } from '../narration-audio.js'
+import { silentWave, waveEnvelope } from '../narration-audio.js'
 import { references } from '../references.js'
 import { createVoiceControls } from '../voice.js'
 
@@ -24,6 +24,7 @@ let latest = ''
 let clip = ''
 let primed = false
 let usingBrowserVoice = false
+let envelope = []
 
 function show(next, message) {
   phase = next
@@ -66,16 +67,40 @@ const voice = createVoiceControls({
   }
 })
 
-function setImage(text) {
+function findReference(text) {
   const matchers = [/\bolivine\b/i, /\b(feldspar|plagioclase|twinning)\b/i, /\b(quartz|silica|silicon)\b/i]
-  const index = matchers.findIndex(pattern => pattern.test(text))
-  if (index < 0) return
-  const { image, title, source, author, licenseUrl, license } = references[index]
-  get('image').src = '/reference/' + image
+  return references[matchers.findIndex(pattern => pattern.test(text))]
+}
+
+const crystal = document.querySelector('.crystal')
+const reflection = get('reflection')
+let recallTimer
+
+function renderReference(reference) {
+  const specimen = get('specimen')
+  clearTimeout(recallTimer)
+  crystal.removeAttribute('data-recalling')
+  reflection.hidden = true
+  specimen.hidden = true
+  if (!reference) return
+  const { image, title, source, author, licenseUrl, license, method } = reference
+  const src = '/reference/' + image
+  get('specimen-image').src = src
+  get('specimen-image').alt = title + ' · ' + method
+  get('specimen-link').href = src
+  get('specimen-title').textContent = title
+  get('specimen-method').textContent = method
   get('image-credit').href = source
-  get('image-credit').textContent = title + ' · ' + author
+  get('image-credit').textContent = author
   get('image-license').href = licenseUrl
   get('image-license').textContent = 'CC BY-SA ' + license
+
+  reflection.src = src
+  reflection.hidden = false
+  crystal.setAttribute('data-recalling', '')
+  const revealCard = () => { specimen.hidden = false }
+  if (reducedMotion.matches) revealCard()
+  else recallTimer = setTimeout(revealCard, 740)
 }
 
 function primeAudio() {
@@ -123,14 +148,15 @@ async function ask(draft) {
   audio.pause()
   if (clip) URL.revokeObjectURL(clip)
   clip = ''
+  envelope = []
   usingBrowserVoice = false
   question.value = ''
   heard.hidden = false
   heard.textContent = prompt
   reply.textContent = ''
   form.hidden = true
-  show('thinking', 'Qwen is responding')
-  setImage(prompt)
+  show('thinking', 'Ulu is thinking')
+  renderReference()
   try {
     const response = await fetch('/api/listening-preview', {
       method: 'POST',
@@ -143,8 +169,10 @@ async function ask(draft) {
     history.push({ role: 'user', content: prompt }, { role: 'assistant', content: latest })
     if (history.length > 8) history.splice(0, 2)
     reply.textContent = latest
+    renderReference(findReference(prompt) ?? findReference(latest))
     if (result.audio) {
       const bytes = Uint8Array.from(atob(result.audio), character => character.charCodeAt(0))
+      envelope = waveEnvelope(bytes)
       clip = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
       audio.src = clip
     }
@@ -190,41 +218,57 @@ form.addEventListener('submit', event => {
   ask(get('typed').value)
 })
 
-const canvas = get('wave')
+const canvas = get('filament')
 const context = canvas.getContext('2d')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-let width = 0
-let height = 0
+// Coordinates traced over the natural inclusion in the square specimen portrait.
+const points = [[193, 391], [213, 337], [240, 264], [257, 243], [336, 97]]
+const segments = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1]))
+const length = segments.reduce((sum, segment) => sum + segment, 0)
 let level = 0
 
+function pointOnFilament(position) {
+  let distance = Math.min(1, Math.max(0, position)) * length
+  for (const [i, segment] of segments.entries()) {
+    if (distance <= segment) {
+      const t = distance / segment
+      return points[i].map((coord, axis) => coord + (points[i + 1][axis] - coord) * t)
+    }
+    distance -= segment
+  }
+  return points.at(-1)
+}
+
 function render(now) {
-  const ratio = Math.min(devicePixelRatio, 2)
-  context.clearRect(0, 0, width, height)
-  const active = phase === 'listening' && now < soundUntil
-  const target = active || phase === 'speaking' ? .92 : phase === 'thinking' ? .47 : .13
-  level += (target - level) * .12
-  const t = reducedMotion.matches ? 0 : now / 1000
-  context.fillStyle = phase === 'speaking' ? '#ceebeb' : '#c9b0ff'
-  context.shadowColor = context.fillStyle
-  context.shadowBlur = 12 * ratio * level
-  const count = 47
-  for (let i = 0; i < count; i++) {
-    const x = (i + .5) * width / count
-    const envelope = Math.sin(Math.PI * (i + .5) / count) ** .75
-    const motion = .24 + .76 * Math.abs(Math.sin(i * .39 - t * 7) * Math.cos(i * .19 + t * 10))
-    const bar = height * level * envelope * motion + 2 * ratio
-    const barWidth = Math.max(1.5 * ratio, width / 180)
-    context.globalAlpha = .45 + envelope * .5
-    context.fillRect(x - barWidth / 2, (height - bar) / 2, barWidth, bar)
+  const scale = canvas.width / 512
+  context.setTransform(scale, 0, 0, scale, 0, 0)
+  context.clearRect(0, 0, 512, 512)
+  const speaking = phase === 'speaking'
+  const time = clip ? audio.currentTime : now / 1000
+  const voiced = envelope.length ? envelope[Math.floor(time * 40)] ?? 0 : .36
+  const target = speaking ? .23 + voiced * .77
+    : phase === 'thinking' || phase === 'finishing' ? .42
+    : phase === 'listening' && now < soundUntil ? .65
+    : phase === 'listening' ? .14 : 0
+  level += (target - level) * .17
+
+  if (level > .012) {
+    const position = speaking && !reducedMotion.matches ? .11 + (time / 3 % 1) * .79 : .43
+    const [x, y] = pointOnFilament(position)
+    const radius = 4 + level * 13
+    const glow = context.createRadialGradient(x, y, 0, x, y, radius)
+    glow.addColorStop(0, 'rgba(255,215,179,' + Math.min(level * 1.3, 1) + ')')
+    glow.addColorStop(.24, 'rgba(255,103,63,' + level * .67 + ')')
+    glow.addColorStop(1, 'rgba(255,46,22,0)')
+    context.fillStyle = glow
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
   }
   requestAnimationFrame(render)
 }
 
 if (context) {
   const resize = () => {
-    const ratio = Math.min(devicePixelRatio, 2)
-    width = canvas.width = Math.round(canvas.clientWidth * ratio)
-    height = canvas.height = Math.round(canvas.clientHeight * ratio)
+    canvas.width = canvas.height = Math.max(1, Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2)))
   }
   new ResizeObserver(resize).observe(canvas)
   resize()

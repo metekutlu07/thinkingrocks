@@ -5,18 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#090a0d">
-  <title>Thinking Rocks · Voice preview</title>
+  <title>Ulu · Thinking Rocks</title>
   <link rel="stylesheet" href="/voice-preview/preview.css">
   <script type="module" src="/voice-preview/preview.js"></script>
 </head>
 <body>
   <main class="room" id="room" data-phase="idle">
-    <div class="specimen" aria-hidden="true"><img id="image" src="/reference/olivine.jpg" alt=""></div>
     <header>
       <a href="/">Thinking Rocks</a>
       <span>Voice preview</span>
     </header>
     <section class="conversation" aria-label="Voice conversation">
+      <div class="portrait">
+        <h1>Ulu</h1>
+        <p>Ulunsuti</p>
+        <div class="crystal">
+          <img class="stone" src="/voice-preview/ulu.webp" alt="Clear quartz crystal with a thin red rutile filament inside">
+          <img id="reflection" alt="" aria-hidden="true" hidden>
+          <canvas id="filament" aria-hidden="true"></canvas>
+        </div>
+      </div>
+      <figure id="specimen" class="specimen" hidden>
+        <a id="specimen-link"><img id="specimen-image" alt=""></a>
+        <figcaption>
+          <strong id="specimen-title"></strong>
+          <span id="specimen-method"></span>
+          <a id="image-credit"></a> · <a id="image-license"></a>
+        </figcaption>
+      </figure>
       <div class="transcript">
         <p id="heard" hidden></p>
         <p id="reply" aria-live="polite"></p>
@@ -27,7 +43,6 @@
         </form>
       </div>
       <div class="controls">
-        <canvas id="wave" aria-hidden="true"></canvas>
         <p id="state" role="status">Ready to listen</p>
         <button id="main-button" class="orb" type="button" aria-label="Speak">
           <span class="glyph" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -37,7 +52,6 @@
         <audio id="audio" preload="auto" hidden></audio>
       </div>
     </section>
-    <footer><a id="image-credit" href="https://commons.wikimedia.org/wiki/File:Olivine_in_polarizing_light.jpg">Olivine · Islam90</a><a id="image-license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
     <div hidden>
       <button id="mic-proxy" type="button"><span class="voice-label"></span></button>
       <button id="play-proxy" type="button"></button><button id="stop-proxy" type="button"></button>
