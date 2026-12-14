@@ -38,7 +38,7 @@ export function speechChunks(markdown, locale) {
   }).filter(Boolean)
 }
 
-export function createVoiceControls({ browser = globalThis, mic, play, stop, autoplay, locale, question, send, toolbar, announce }) {
+export function createVoiceControls({ browser = globalThis, mic, play, stop, autoplay, locale, question, send, toolbar, announce, onState = () => {}, onSound = () => {} }) {
   const Recognition = browser.SpeechRecognition || browser.webkitSpeechRecognition
   const synth = browser.speechSynthesis
   const canSpeak = Boolean(synth && browser.SpeechSynthesisUtterance)
@@ -66,6 +66,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     play.disabled = busy
     stop.hidden = !playback?.started
     stop.disabled = false
+    onState({ phase, speaking: Boolean(playback?.started) })
   }
 
   function stopSpeaking(report = false) {
@@ -126,6 +127,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       announce('Listening. Tap Done speaking when you’re ready.')
       sync()
     }
+    activeRecognition.onsoundstart = () => { if (isCurrent()) onSound(true) }
+    activeRecognition.onsoundend = () => { if (isCurrent()) onSound(false) }
     activeRecognition.onresult = event => {
       if (!isCurrent()) return
       job.parts.length = event.results.length
@@ -134,6 +137,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
         job.parts[index] = { text: part[0].transcript, final: part.isFinal }
       }
       updateDraft(job)
+      onSound(true)
     }
     activeRecognition.onerror = event => {
       if (!isCurrent() || job.stopping || event.error === 'no-speech') return

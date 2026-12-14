@@ -1,3 +1,4 @@
+import { listeningPreview } from '../lib/listening-preview.mjs'
 import { voicePreview, voicePreviewEnabled } from '../lib/voice-preview.mjs'
 import { references } from '../../public/references.js'
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
@@ -136,6 +137,10 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         }
         const expires = String(Date.now() + maxAge * 1000)
         return json(session, 200, { 'Set-Cookie': sessionCookie(expires + '.' + signature(expires, secret), maxAge, request) })
+      }
+      if (path === '/api/listening-preview' && method === 'POST') {
+        const { status, ...result } = await listeningPreview({ request, readBody: body, env, model, openStore, fetcher: upstreamFetch })
+        return json(result, status)
       }
       if (!hasSession(request, secret)) return json({ error: 'Sign in to open the studio.' }, 401)
       if (path === '/api/session' && method === 'GET') return json(session)

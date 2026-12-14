@@ -1,30 +1,9 @@
 import { api, element } from './transcript.js'
 import { spokenText } from './voice.js'
-import { combineWaves, splitPassage } from './narration-audio.js'
+import { combineWaves, silentWave, splitPassage } from './narration-audio.js'
 
 const spokenLanguages = new Set(['en-US', 'fr-FR', 'zh-CN'])
 const voiceNames = { Dylan: 'Beijing-Xiaodong' }
-
-function silentWave() {
-  const size = 960
-  const buffer = new ArrayBuffer(44 + size)
-  const view = new DataView(buffer)
-  const bytes = new Uint8Array(buffer)
-  const encoder = new TextEncoder()
-  bytes.set(encoder.encode('RIFF'), 0)
-  view.setUint32(4, size + 36, true)
-  bytes.set(encoder.encode('WAVEfmt '), 8)
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true)
-  view.setUint16(22, 1, true)
-  view.setUint32(24, 8000, true)
-  view.setUint32(28, 16000, true)
-  view.setUint16(32, 2, true)
-  view.setUint16(34, 16, true)
-  bytes.set(encoder.encode('data'), 36)
-  view.setUint32(40, size, true)
-  return new Blob([buffer], { type: 'audio/wav' })
-}
 
 const examples = {
   'en-US': 'Look at the narrow boundary between the two grains. I’d photograph that same spot again with the polarizers crossed. If the boundary stays visible while the colours change, we have a useful comparison.',
