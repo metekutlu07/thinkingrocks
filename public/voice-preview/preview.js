@@ -222,7 +222,7 @@ const canvas = get('filament')
 const context = canvas.getContext('2d')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 // Coordinates traced over the natural inclusion in the square specimen portrait.
-const points = [[193, 391], [213, 337], [240, 264], [257, 243], [336, 97]]
+const points = [[192, 389], [213, 337], [241, 263], [259, 241], [335, 97]]
 const segments = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1]))
 const length = segments.reduce((sum, segment) => sum + segment, 0)
 let level = 0
