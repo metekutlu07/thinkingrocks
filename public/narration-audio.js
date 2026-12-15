@@ -75,8 +75,15 @@ function readWave(bytes) {
 }
 
 export function combineWaves(clips) {
-  if (clips.length === 1) return new Blob(clips, { type: 'audio/wav' })
   const waves = clips.map(readWave)
+  // Normalize quiet TTS audio before playback, including on iOS.
+  const pcm16 = waves.every(({format}) => {const v=new DataView(format.buffer,format.byteOffset,format.byteLength);return v.getUint16(0,true)===1 && v.getUint16(14,true)===16})
+  if(pcm16){
+    let peak=0;
+    for(const {data} of waves){const v=new DataView(data.buffer,data.byteOffset,data.byteLength);for(let i=0;i+1<v.byteLength;i+=2)peak=Math.max(peak,Math.abs(v.getInt16(i,true)))}
+    const gain=peak?Math.min(4,Math.max(1,30000/peak)):1;
+    for(const wave of waves){const data=wave.data.slice();const v=new DataView(data.buffer);for(let i=0;i+1<v.byteLength;i+=2)v.setInt16(i,Math.round(v.getInt16(i,true)*gain),true);wave.data=data}
+  }
   const { format } = waves[0]
   let length = 0
   for (const clip of waves) {
