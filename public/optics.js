@@ -27,7 +27,7 @@ export function opticalLab(hero){
  // A colour-dependent proxy for mineral domains; no spatial warping.
  float chroma=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
  float domain=dot(c,vec3(2.3,4.7,7.1));
- float angle=mode==4.? (pointer.x*6.283185+pointer.y*2.0):time*.314159+amount*(pointer.x-.5)*1.5;
+ float angle=mode==4.? (pointer.x*6.283185+pointer.y*2.0):time*.628318+amount*(pointer.x-.5)*1.5;
  float mixAmount=mode==4.?amount:0.72;
  float phase=mode==4.?1.8*sin(angle+domain):.85*sin(angle+domain);
  vec3 axis=normalize(vec3(1.));
