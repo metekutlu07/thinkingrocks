@@ -133,3 +133,6 @@ body.archive-page .tr-hero[data-optical="2"] .tr-poster{text-shadow:0 1px 5px #0
 
 body.archive-page .tr-hero[data-optical='3'],body.archive-page .tr-hero[data-optical='4'],body.archive-page .tr-hero[data-optical='6']{touch-action:none}
 body.archive-page .tr-hero[data-optical='6'] .tr-poster{text-shadow:0 1px 5px #0009}
+
+/* Soft glyph-level contrast; preserve the full brightness of the mineral image. */
+body.archive-page .tr-poster,body.archive-page .tr-hero[data-optical='6'] .tr-poster,body.archive-page .tr-hero[data-optical='2'] .tr-poster{text-shadow:0 1px 3px rgba(0,0,0,.65),0 0 9px rgba(0,0,0,.25)}
