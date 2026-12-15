@@ -1,4 +1,4 @@
-import { createUlu } from './ulu.js?v=6'
+import { createUlu } from './ulu.js?v=7'
 import { createNarration } from './narration.js?v=encounter1'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=ulu-name2'
@@ -75,9 +75,16 @@ function activate(session) {
   model = session.model
   get('model').textContent = model
   get('login').hidden = true
+  const reveal=()=>{
+    document.body.classList.remove('studio-emerging')
+    document.body.classList.add('studio-revealed')
+    get('chat').inert=false
+    setTimeout(()=>document.body.classList.remove('studio-revealed'),900)
+  }
+  document.body.classList.add('studio-emerging')
+  get('chat').inert=true
+  ulu.beginEntrance(reveal)
   get('studio').hidden = false
-  document.body.classList.add('studio-entering')
-  setTimeout(()=>document.body.classList.remove('studio-entering'),1500)
   for(const id of ['logout','show-ulu','show-notebook','show-collection','new-dialogue','menu-settings']) get(id).hidden=false
 }
 
@@ -388,6 +395,7 @@ get('image-files').onchange = async event => {
 }
 
 async function start() {
+  if(new URLSearchParams(location.search).get('enter')==='1'){get('login').hidden=false;return}
   try {
     activate(await api('session'))
     await refreshEntries()
@@ -404,6 +412,7 @@ get('login').onsubmit = async event => {
   try {
     activate(await api('login', { password: get('password').value }))
     get('password').value = ''
+    if(new URLSearchParams(location.search).has('enter'))history.replaceState(null,'','/studio/')
     status('')
     await refreshEntries()
   } catch (error) { status(error.message) }
