@@ -386,3 +386,9 @@ button, .explore { border-radius: 0; font-family: var(--face); font-size: .88rem
 @media(max-height:500px){.studio-page .ulu-mode .dialogue-panel{max-height:62dvh}.studio-page .ulu-mode .ulu-stage{width:130px}}
 @media(prefers-reduced-motion:reduce){.studio-entering .ulu-mode .ulu-stage,.studio-entering .ulu-mode .ulu-presence>.panel-heading,.studio-entering .ulu-mode .dialogue-panel{animation:none}}
 .opening-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-top:1.1rem}.opening-actions .explore{margin-top:0}.opening-actions .studio-entry{border:1px solid var(--line);border-radius:9px;padding:8px 15px;text-decoration:none}
+
+/* Restore the character introduction and separate it from the crystal. */
+.studio-page .ulu-mode .ulu-presence>.panel-heading{margin:0 0 5px}
+.studio-page .ulu-mode .ulu-intro{display:block;flex:none;text-align:center;margin:0 0 13px;color:var(--muted);font-size:clamp(.65rem,2.7vw,.85rem);line-height:1.35}
+.studio-page .ulu-mode .ulu-stage{margin-top:0;max-height:calc(100% - 65px)}
+@media(max-height:500px){.studio-page .ulu-mode .ulu-intro{font-size:.65rem;margin-bottom:6px}}
