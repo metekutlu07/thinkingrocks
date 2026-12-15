@@ -3,11 +3,8 @@ export function createUlu() {
   const panel = document.createElement('section')
   panel.className = 'ulu-stage'
   panel.setAttribute('aria-label', 'Ulu animated companion')
-  const style = document.createElement('style')
-  style.textContent = '.ulu-stage{position:relative;width:min(100%,var(--ulu-size,220px));height:auto;aspect-ratio:1;margin:0 auto 12px;isolation:isolate;overflow:hidden;flex:none}.ulu-stage canvas,.ulu-stage video{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none}.ulu-stage button{position:absolute;bottom:0;right:0;font-size:11px;z-index:2}.ulu-stage[hidden],.ulu-stage [hidden]{display:none!important}'
-  document.head.append(style)
   const poster = document.createElement('video')
-  poster.muted = true; poster.playsInline = true; poster.preload = 'auto'; poster.src = '/assets/ulu/idle.mp4'; poster.setAttribute('aria-label','Ulu')
+  poster.muted = true; poster.defaultMuted = true; poster.playsInline = true; poster.setAttribute('playsinline',''); poster.preload = 'auto'; poster.src = '/assets/ulu/idle.mp4'; poster.setAttribute('aria-label','Ulu')
   panel.append(poster)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 480
@@ -29,7 +26,7 @@ export function createUlu() {
   function videoFor(name) {
     if (videos.has(name)) return videos.get(name)
     const v = document.createElement('video')
-    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline',''); v.preload = 'auto'
     v.src = '/assets/ulu/' + name + '.mp4'
     v.loop = ['idle','thinking','speaking'].includes(name)
     v.addEventListener('error', () => { failed.add(name); if(current===name){ current='';poster.hidden=false;canvas.hidden=true; autonomous=''; if(name!=='idle') select('idle') } })
