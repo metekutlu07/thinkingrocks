@@ -51,8 +51,9 @@ render();
 
 let scene='controls',studioModule=null,archiveModule=null,changing=false;
 function applyFullscreen(){
- if(inApp()||!fullAvailable())return;
- try{const p=wantFull&&!fullActive()?req.call(root):!wantFull&&fullActive()?exit.call(document):null;p?.catch?.(()=>{});}catch{}
+ if(inApp())return;
+ if(wantFull&&!fullAvailable()){console.info('Document fullscreen is unavailable in this browser; standalone mode remains available.');return}
+ try{const p=wantFull&&!fullActive()?req.call(root):!wantFull&&fullActive()?exit.call(document):null;p?.catch?.(error=>console.warn('Fullscreen request rejected',error));}catch(error){console.warn('Fullscreen request rejected',error)}
 }
 async function showScene(next,push=true){
  if(changing||next===scene)return;
