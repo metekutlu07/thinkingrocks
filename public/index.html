@@ -1,1 +1,178 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><title>Thinking Rocks</title><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/controls.css?v=5"><script src="/controls.js?v=6" defer></script><link rel="apple-touch-icon" sizes="180x180" href="/assets/thinking-rocks-app-icons/public/icons/ulu-180.png"><link rel="apple-touch-icon" sizes="167x167" href="/assets/thinking-rocks-app-icons/public/icons/ulu-167.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/thinking-rocks-app-icons/public/icons/ulu-32.png"></head><body><a class="studio" href="/studio/?enter=1" data-t="studio">Studio</a><main><section><p data-t="language">Language</p><div class="options" id="languages"><button data-lang="en">EN</button><button data-lang="fr">FR</button><button data-lang="tr">TR</button><button data-lang="zh">中文</button></div></section><div class="paired-controls"><section><p data-t="sound">Sound</p><div class="options"><button id="sound-toggle" aria-pressed="false" aria-label="Sound">Off</button></div></section><section id="fullscreen-section"><p data-t="fullscreen">Full screen</p><div class="options"><button id="full-toggle" aria-pressed="false" aria-label="Full screen">Off</button></div></section></div><a class="enter" href="/archive/" data-t="enter">Enter</a><footer><button id="install"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-t="install">Install web app</span></button></footer><p id="full-status" hidden role="status"></p></main><dialog id="install-guide"><h2 id="install-title"></h2><p id="install-help"></p><button id="install-close">Close</button></dialog></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><title>Thinking Rocks</title><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/controls.css?v=7"><link rel="stylesheet" href="/style.css?v=ulu14"><script src="/controls.js?v=7" defer></script><link rel="apple-touch-icon" sizes="180x180" href="/assets/thinking-rocks-app-icons/public/icons/ulu-180.png"><link rel="apple-touch-icon" sizes="167x167" href="/assets/thinking-rocks-app-icons/public/icons/ulu-167.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/thinking-rocks-app-icons/public/icons/ulu-32.png"></head><body class="controls-page" data-shell="true"><div id="entry-gate"><a class="studio" href="/studio/?enter=1" data-t="studio">Studio</a><main id="controls-main"><section><p data-t="language">Language</p><div class="options" id="languages"><button data-lang="en">EN</button><button data-lang="fr">FR</button><button data-lang="tr">TR</button><button data-lang="zh">中文</button></div></section><div class="paired-controls"><section><p data-t="sound">Sound</p><div class="options"><button id="sound-toggle" aria-pressed="false" aria-label="Sound">Off</button></div></section><section id="fullscreen-section"><p data-t="fullscreen">Full screen</p><div class="options"><button id="full-toggle" aria-pressed="false" aria-label="Full screen">Off</button></div></section></div><a class="enter" href="/archive/" data-t="enter">Enter</a><footer><button id="install"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-t="install">Install web app</span></button></footer><p id="full-status" hidden role="status"></p></main><dialog id="install-guide"><h2 id="install-title"></h2><p id="install-help"></p><button id="install-close">Close</button></dialog></div>
+  <main id="studio-scene" hidden>
+    <header class="studio-header">
+      <div><h1>Thinking Rocks<span class="accent">.</span></h1><p class="meta">A dialogue with matter</p></div>
+      <details id="studio-menu" class="studio-menu"><summary aria-label="Open menu"><span aria-hidden="true">☰</span></summary><nav aria-label="Studio navigation"><button id="show-ulu" type="button" aria-pressed="true" hidden>Ulu</button><button id="show-notebook" type="button" aria-pressed="false" hidden>Notebook</button><button id="show-collection" type="button" aria-pressed="false" hidden>Collection</button><a href="/archive/">Public archive</a><a href="/">Controls</a><button type="button" id="new-dialogue" hidden>New dialogue</button><button type="button" id="menu-settings" hidden>Settings</button><button type="button" id="logout" hidden>Sign out</button></nav></details>
+    </header>
+    <a class="login-back" href="/">Controls</a>
+    <form id="login" hidden>
+      <label class="sr-only" for="password">Studio password</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+      <button class="primary">Enter</button>
+    </form>
+    <p id="status" role="status"></p>
+    <div id="studio" hidden>
+
+      <section id="collection-view" hidden aria-labelledby="collection-title">
+        <div class="section-head"><h2 id="collection-title">Study images</h2><label class="collection-search">Find a study<input type="search" id="collection-search" placeholder="Search title or caption"></label></div>
+        <div id="study-collection" class="specimen-grid"></div>
+        <button id="more-studies" type="button" hidden>Load more images</button>
+        <div class="section-head"><h2>Reference specimens</h2><p class="meta">Sample photographs from Wikimedia Commons</p></div>
+        <div class="specimen-grid" id="studio-references"></div>
+      </section>
+      <div id="notebook-view" class="workbench ulu-mode">
+      <aside class="entry-index" aria-labelledby="entries-title">
+        <h2 id="entries-title">Entries</h2>
+        <button id="new-entry" type="button">＋ New entry</button>
+        <div id="entries"></div>
+        <details class="import-panel">
+          <summary>Import a transcript</summary>
+          <form id="import">
+            <label for="importTitle">Entry title</label>
+            <input id="importTitle" maxlength="160" placeholder="Entry 000 · Before the Encounter" required>
+            <label for="importModel">Original model</label>
+            <input id="importModel" maxlength="120" value="Qwen3-VL 4B · Local Ollama" required>
+            <label for="importQuestion">Original question</label>
+            <textarea id="importQuestion" maxlength="4000" rows="2" required>What is your body made of?</textarea>
+            <label for="importThinking">Original thinking text</label>
+            <textarea id="importThinking" maxlength="32000" rows="4"></textarea>
+            <label for="importAnswer">Original answer</label>
+            <textarea id="importAnswer" maxlength="20000" rows="4" required></textarea>
+            <button>Save imported draft</button>
+          </form>
+        </details>
+      </aside>
+
+      <section class="notebook" aria-labelledby="notebook-title">
+        <div class="panel-heading"><h2 id="notebook-title">Notebook</h2><span class="meta" id="entry-state">Unsaved</span></div>
+        <form id="save">
+          <label for="title">Entry title</label>
+          <input id="title" maxlength="160" required placeholder="Untitled entry">
+          <label for="notes">Field notes</label>
+          <textarea id="notes" maxlength="30000" rows="9" placeholder="Write an observation, a passage, or a question for the next field visit."></textarea>
+          <div class="panel-heading"><h3>Images</h3><span class="meta" id="image-count">0 / 3</span></div>
+          <label class="image-well" for="image-files">
+            <strong>＋ Add images</strong>
+            <span>Microscopy, specimens, sketches</span>
+            <input id="image-files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          </label>
+          <div id="images" class="image-grid"></div>
+          <button class="primary" id="save-button">Save draft</button>
+        </form>
+        <section class="publication" id="publication" hidden aria-label="Publication">
+          <label><input id="publish-thinking" type="checkbox"> Include Qwen’s thinking text</label>
+          <div class="actions">
+            <button id="publish" type="button">Publish saved entry</button>
+            <button id="unpublish" type="button" hidden>Unpublish</button>
+            <button id="delete-entry" type="button">Delete entry</button>
+          </div>
+          <p class="meta">Publishing shares the saved notes, images and conversation.</p>
+        </section>
+      </section>
+
+      <section class="dialogue" aria-labelledby="dialogue-title">
+        <div class="ulu-presence"><div class="panel-heading"><h2 id="dialogue-title">Ulu</h2><span class="meta" id="model"></span></div>
+        <p class="ulu-intro">A geological being. A companion in research.</p></div>
+        <div class="dialogue-panel"><div id="conversation" aria-label="Current conversation"></div>
+        <div id="sources" class="sources" hidden></div>
+        <form id="chat">
+          <div class="voice-toolbar" id="voice-toolbar" aria-label="Voice controls">
+            <button type="button" class="voice-mic" id="voice-mic" aria-pressed="false">
+              <span class="mic-symbol" aria-hidden="true"></span><span class="voice-label">Speak</span>
+            </button>
+            <label class="voice-playback" title="Spoken replies"><input id="voice-autoplay" type="checkbox" checked aria-label="Spoken replies"><svg class="sound-symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span class="voice-playback-label">Speak replies</span></label><button type="button" id="ulu-replay" hidden aria-label="Replay Ulu’s reply" title="Replay Ulu’s reply">▶</button>
+            <button type="button" id="reply-voice" hidden>Reply voice · Ethan</button>
+            <button type="button" id="voice-play" hidden>▶ Play reply</button>
+            <button type="button" id="voice-stop" hidden>Stop audio</button>
+            <select id="voice-locale" aria-label="Voice language">
+              <option value="en-US">English</option>
+              <option value="fr-FR">Français</option>
+              <option value="tr-TR">Türkçe</option>
+              <option value="zh-CN">中文</option>
+            </select>
+          </div>
+          <p class="meta voice-status" id="voice-status" role="status"></p>
+          <p class="meta voice-status" id="spoken-reply-status" role="status"></p>
+          <audio id="spoken-reply" preload="none" aria-label="Latest spoken reply" hidden></audio>
+          <label class="sr-only" for="question">Talk to Ulu</label>
+          <textarea id="question" maxlength="4000" rows="2" required placeholder="Talk to Ulu…"></textarea>
+          <div id="chat-images" class="chat-images"></div>
+          <label class="context research-option"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
+          <label class="context research-option"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
+          <div class="actions">
+            <button type="button" id="attach-study" aria-label="Attach image" title="Attach image">＋ Image</button>
+            <button type="button" id="save-dialogue" hidden>Retry saving</button>
+
+            <button class="primary" id="send-question">Send ↑</button>
+            <button type="button" id="suggest">Suggest an experiment</button>
+            <button type="button" id="reset">Clear</button>
+          </div>
+          <p class="meta" id="chat-status" role="status"></p>
+        </form></div>
+        <details id="narration" class="narration" hidden>
+          <summary>Reply voice &amp; audition</summary>
+          <form id="narration-form">
+            <label for="narration-script">Spoken passage</label>
+            <textarea id="narration-script" rows="4" maxlength="20000" required></textarea>
+            <div class="actions">
+              <button type="button" id="narration-full">Use latest answer</button>
+              <button type="button" id="narration-draft">Shorten latest reply</button>
+              <button type="button" id="narration-example">Use test passage</button>
+            </div>
+            <div class="narration-options">
+              <label>Voice
+                <select id="narration-voice">
+                  <option value="Dylan">Beijing-Xiaodong · Dylan</option>
+                  <option value="Kai">Kai · relaxed</option>
+                  <option value="Neil">Neil · measured</option>
+                  <option value="Ethan" selected>Chenxu · Ethan</option>
+                  <option value="Serena">Serena · gentle</option>
+                  <option value="Cherry">Cherry · warm</option>
+                  <option value="Maia">Maia · intimate</option>
+                  <option value="Elias">Elias · explanatory</option>
+                </select>
+              </label>
+              <label>Language <select id="narration-locale"><option value="en-US">English</option><option value="fr-FR">Français</option><option value="zh-CN">中文</option></select></label>
+            </div>
+            <p class="meta"><a href="https://www.alibabacloud.com/help/en/model-studio/qwen-tts-voice-list" target="_blank" rel="noopener noreferrer">Listen to the Alibaba voice catalogue ↗</a></p>
+            <label class="context"><input type="checkbox" id="narration-auto"> Use the selected voice for typed questions too</label>
+            <p class="meta" id="narration-count"></p>
+            <div class="actions">
+              <button type="submit" class="primary">Generate audio</button>
+              <button type="button" id="narration-cancel" hidden>Cancel generation</button>
+            </div>
+            <p id="narration-status" class="meta" role="status"></p>
+          </form>
+          <div id="narration-clips" class="narration-clips"></div>
+        </details>
+      </section>
+      </div>
+    </div>
+  </main>
+
+  <main id="archive-scene" hidden>
+    <header class="masthead">
+      <span class="maker">Mete Kutlu</span>
+      <nav aria-label="Site"><a href="/">Controls</a><a href="#collection">Collection</a><a href="/studio/?enter=1">Studio</a></nav>
+    </header>
+    <section class="opening">
+      <div class="opening-text">
+        <p class="meta">Material archive</p>
+        <h1>Thinking<br>Rocks<span class="accent">.</span></h1>
+        <p class="question-line">What is your body made of?</p>
+        <p>An investigation into the material body of artificial intelligence, through minerals, microscopy, and conversations with a model.</p>
+        <div class="opening-actions"><a class="explore" href="#collection">Enter the archive ↓</a><a class="studio-entry" href="/studio/?enter=1">Enter the Studio</a></div>
+      </div>
+      <figure class="opening-image">
+        <img src="/reference/olivine.jpg" alt="Olivine under cross-polarized light">
+        <figcaption>Olivine · cross-polarized light · detail<br><a href="https://commons.wikimedia.org/wiki/File:Olivine_in_polarizing_light.jpg">Islam90, Wikimedia Commons</a> / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption>
+      </figure>
+    </section>
+    <section id="collection" aria-labelledby="archive-title">
+      <div class="section-head"><h2 id="archive-title">Collection</h2><p class="meta">Published research</p></div>
+      <div id="archive" class="public-entries" aria-live="polite"></div>
+      <div class="section-head"><h2>Reference specimens</h2><p class="meta">Sample photographs from Wikimedia Commons</p></div>
+      <div id="reference-gallery" class="specimen-grid"></div>
+    </section>
+  </main>
+</body></html>
