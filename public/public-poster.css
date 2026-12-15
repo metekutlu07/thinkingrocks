@@ -201,3 +201,21 @@ body.archive-page .tr-journal-link{font-weight:400}
  body.archive-page .tr-partner{font-size:12px}
  body.archive-page .tr-program{margin-bottom:4px}
 }
+
+/* Final typographic rhythm: identity and affiliation closer, proposition distinct. */
+body.archive-page .tr-subtitle{font-weight:400}
+body.archive-page .tr-author{font-size:clamp(1.14rem,1.85vw,1.52rem)}
+body.archive-page .tr-institution,body.archive-page .tr-program{font-size:clamp(20px,2.4vw,32px)}
+body.archive-page .tr-program{font-weight:400}
+body.archive-page .tr-hero-question .tr-concept{font-size:clamp(16.15px,1.5675vw,23.75px)}
+@media(max-width:700px) and (orientation:portrait){
+ body.archive-page .tr-author{font-size:clamp(1.12rem,4.42vw,1.47rem)}
+ body.archive-page .tr-institution,body.archive-page .tr-program{font-size:clamp(19px,4.7vw,27px)}
+ body.archive-page .tr-hero-question .tr-concept{font-size:clamp(15.2px,3.99vw,19px)}
+ body.archive-page .tr-hero:not(.tr-show-lab) .tr-credit{margin-top:clamp(30px,7dvh,70px)!important}
+ body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question{margin-top:clamp(35px,8.5dvh,85px)!important}
+}
+@media(max-height:550px) and (orientation:landscape){
+ body.archive-page .tr-institution,body.archive-page .tr-program{font-size:17px}
+ body.archive-page .tr-hero-question .tr-concept{font-size:13.3px}
+}
