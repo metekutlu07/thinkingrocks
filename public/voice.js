@@ -79,7 +79,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   }
 
   function updateDraft(job) {
-    const live = job.parts.map(part => part?.text).join(' ').trim()
+    const live = job.parts.map(part => part?.text).join(' ').trim().replace(/\b(?:hulu|ulu)\b/gi, 'Ulu')
     question.value = [job.initial, ...job.segments, live].filter(Boolean).join(' ').slice(0, question.maxLength)
     return live
   }
@@ -145,7 +145,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     }
     activeRecognition.onend = () => {
       if (!isCurrent()) return
-      const finalized = job.parts.filter(part => part?.final).map(part => part.text).join(' ').trim()
+      const finalized = job.parts.filter(part => part?.final).map(part => part.text).join(' ').trim().replace(/\b(?:hulu|ulu)\b/gi, 'Ulu')
       const segment = finalized || updateDraft(job)
       if (segment) job.segments.push(segment)
       job.parts = []
