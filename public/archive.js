@@ -1,9 +1,11 @@
 const publicViews=['public-home','research','about'];
-function publicView(id){document.getElementById('tr-public-menu').open=false;if(!publicViews.includes(id))id='public-home';document.querySelector('.tr-wordmark').hidden=id==='public-home';for(const name of publicViews){const el=document.getElementById(name);el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a[href^="#"]').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function publicView(id){closePublicMenu();if(!publicViews.includes(id))id='public-home';document.querySelector('.tr-wordmark').hidden=id==='public-home';for(const name of publicViews){const el=document.getElementById(name);el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a[href^="#"]').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 document.querySelectorAll('.tr-public-header a[href^="#"],.tr-action[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();publicView(a.hash.slice(1))}));
-document.addEventListener('public-access',()=>publicView('public-home'));publicView('public-home');
-const menu=document.getElementById('tr-public-menu'),langButton=document.getElementById('tr-menu-language'),soundButton=document.getElementById('tr-menu-sound'),langOptions=document.getElementById('tr-menu-languages');
-const menuLabels={en:['Home','Project','Archive','Sound','On','Off','Language','English','Explore the archive'],fr:['Accueil','Projet','Archives','Son','Oui','Non','Langue','Français','Explorer les archives'],tr:['Ana sayfa','Proje','Arşiv','Ses','Açık','Kapalı','Dil','Türkçe','Arşivi keşfet'],zh:['首页','项目','档案','声音','开启','关闭','语言','中文','探索档案']};
+document.addEventListener('public-access',()=>publicView('public-home'));const menu=document.getElementById('tr-public-menu'),langButton=document.getElementById('tr-menu-language'),soundButton=document.getElementById('tr-menu-sound'),langOptions=document.getElementById('tr-menu-languages');
+const menuToggle=document.getElementById('tr-menu-toggle'),menuPanel=document.getElementById('tr-menu-panel');
+function closePublicMenu(){const p=document.getElementById('tr-menu-panel'),b=document.getElementById('tr-menu-toggle');p.hidden=true;b.setAttribute('aria-expanded','false');const opts=document.getElementById('tr-menu-languages');opts.hidden=true;document.getElementById('tr-menu-language').setAttribute('aria-expanded','false')}
+menuToggle.onclick=()=>{if(menuPanel.hidden){menuPanel.hidden=false;menuToggle.setAttribute('aria-expanded','true')}else closePublicMenu()};
+const menuLabels={en:['Home','Project','Research Journal','Sound','On','Off','Language','English','Explore the journal'],fr:['Accueil','Projet','Carnet de recherche','Son','Oui','Non','Langue','Français','Explorer le carnet'],tr:['Ana sayfa','Proje','Araştırma Günlüğü','Ses','Açık','Kapalı','Dil','Türkçe','Günlüğü keşfet'],zh:['首页','项目','研究日志','声音','开启','关闭','语言','中文','探索研究日志']};
 function refreshPublicMenu(){
  const lang=localStorage.getItem('tr-language')||'en',t=menuLabels[lang]||menuLabels.en,on=localStorage.getItem('tr-sound')==='on';
  for(const [i,key] of ['home','project','archive'].entries())document.querySelector('[data-public-label="'+key+'"]').textContent=t[i];
@@ -14,9 +16,9 @@ function refreshPublicMenu(){
 soundButton.onclick=()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refreshPublicMenu();document.dispatchEvent(new Event('public-preferences'))};
 langButton.onclick=()=>{langOptions.hidden=!langOptions.hidden;langButton.setAttribute('aria-expanded',String(!langOptions.hidden))};
 document.querySelectorAll('[data-public-lang]').forEach(b=>b.onclick=()=>{localStorage.setItem('tr-language',b.dataset.publicLang);document.documentElement.lang=b.dataset.publicLang;langOptions.hidden=true;langButton.setAttribute('aria-expanded','false');refreshPublicMenu();document.dispatchEvent(new Event('public-preferences'))});
-document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')menu.open=false});
-document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu();
+document.addEventListener('pointerdown',e=>{if(!menuPanel.hidden&&!menu.contains(e.target))closePublicMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicMenu()});
+document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu();publicView('public-home');
 
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
