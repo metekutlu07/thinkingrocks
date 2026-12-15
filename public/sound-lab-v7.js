@@ -1,7 +1,7 @@
 // Lithic Breath VII: original composition with Tchin's CC BY white cedar flute samples (Berklee BISA, 2025).
 let ctx,master,bus,voices=[],timer,active=false,epoch=0,phraseAt=0,crystalAt=0,pulseAt=0,harmonyAt=0,harmonyIndex=0,droneGains=[],noiseBuffer,unlocking=false,installed=false;
 const tracks={},levels={crystal:1,percussion:1,bass:1,pad:1,flute:1,drone:1};let labMode=false,labPlaying=false;
-const sampleBank=new Map();let loadingSamples=null,rootHz=0,phraseIndex=0,gridOrigin=0,gridStep=0,nextGrid=0,padAt=0,padIndex=0,echoBus,arranged=false,fluteUntil=0,bedStarted=false;
+const sampleBank=new Map();let loadingSamples=null,samplesFinished=false,rootHz=0,phraseIndex=0,gridOrigin=0,gridStep=0,nextGrid=0,padAt=0,padIndex=0,echoBus,arranged=false,fluteUntil=0,bedStarted=false;
 function analyzeSample(buffer){
  const a=buffer.getChannelData(0),sr=buffer.sampleRate,block=Math.max(1,Math.floor(sr*.01));let peak=0,start=0,end=a.length;
  for(let i=0;i<a.length;i+=block){let sum=0;for(let j=i;j<Math.min(i+block,a.length);j++)sum+=a[j]*a[j];peak=Math.max(peak,Math.sqrt(sum/block))}
@@ -20,7 +20,7 @@ function analyzeSample(buffer){
 function loadSamples(){
  if(loadingSamples)return loadingSamples;
  const tasks=[];for(const kind of ['','Short','Flutter'])for(let i=1;i<=7;i++)tasks.push([i,kind]);
- loadingSamples=(async()=>{let index=0;async function worker(){while(index<tasks.length){const [i,kind]=tasks[index++];try{const url='/assets/cedar-flute/WhiteCedarFlute_Note'+i+(kind?'_'+kind:'')+'.wav';const res=await fetch(url);if(!res.ok)throw Error(res.status);const bytes=await res.arrayBuffer();const buf=await new Promise((ok,fail)=>{ctx.decodeAudioData(bytes,ok,fail)});const sample=analyzeSample(buf);sampleBank.set(i+':'+kind,sample);if(i===1&&sample.hz&&(!rootHz||kind===''))rootHz=sample.hz}catch(err){console.warn('Cedar flute sample unavailable',i,kind,err)}}}await Promise.all([worker(),worker(),worker()]);})();return loadingSamples;
+ loadingSamples=(async()=>{let index=0;async function worker(){while(index<tasks.length){const [i,kind]=tasks[index++];try{const url='/assets/cedar-flute/WhiteCedarFlute_Note'+i+(kind?'_'+kind:'')+'.wav';const res=await fetch(url);if(!res.ok)throw Error(res.status);const bytes=await res.arrayBuffer();const buf=await new Promise((ok,fail)=>{ctx.decodeAudioData(bytes,ok,fail)});const sample=analyzeSample(buf);sampleBank.set(i+':'+kind,sample);if(i===1&&sample.hz&&(!rootHz||kind===''))rootHz=sample.hz}catch(err){console.warn('Cedar flute sample unavailable',i,kind,err)}}}await Promise.all([worker(),worker(),worker()]);samplesFinished=true;})();return loadingSamples;
 }
 function tunedRoot(){if(!rootHz)return 0;let f=rootHz;while(f>110)f/=2;while(f<55)f*=2;return f}
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -159,7 +159,7 @@ function tick(){
  sequence(now);
 }
 function wanted(){return labMode?labPlaying&&!document.hidden:document.body.classList.contains('archive-page')&&!document.hidden&&localStorage.getItem('tr-sound')==='on'}
-function stop(){if(!active)return;active=false;clearInterval(timer);const now=ctx.currentTime;master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(0,now,.16);const old=voices.slice();voices=[];setTimeout(()=>{for(const o of old)try{o.stop()}catch{}},900)}
+function stop(){if(!active)return;active=false;clearInterval(timer);const now=ctx.currentTime;master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(0,now,.16);const old=voices.slice();voices=[];if(labMode){for(const o of old)try{o.stop()}catch{}}else setTimeout(()=>{for(const o of old)try{o.stop()}catch{}},900)}
 async function sync(gesture=false){if(!wanted()){stop();return}if(unlocking)return;if(!ctx&&!gesture)return;unlocking=true;try{if(!ctx&&!init())return;if(ctx.state!=='running'){if(!gesture)return;await ctx.resume()}if(!wanted()||ctx.state!=='running'||active)return;active=true;const now=ctx.currentTime;master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(.85,now,.7);arranged=false;bedStarted=false;fluteUntil=0;gridStep=0;phraseIndex=0;phraseAt=Infinity;harmonyAt=Infinity;timer=setInterval(tick,85)}catch(e){stop();console.warn('Lithic Breath audio unavailable',e)}finally{unlocking=false}}
 export function installSoundscape(){if(installed)return;installed=true;document.addEventListener('pointerdown',()=>void sync(true),{capture:true,passive:true});document.addEventListener('touchend',()=>{if(wanted())prepareSoundscape()},{passive:true});document.addEventListener('click',()=>void sync(true));document.addEventListener('keydown',()=>void sync(true));document.addEventListener('public-preferences',()=>void sync(true));document.addEventListener('visibilitychange',()=>void sync());new MutationObserver(()=>void sync()).observe(document.body,{attributes:true,attributeFilter:['class']});window.addEventListener('pagehide',stop);window.addEventListener('pageshow',()=>void sync());}
 export function prepareSoundscape(){if(localStorage.getItem('tr-sound')!=='on')return;try{if(!ctx&&!init())return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}const silent=ctx.createBufferSource();silent.buffer=ctx.createBuffer(1,128,ctx.sampleRate);silent.connect(ctx.destination);silent.onended=()=>silent.disconnect();silent.start(0);const resume=ctx.resume();Promise.resolve(resume).then(()=>sync()).catch(e=>console.warn('Audio unlock failed',e));}catch(e){console.warn('Audio preparation failed',e)}}
@@ -169,4 +169,4 @@ export function opticalResonance(x,strength){if(labMode)return;if(!active||!arra
 export function setLabMix(name,value){if(!(name in levels))return;levels[name]=Math.max(0,Math.min(2,Number(value)||0));if(tracks[name])tracks[name].gain.setTargetAtTime(levels[name],ctx.currentTime,.035)}
 export function playLab(){labMode=true;labPlaying=true;return sync(true)}
 export function stopLab(){labPlaying=false;if(!ctx)return;stop();master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(0,ctx.currentTime)}
-export function labStatus(){return {active,ready:arranged,elapsed:arranged&&active?Math.max(0,ctx.currentTime-gridOrigin):0,loaded:sampleBank.size,state:ctx?.state||'idle'}}
+export function labStatus(){return {active,ready:arranged,elapsed:arranged&&active?Math.max(0,ctx.currentTime-gridOrigin):0,loaded:sampleBank.size,failed:samplesFinished&&![1,2,3,4,5].every(i=>sampleBank.get(i+':')?.hz),state:ctx?.state||'idle'}}
