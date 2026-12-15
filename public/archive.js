@@ -62,19 +62,19 @@ try {
   archive.append(element('p', 'The archive is temporarily unavailable.', 'meta'))
 }
 
-import { opticalLab } from "./optics.js?v=4";
+import { opticalLab } from "./optics.js?v=5";
 const optics=opticalLab(document.getElementById("public-home"));
 /* Temporary on-device poster comparison; no global choice is published. */
 const bgFiles=["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
 const bgLayer=document.querySelector('.tr-hero-background'),bgCounter=document.getElementById('tr-bg-counter');
-let bgIndex=0,bgRequest=0;
-try{const saved=localStorage.getItem('tr-bg-preview');const found=bgFiles.indexOf(saved);if(found>=0)bgIndex=found}catch{}
+let bgIndex=5,bgRequest=0;
+try{const saved=localStorage.getItem('tr-bg-preview-v2');const found=bgFiles.indexOf(saved);if(found>=0)bgIndex=found}catch{}
 function previewBackground(index){
  bgIndex=(index+bgFiles.length)%bgFiles.length;
  const file=bgFiles[bgIndex],url='/assets/bg/'+file,request=++bgRequest;
  bgCounter.textContent=String(bgIndex+1).padStart(2,'0')+' / '+String(bgFiles.length).padStart(2,'0')+' · '+file.split('.')[0];
  const img=new Image();
- img.onload=()=>{if(request!==bgRequest)return;bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-landscape-source',img.naturalWidth>img.naturalHeight);optics.image(img);try{localStorage.setItem('tr-bg-preview',file)}catch{}};
+ img.onload=()=>{if(request!==bgRequest)return;bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',file==='06.jpg');optics.image(img,file==='06.jpg');try{localStorage.setItem('tr-bg-preview-v2',file)}catch{}};
  img.onerror=()=>{if(request===bgRequest)bgCounter.textContent=file+' unavailable'};
  img.src=url;
 }
