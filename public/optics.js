@@ -1,0 +1,81 @@
+// Optical studies of mineral images. Procedural, not a physical polarization model.
+export function opticalLab(hero){
+ const canvas=hero.querySelector('#tr-optical-canvas'),select=hero.querySelector('#tr-optical-mode');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let mode=0,source=null,raf=0,last=0,dirty=true,texture=null,gl=null,program=null,uniforms={},buffer=null;
+ let target=[.5,.5],point=[.5,.5],strength=0,desired=0,touch=null;
+ const vertex=`attribute vec2 a; varying vec2 uv; void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
+ const fragment=`precision mediump float;
+ varying vec2 uv; uniform sampler2D image; uniform vec2 size,photo,pointer; uniform float time,amount,mode;
+ float noise(vec2 p){return fract(sin(dot(mod(p,1024.),vec2(12.9898,78.233)))*43758.5453);}
+ vec2 cover(vec2 p){float a=size.x/size.y,b=photo.x/photo.y;return (p-.5)*vec2(min(a/b,1.),min(b/a,1.))+.5;}
+ vec3 sampleAt(vec2 p){return texture2D(image,clamp(cover(p),.001,.999)).rgb;}
+ void main(){
+ vec2 p=uv;vec2 d=p-pointer;d.x*=size.x/size.y;
+ float influence=exp(-dot(d,d)*19.)*amount;
+ vec3 c=sampleAt(p);
+ if(mode==3.){
+ vec2 offset=(p-pointer)*influence*.075;
+ c=vec3(sampleAt(p+offset+vec2(.004,0.)*influence).r,sampleAt(p+offset).g,sampleAt(p+offset-vec2(.004,0.)*influence).b);
+ }
+ if(mode==4.){
+ float phase=influence*.85*(pointer.x-pointer.y);
+ vec3 axis=normalize(vec3(1.));
+ vec3 shifted=c*cos(phase)+cross(axis,c)*sin(phase)+axis*dot(axis,c)*(1.-cos(phase));
+ c=mix(c,clamp(shifted,0.,1.),influence);
+ }
+ if(mode==5.){
+ float band=floor(p.y*80.);float epoch=floor(time*.55);
+ float gate=step(.96,noise(vec2(band,epoch)))*smoothstep(.72,.93,fract(time*.55));
+ float dx=(noise(vec2(band,epoch+5.))-.5)*.045*gate;
+ c=vec3(sampleAt(p+vec2(dx+.003*gate,0.)).r,sampleAt(p+vec2(dx,0.)).g,sampleAt(p+vec2(dx-.003*gate,0.)).b);
+ c*=.98+.02*sin(p.y*size.y*1.57);
+ }
+ if(mode>0.){float g=noise(floor(gl_FragCoord.xy)+vec2(floor(time*12.)*17.,floor(time*12.)*31.))-.5;c=clamp(c+g*.105,0.,1.);}
+ gl_FragColor=vec4(c,1.);
+ }`;
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+ function init(){if(gl)return true;try{
+ gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:false});
+ if(!gl)return false;
+ program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+ const a=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ for(const key of ['image','size','photo','pointer','time','amount','mode'])uniforms[key]=gl.getUniformLocation(program,key);
+ texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.uniform1i(uniforms.image,0);return true;
+ }catch(e){console.warn('Optical shader unavailable',e);gl=null;return false}}
+ function upload(){if(!source||!init())return false;try{
+ const max=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),scale=Math.min(1,max/Math.max(source.naturalWidth,source.naturalHeight));
+ let im=source;if(scale<1){im=document.createElement('canvas');im.width=Math.round(source.naturalWidth*scale);im.height=Math.round(source.naturalHeight*scale);im.getContext('2d').drawImage(source,0,0,im.width,im.height)}
+ gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.uniform2f(uniforms.photo,source.naturalWidth,source.naturalHeight);return true;
+ }catch(e){console.warn('Optical texture unavailable',e);return false}}
+ function visible(){return document.body.classList.contains('archive-page')&&!hero.hidden&&!document.hidden}
+ function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
+ function draw(now){raf=0;if(!mode||!visible()||!gl)return;
+ const interval=1000/(mode===3||mode===4?30:12);
+ if(dirty||now-last>=interval){
+ const r=hero.getBoundingClientRect();const scale=Math.min(1.5,1600/Math.max(r.width,r.height,1));const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+ point[0]+=(target[0]-point[0])*.13;point[1]+=(target[1]-point[1])*.13;strength+=(desired-strength)*.11;
+ gl.uniform2f(uniforms.size,w,h);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.time,reduced.matches?0:now/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
+ }
+ if(!reduced.matches)raf=requestAnimationFrame(draw);
+ }
+ function start(){if(mode&&source&&visible()&&!raf&&gl){dirty=true;raf=requestAnimationFrame(draw)}}
+ function setMode(){stop();mode=Number(select.value);hero.dataset.optical=String(mode);canvas.hidden=true;
+ if(mode&&source&&!upload()){mode=0;select.value='0';hero.dataset.optical='0';select.title='WebGL unavailable on this device'}
+ try{localStorage.setItem('tr-optics',String(mode))}catch{}start()}
+ select.addEventListener('change',setMode);
+ function locate(e){const r=hero.getBoundingClientRect();if(!r.width||!r.height)return;target=[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))];desired=1;start()}
+ hero.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||touch===e.pointerId)locate(e)},{passive:true});
+ hero.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,select,label'))return;if(e.pointerType!=='mouse'){touch=e.pointerId;locate(e)}},{passive:true});
+ hero.addEventListener('pointerleave',()=>{desired=0});for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{if(touch===e.pointerId){touch=null;desired=0}},{passive:true});
+ new MutationObserver(()=>{if(visible())start();else stop()}).observe(document.body,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if(visible())start();else stop()}).observe(hero,{attributes:true,attributeFilter:['hidden']});
+ document.addEventListener('visibilitychange',()=>{if(visible())start();else stop()});window.addEventListener('resize',start);reduced.addEventListener?.('change',()=>{stop();start()});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();canvas.hidden=true;gl=null;mode=0;select.value='0';hero.dataset.optical='0'});
+ try{const saved=localStorage.getItem('tr-optics');select.value=/^[0-5]$/.test(saved||'')?saved:'2'}catch{select.value='2'}
+ canvas.hidden=true;setMode();
+ return {image(img){source=img;if(mode){canvas.hidden=true;if(upload())start();else{select.value='0';setMode()}}}};
+}
