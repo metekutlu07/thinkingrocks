@@ -16,3 +16,7 @@
 #entry-gate .paired-controls button{width:80px}
 #install-guide{background:#151518;color:#eee;border:1px solid #554668;width:min(86vw,350px);padding:24px;text-align:left}#install-guide::backdrop{background:#000b}#install-guide h2{font-size:18px;font-weight:500;margin:0 0 16px}#install-guide #install-help{line-height:1.6;font-size:14px;margin:0 0 18px}#install-guide button{display:block;margin-left:auto}
 @media(max-height:450px){#entry-gate footer{position:static;margin-top:8px}}
+
+/* Never expose fullscreen on touch-only or installed mobile interfaces, even before JS. */
+#fullscreen-section[hidden]{display:none!important}
+@media (hover:none), (pointer:coarse), (display-mode:standalone){#fullscreen-section{display:none!important}}
