@@ -38,6 +38,11 @@ export function speechChunks(markdown, locale) {
   }).filter(Boolean)
 }
 
+// Normalize likely character-name errors only in microphone transcripts.
+export function normalizeUluDictation(text) {
+  return text.replace(/\b(?:hulu|lulu|ulu|oulou|oulouh|oulu)\b/gi,'Ulu')
+    .replace(/\b(hello|hey|hi|bonjour|salut|merhaba)([\s,]+)(?:hello|allo|allô)(?=\s*[.!?,;:]?\s*$|\s*[,!?])/gi,'$1$2Ulu')
+}
 export function createVoiceControls({ browser = globalThis, mic, play, stop, autoplay, locale, question, send, toolbar, announce, onState = () => {}, onSound = () => {} }) {
   const Recognition = browser.SpeechRecognition || browser.webkitSpeechRecognition
   const synth = browser.speechSynthesis
@@ -79,7 +84,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   }
 
   function updateDraft(job) {
-    const live = job.parts.map(part => part?.text).join(' ').trim().replace(/\b(?:hulu|ulu)\b/gi, 'Ulu')
+    const live = normalizeUluDictation(job.parts.map(part => part?.text).join(' ').trim())
     question.value = [job.initial, ...job.segments, live].filter(Boolean).join(' ').slice(0, question.maxLength)
     return live
   }
@@ -121,6 +126,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     activeRecognition.lang = job.language
     activeRecognition.continuous = true
     activeRecognition.interimResults = true
+    activeRecognition.maxAlternatives = 3
+    try { if ('phrases' in activeRecognition && browser.SpeechRecognitionPhrase) activeRecognition.phrases = [new browser.SpeechRecognitionPhrase('Ulu', 10)] } catch { /* Optional contextual biasing. */ }
     activeRecognition.onstart = () => {
       if (!isCurrent()) return
       phase = 'listening'
@@ -134,7 +141,13 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       job.parts.length = event.results.length
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const part = event.results[index]
-        job.parts[index] = { text: part[0].transcript, final: part.isFinal }
+        let text = part[0].transcript
+        if (/\b(?:lulu|hulu|hello|oulu)\b/i.test(text)) {
+          for (let alt=1;alt<part.length;alt++) {
+            if (/\bulu\b/i.test(part[alt].transcript) && normalizeUluDictation(text).toLowerCase()===normalizeUluDictation(part[alt].transcript).toLowerCase()) {text=part[alt].transcript;break}
+          }
+        }
+        job.parts[index] = { text, final: part.isFinal }
       }
       updateDraft(job)
       onSound(true)
@@ -145,7 +158,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     }
     activeRecognition.onend = () => {
       if (!isCurrent()) return
-      const finalized = job.parts.filter(part => part?.final).map(part => part.text).join(' ').trim().replace(/\b(?:hulu|ulu)\b/gi, 'Ulu')
+      const finalized = normalizeUluDictation(job.parts.filter(part => part?.final).map(part => part.text).join(' ').trim())
       const segment = finalized || updateDraft(job)
       if (segment) job.segments.push(segment)
       job.parts = []
