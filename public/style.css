@@ -327,3 +327,6 @@ button, .explore { border-radius: 0; font-family: var(--face); font-size: .88rem
 .studio-page .studio-menu>summary>span{display:block;font-size:28px;line-height:1;color:inherit}
 @media(max-width:740px){.studio-page main:has(#studio:not([hidden]) .ulu-mode:not([hidden])){padding-bottom:max(.6rem,env(safe-area-inset-bottom))}.studio-page .ulu-mode #chat{bottom:max(.4rem,env(safe-area-inset-bottom))}}
 .show-ulu-settings .ulu-mode #chat{position:relative;bottom:auto;margin-top:12px}
+
+/* Align menu with wordmark and place Ulu in the centre of the free space. */
+.studio-page .studio-header{align-items:flex-start}.studio-page .studio-menu>summary{height:36px;width:48px;align-items:center}.studio-page .ulu-mode .ulu-stage{margin-top:auto;margin-bottom:auto}.studio-page .ulu-mode #chat{margin-top:12px}.studio-page .ulu-mode #conversation:empty{display:none}.studio-page .ulu-mode #conversation:not(:empty){flex:0 1 auto;min-height:0}.studio-page .ulu-mode .ulu-intro{margin-bottom:12px}
