@@ -8,12 +8,9 @@
   <link rel="stylesheet" href="/style.css?v=ulu17">
   <script type="module" src="/studio.js?v=ulu16"></script>
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/thinking-rocks-app-icons/public/icons/ulu-180.png"><link rel="apple-touch-icon" sizes="167x167" href="/assets/thinking-rocks-app-icons/public/icons/ulu-167.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/thinking-rocks-app-icons/public/icons/ulu-32.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#000000"><style id="tr-horizon-menu-style">
-.tr-horizon-icon{display:block;flex:none;width:30px;height:30px;overflow:visible}
-.tr-horizon-icon path{transition:d 350ms ease,opacity 350ms ease}
-#tr-menu-toggle[aria-expanded=true] .tr-ridge-a,.studio-menu[open] .tr-ridge-a{d:path("M22 12 L42 32 L50 25 L58 32 L65 40 L58 48 L78 68")}
-#tr-menu-toggle[aria-expanded=true] .tr-ridge-c,.studio-menu[open] .tr-ridge-c{d:path("M78 12 L58 32 L50 25 L42 32 L35 40 L42 48 L22 68")}
-#tr-menu-toggle[aria-expanded=true] .tr-ridge-b,.studio-menu[open] .tr-ridge-b{d:path("M42 48 L44 50 L47 53 L50 55 L53 53 L55 51 L57 49 L58 48")}
-@media(prefers-reduced-motion:reduce){.tr-horizon-icon path{transition:none}}
+#tr-menu-toggle svg.tr-horizon-icon,.studio-menu>summary svg.tr-horizon-icon{display:block;flex:none;width:36px!important;height:36px!important;overflow:visible;transform:scaleY(1);transform-origin:center;transition:transform 300ms ease}
+#tr-menu-toggle[aria-expanded="true"] svg.tr-horizon-icon,.studio-menu[open]>summary svg.tr-horizon-icon{transform:scaleY(-1)}
+@media(prefers-reduced-motion:reduce){#tr-menu-toggle svg.tr-horizon-icon,.studio-menu>summary svg.tr-horizon-icon{transition:none}}
 </style></head>
 <body class="studio-page studio-locked">
   <main>
