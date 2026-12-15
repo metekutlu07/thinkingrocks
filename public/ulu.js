@@ -22,6 +22,7 @@ export function createUlu() {
   const failed = new Set()
   let wanted = 'idle', current = '', paused = matchMedia('(prefers-reduced-motion: reduce)').matches, ticket = 0, lastAction = Date.now(), nextAction = 25000
   let autonomous = '', raf = 0, entrance = null, entranceTimer = 0, starting = false
+  let entranceReadyAt = 0
   let enabled = false, lastFrame = -1, lastVideo = null
   let blendStart = 0, blendDuration = 220, previousTime = -1
   const transition = document.createElement('canvas'); transition.width = transition.height = 480
@@ -34,6 +35,7 @@ export function createUlu() {
   function beginEntrance(done) {
     if(paused || failed.has('emergence')) {done();return}
     entrance=done
+    entranceReadyAt=performance.now()+700
     poster.hidden=true; canvas.hidden=false;ctx.clearRect(0,0,480,480)
     entranceTimer=setTimeout(()=>{
       if(!entrance)return
@@ -82,7 +84,10 @@ export function createUlu() {
     raf=requestAnimationFrame(draw)
     const visible = !document.hidden && panel.getClientRects().length>0
     if(!visible){if(enabled){enabled=false;autonomous='';lastAction=Date.now();++ticket;starting=false;for(const v of videos.values())v.pause();current=''}return}
-    if(!enabled){enabled=true;select(entrance?'emergence':wanted)}
+    if(!enabled){
+      if(entrance && performance.now()<entranceReadyAt)return
+      enabled=true;select(entrance?'emergence':wanted)
+    }
     if(paused)return
 
     const v=videos.get(current)
