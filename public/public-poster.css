@@ -28,3 +28,37 @@ body.archive-page .tr-hero-question h2{font-size:clamp(1.5rem,3vw,3rem);line-hei
 body.archive-page .tr-hero-question p{color:#fff;font-size:clamp(.85rem,1.2vw,1rem);line-height:1.5;margin:0 0 0 auto}
 @media(max-width:700px){body.archive-page .tr-hero:after{background:linear-gradient(180deg,#000a 0%,#0007 48%,#0002 70%,#000b 100%)!important}body.archive-page .tr-poster{padding:clamp(68px,11dvh,100px) 5vw max(5dvh,env(safe-area-inset-bottom))}body.archive-page .tr-hero h1{font-size:clamp(2.6rem,10.5vw,4.6rem)}body.archive-page .tr-hero-question{width:88vw}body.archive-page .tr-credit{margin-top:24px!important}}
 @media(max-height:550px){body.archive-page .tr-poster{padding:55px 5vw 15px;flex-direction:row;align-items:flex-end;gap:20px}body.archive-page .tr-hero-title{width:55%}body.archive-page .tr-hero h1{font-size:clamp(2rem,6vw,3.8rem)}body.archive-page .tr-credit{margin-top:12px!important}body.archive-page .tr-hero-question{width:40%}body.archive-page .tr-institution{font-size:17px}body.archive-page .tr-program{font-size:15px}body.archive-page .tr-partner{font-size:11px}}
+
+/* Three independent typographic groups; no broken image element or bottom-pinned text. */
+body.archive-page .tr-hero-background{background:#000 url("https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Micaschist.JPG/1280px-Micaschist.JPG") center/cover no-repeat}
+body.archive-page .tr-poster{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;align-content:stretch;align-items:start;gap:0 4vw;padding:clamp(85px,15dvh,155px) 5vw clamp(60px,12dvh,130px)}
+body.archive-page .tr-hero-title{grid-column:1/-1;width:100%;max-width:100%;align-self:start}
+body.archive-page .tr-credit{grid-column:1;grid-row:3;align-self:end;margin:0!important;gap:7px!important;max-width:100%}
+body.archive-page .tr-hero-question{grid-column:2;grid-row:3;align-self:end;justify-self:end;width:min(100%,550px)}
+body.archive-page .tr-institution{font-size:clamp(20px,2.4vw,32px)}
+body.archive-page .tr-program{font-size:clamp(18px,1.9vw,25px)}
+body.archive-page .tr-partner{font-size:clamp(13px,1.1vw,16px)}
+.tr-credit-break{display:none}
+@media(max-width:700px) and (orientation:portrait){
+ body.archive-page .tr-poster{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;align-content:space-between;gap:clamp(16px,4dvh,40px);padding:clamp(76px,15dvh,135px) 5vw clamp(55px,13dvh,110px)}
+ body.archive-page .tr-hero-title{grid-column:1;grid-row:1}
+ body.archive-page .tr-credit{grid-column:1;grid-row:2;align-self:center;gap:6px!important}
+ body.archive-page .tr-hero-question{grid-column:1;grid-row:3;width:100%;align-self:start}
+ body.archive-page .tr-institution{font-size:clamp(19px,4.7vw,27px)}
+ body.archive-page .tr-program{font-size:clamp(16px,4.1vw,23px)}
+ body.archive-page .tr-partner{font-size:clamp(12px,3.2vw,15px)}
+ body.archive-page .tr-hero-question h2{font-size:clamp(21px,5.4vw,30px)}
+ body.archive-page .tr-hero-question p{font-size:clamp(12px,3.5vw,16px)}
+ body.archive-page .tr-hero:after{background:linear-gradient(180deg,#0009 0%,#0007 36%,#0005 60%,#000a 100%)!important}
+}
+@media(max-height:550px) and (orientation:landscape){
+ body.archive-page .tr-poster{grid-template-rows:auto 1fr auto;padding:55px 5vw 25px;gap:8px 4vw}
+ body.archive-page .tr-hero-title{width:100%}
+ body.archive-page .tr-hero-question{width:100%}
+ body.archive-page .tr-credit{gap:3px!important}
+ body.archive-page .tr-institution{font-size:17px}
+ body.archive-page .tr-program{font-size:15px}
+ body.archive-page .tr-partner{font-size:11px}
+ body.archive-page .tr-hero-question h2{font-size:20px}
+ body.archive-page .tr-hero-question p{font-size:12px}
+}
