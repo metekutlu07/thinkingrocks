@@ -109,3 +109,7 @@ body.archive-page .tr-va-logo img{display:block;width:100%;height:auto;max-heigh
  body.archive-page .tr-va-logo img{max-height:23px}
  body.archive-page .tr-poster{padding-bottom:42px}
 }
+
+body.archive-page .tr-journal-link{pointer-events:auto;display:inline-flex;align-items:center;gap:12px;padding:10px 15px;margin-top:18px;border:1px solid #fff;background:#0003;color:#fff;text-decoration:none;font:400 15px/1.3 var(--face,system-ui);border-radius:0}
+body.archive-page .tr-journal-link:is(:hover,:focus-visible){background:#0009}
+@media(max-height:550px){body.archive-page .tr-journal-link{margin-top:8px;padding:6px 10px;font-size:12px}}
