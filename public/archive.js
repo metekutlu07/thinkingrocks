@@ -1,5 +1,6 @@
-import { installSoundscape } from "/lithic-breath.js?v=1";
-if(document.body.dataset.shell!=="true")installSoundscape();
+import { installSoundscape, startSoundscape } from "/lithic-breath.js?v=2";
+installSoundscape();
+document.addEventListener('public-access',()=>void startSoundscape());
 const publicViews=['public-home','research','about'];
 function publicView(id){closePublicMenu();if(!publicViews.includes(id))id='public-home';document.querySelector('.tr-wordmark').hidden=id==='public-home';for(const name of publicViews){const el=document.getElementById(name);el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a[href^="#"]').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 document.querySelectorAll('.tr-public-header a[href^="#"],.tr-action[href^="#"],.tr-journal-link[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();publicView(a.hash.slice(1))}));
@@ -16,7 +17,7 @@ function refreshPublicMenu(){
  langButton.textContent=t[6]+': '+t[7];document.querySelectorAll('[data-public-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.publicLang===lang)));
  const action=document.querySelector('.tr-action');if(action)action.textContent=t[8];const studioLabel={en:'Studio',fr:'Atelier',tr:'Stüdyo',zh:'工作室'},journalLabel={en:'Research Journal',fr:'Carnet de recherche',tr:'Araştırma Günlüğü',zh:'研究日志'};document.querySelector('[data-public-label="studio"]').textContent=studioLabel[lang]||studioLabel.en;const journal=document.querySelector('.tr-journal-link');if(journal)journal.firstChild.textContent=(journalLabel[lang]||journalLabel.en)+' ';
 }
-soundButton.onclick=()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refreshPublicMenu();document.dispatchEvent(new Event('public-preferences'))};
+soundButton.onclick=()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refreshPublicMenu();document.dispatchEvent(new Event('public-preferences'));void startSoundscape()};
 langButton.onclick=()=>{langOptions.hidden=!langOptions.hidden;langButton.setAttribute('aria-expanded',String(!langOptions.hidden))};
 document.querySelectorAll('[data-public-lang]').forEach(b=>b.onclick=()=>{localStorage.setItem('tr-language',b.dataset.publicLang);document.documentElement.lang=b.dataset.publicLang;langOptions.hidden=true;langButton.setAttribute('aria-expanded','false');refreshPublicMenu();document.dispatchEvent(new Event('public-preferences'))});
 document.addEventListener('pointerdown',e=>{if(!menuPanel.hidden&&!menu.contains(e.target))closePublicMenu()});
@@ -64,7 +65,7 @@ try {
   archive.append(element('p', 'The archive is temporarily unavailable.', 'meta'))
 }
 
-import { opticalLab } from "./optics.js?v=9";
+import { opticalLab } from "./optics.js?v=10";
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
