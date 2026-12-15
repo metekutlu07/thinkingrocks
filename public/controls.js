@@ -6,6 +6,7 @@ const chromium=!ios&&/(Chrome|Chromium|Edg|OPR)\//.test(ua);
 const macSafari=!ios&&/Macintosh/.test(ua)&&/Version\/[^ ]+ Safari\//.test(ua);
 const standalone=matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)');
 const root=document.documentElement,req=root.requestFullscreen||root.webkitRequestFullscreen,exit=document.exitFullscreen||document.webkitExitFullscreen;
+let wantFull=false;
 let lang=localStorage.getItem('tr-language')||'en',sound=localStorage.getItem('tr-sound')==='on',prompt=null,installed=false;
 if(!dict[lang])lang='en';
 const inApp=()=>standalone.matches||navigator.standalone===true||document.referrer.startsWith('android-app://');
@@ -20,14 +21,14 @@ function toggle(id,on,label){const b=$(id);b.setAttribute('aria-pressed',String(
 function syncAppControls(){
  $('install').hidden=inApp()||installed||(chromium&&!android&&!prompt);
  $('fullscreen-section').hidden=false;
- $('full-toggle').disabled=inApp()||!fullAvailable();
+ $('full-toggle').disabled=false;
  $('full-toggle').title=inApp()?'Already in app mode':!fullAvailable()?'Fullscreen unavailable in this browser':'';
 }
 function render(){
  document.documentElement.lang=lang;
  document.querySelectorAll('[data-t]').forEach(x=>x.textContent=dict[lang][keys.indexOf(x.dataset.t)]);
  document.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===lang)));
- toggle('sound-toggle',sound,1);toggle('full-toggle',inApp()||fullActive(),2);syncAppControls();
+ toggle('sound-toggle',sound,1);toggle('full-toggle',inApp()||wantFull,2);syncAppControls();
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;syncAppControls()});
 window.addEventListener('appinstalled',()=>{installed=true;prompt=null;$('install-guide').close();syncAppControls()});
@@ -35,7 +36,7 @@ standalone.addEventListener?.('change',syncAppControls);
 window.addEventListener('pageshow',render);
 document.querySelectorAll('[data-lang]').forEach(x=>x.onclick=()=>{lang=x.dataset.lang;localStorage.setItem('tr-language',lang);render()});
 $('sound-toggle').onclick=()=>{sound=!sound;localStorage.setItem('tr-sound',sound?'on':'off');render()};
-$('full-toggle').onclick=async()=>{if(!fullAvailable())return;try{await (fullActive()?exit.call(document):req.call(root));$('full-status').hidden=true}catch{$('full-status').textContent=guides[lang].full;$('full-status').hidden=false}render()};
+$('full-toggle').onclick=()=>{wantFull=!wantFull;render()};
 for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,render);
 $('install').onclick=async()=>{
  if(prompt){const p=prompt;prompt=null;try{await p.prompt();await p.userChoice;return}catch{}finally{syncAppControls()}}
@@ -47,3 +48,43 @@ $('install-close').onclick=()=>$('install-guide').close();
 $('install-guide').addEventListener('click',e=>{if(e.target===$('install-guide'))$('install-guide').close()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 render();
+
+let scene='controls',studioModule=null,archiveModule=null,changing=false;
+function applyFullscreen(){
+ if(inApp()||!fullAvailable())return;
+ try{const p=wantFull&&!fullActive()?req.call(root):!wantFull&&fullActive()?exit.call(document):null;p?.catch?.(()=>{});}catch{}
+}
+async function showScene(next,push=true){
+ if(changing||next===scene)return;
+ if(scene==='studio'&&!document.dispatchEvent(new CustomEvent('studio-leave',{cancelable:true})))return;
+ changing=true;
+ try{
+  if(scene==='controls'&&next!=='controls')applyFullscreen();
+  if(next==='studio'){
+   document.body.className='studio-page studio-locked';
+   $('entry-gate').hidden=true;$('archive-scene').hidden=true;$('studio-scene').hidden=false;
+   if(!studioModule)studioModule=import('/studio.js?v=shell1');
+   await studioModule;
+   document.dispatchEvent(new Event('studio-access'));
+  }else if(next==='archive'){
+   document.body.className='archive-page';
+   $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
+   if(!archiveModule)archiveModule=import('/archive.js');
+   await archiveModule;
+  }else{
+   document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
+  }
+  scene=next;window.scrollTo(0,0);
+  if(push)history.pushState({scene},'',next==='controls'?'/':next==='studio'?'/?scene=studio':'/?scene=archive');
+ }catch(e){console.error(e);document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;scene='controls';}
+ finally{changing=false}
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const url=new URL(a.href,location.href);if(url.origin!==location.origin||url.hash)return;
+ const next=url.pathname==='/studio/'?'studio':url.pathname==='/archive/'?'archive':url.pathname==='/'?'controls':null;
+ if(next){e.preventDefault();void showScene(next)}
+});
+window.addEventListener('popstate',()=>{void showScene(new URLSearchParams(location.search).get('scene')||'controls',false)});
+document.addEventListener('studio-signed-out',()=>{document.dispatchEvent(new Event('studio-access'))});
+const initial=new URLSearchParams(location.search).get('scene');if(['studio','archive'].includes(initial))void showScene(initial,false);
