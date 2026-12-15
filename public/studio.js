@@ -1,5 +1,5 @@
-import { createUlu } from './ulu.js?v=5'
-import { createNarration } from './narration.js?v=volume2'
+import { createUlu } from './ulu.js?v=6'
+import { createNarration } from './narration.js?v=encounter1'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=ulu-name'
 import { referenceGallery } from './collection.js'
@@ -47,6 +47,11 @@ get('voice-mic').addEventListener('click', () => {
   if (voice.recording) narration.pause()
 })
 
+const replay = get('ulu-replay')
+function refreshReplay(){replay.hidden=spokenAudio.hidden || !spokenAudio.getAttribute('src');replay.textContent=spokenAudio.paused||spokenAudio.ended?'▶':'Ⅱ';replay.setAttribute('aria-label',spokenAudio.paused||spokenAudio.ended?'Replay Ulu’s reply':'Pause Ulu’s reply')}
+for(const event of ['loadedmetadata','playing','pause','ended','emptied','error'])spokenAudio.addEventListener(event,refreshReplay)
+replay.onclick=()=>{if(!spokenAudio.paused&&!spokenAudio.ended){spokenAudio.pause();return}if(spokenAudio.ended)spokenAudio.currentTime=0;spokenAudio.play().catch(()=>chatStatus('Tap replay to listen.'))}
+get('voice-autoplay').addEventListener('change',()=>{if(!get('voice-autoplay').checked){narration.pause();voiceExpected=false;syncUlu()}})
 function addPlayback(article, turn) {
   if (!voice.canSpeak || !turn.answer) return
   const button = element('button', 'Read reply aloud', 'read-answer')
@@ -71,6 +76,8 @@ function activate(session) {
   get('model').textContent = model
   get('login').hidden = true
   get('studio').hidden = false
+  document.body.classList.add('studio-entering')
+  setTimeout(()=>document.body.classList.remove('studio-entering'),1500)
   for(const id of ['logout','show-ulu','show-notebook','show-collection','new-dialogue','menu-settings']) get(id).hidden=false
 }
 
@@ -427,10 +434,12 @@ get('chat').onsubmit = async event => {
   const row = renderTurn(turn)
   voice.stopSpeaking()
   narration.pause()
-  const replyVoiceLocale = get('voice-autoplay').checked ? narration.prepareReply(voice.spokenLocale) : ''
-  if (!replyVoiceLocale) voice.prepareReply()
+  const replyVoiceLocale = get('voice-autoplay').checked ? narration.prepareReply(voice.spokenLocale || get('voice-locale').value) : ''
+
   setBusy(true)
   get('conversation').append(row.article)
+  get('question').value = ''
+  get('conversation').scrollTop = get('conversation').scrollHeight
   uluPending = true
   syncUlu()
   chatStatus('Ulu is thinking…')
@@ -480,11 +489,12 @@ get('chat').onsubmit = async event => {
     syncUlu()
     if (!get('notebook-view').hidden && get('voice-autoplay').checked && !narration.speakLatest(replyVoiceLocale)) {
       voiceExpected = false
-      voice.speakReply(turn.answer)
+      syncUlu()
     }
     try { await saveDialogue() } catch(error) { get('save-dialogue').hidden=false;chatStatus('Dialogue not saved: '+error.message) }
   } catch (error) {
     row.article.remove()
+    get('question').value = question
     chatStatus(error.message)
   } finally { uluPending = false; syncUlu(); setBusy(false) }
 }
