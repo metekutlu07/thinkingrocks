@@ -1,3 +1,5 @@
+import { installSoundscape } from "/lithic-breath.js?v=1";
+if(document.body.dataset.shell!=="true")installSoundscape();
 const publicViews=['public-home','research','about'];
 function publicView(id){closePublicMenu();if(!publicViews.includes(id))id='public-home';document.querySelector('.tr-wordmark').hidden=id==='public-home';for(const name of publicViews){const el=document.getElementById(name);el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a[href^="#"]').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 document.querySelectorAll('.tr-public-header a[href^="#"],.tr-action[href^="#"],.tr-journal-link[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();publicView(a.hash.slice(1))}));
@@ -62,7 +64,7 @@ try {
   archive.append(element('p', 'The archive is temporarily unavailable.', 'meta'))
 }
 
-import { opticalLab } from "./optics.js?v=8";
+import { opticalLab } from "./optics.js?v=9";
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
