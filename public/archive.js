@@ -1,3 +1,7 @@
+const publicViews=['public-home','research','about'];
+function publicView(id){if(!publicViews.includes(id))id='public-home';for(const name of publicViews){const el=document.getElementById(name);el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a[href^="#"]').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+document.querySelectorAll('.tr-public-header a[href^="#"],.tr-action[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();publicView(a.hash.slice(1))}));
+document.addEventListener('public-access',()=>publicView('public-home'));publicView('public-home');
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
