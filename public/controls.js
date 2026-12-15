@@ -1,5 +1,5 @@
-import { installSoundscape, prepareSoundscape } from "/lithic-breath.js?v=1";
-installSoundscape();
+let soundscape=null;
+import("/lithic-breath.js?v=1").then(m=>{soundscape=m;m.installSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
 const $=id=>document.getElementById(id),dict={en:['Language','Sound','Full screen','On','Off','Enter','Studio','Install web app','In Safari, tap Share, then Add to Home Screen. In other browsers, use the install option in the menu.'],fr:['Langue','Son','Plein écran','Oui','Non','Entrer','Studio','Installer l’application','Dans Safari, touchez Partager, puis Sur l’écran d’accueil.'],tr:['Dil','Ses','Tam ekran','Açık','Kapalı','Giriş','Stüdyo','Web uygulamasını yükle','Safari’de Paylaş, ardından Ana Ekrana Ekle seçeneğini kullanın.'],zh:['语言','声音','全屏','开启','关闭','进入','工作室','安装网页应用','在 Safari 中点击分享，然后选择添加到主屏幕。']},keys=['language','sound','fullscreen','on','off','enter','studio','install'];
 const ua=navigator.userAgent;
 const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -13,7 +13,7 @@ let lang=localStorage.getItem('tr-language')||'en',sound=localStorage.getItem('t
 if(!dict[lang])lang='en';
 const inApp=()=>standalone.matches||navigator.standalone===true||document.referrer.startsWith('android-app://');
 const fullActive=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
-const fullAvailable=()=>!inApp()&&!!req&&!!exit&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
+const fullAvailable=()=>!ios&&!android&&matchMedia('(hover: hover) and (pointer: fine)').matches&&!inApp()&&!!req&&!!exit&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
 const guides={
 en:{ios:'Tap Share, then Add to Home Screen, then Add. Open Thinking Rocks from your home screen.',chromeIOS:'Open the browser’s Share menu, choose Add to Home Screen if available, then Add. Otherwise open this page in Safari.',mac:'Safari on macOS Sonoma 14 or later: File → Add to Dock → Add. On Ventura or earlier, use Chrome.',android:'Chrome menu (⋮) → Add to home screen → Install.',other:'Use the Install app option in your browser menu if available.',full:'Full screen could not be activated in this browser.'},
 fr:{ios:'Touchez Partager, puis Sur l’écran d’accueil et Ajouter.',chromeIOS:'Dans le menu Partager, choisissez Sur l’écran d’accueil si disponible, sinon ouvrez dans Safari.',mac:'Safari sur macOS Sonoma 14 ou ultérieur : Fichier → Ajouter au Dock. Sur Ventura, utilisez Chrome.',android:'Menu Chrome (⋮) → Ajouter à l’écran d’accueil → Installer.',other:'Utilisez l’option Installer l’application du navigateur.',full:'Le plein écran n’a pas pu être activé.'},
@@ -38,7 +38,7 @@ window.addEventListener('appinstalled',()=>{installed=true;prompt=null;$('instal
 standalone.addEventListener?.('change',syncAppControls);
 window.addEventListener('pageshow',render);
 document.querySelectorAll('[data-lang]').forEach(x=>x.onclick=()=>{lang=x.dataset.lang;localStorage.setItem('tr-language',lang);render()});
-$('sound-toggle').onclick=()=>{sound=!sound;localStorage.setItem('tr-sound',sound?'on':'off');render()};
+$('sound-toggle').onclick=()=>{sound=!sound;localStorage.setItem('tr-sound',sound?'on':'off');render();if(sound)soundscape?.prepareSoundscape()};
 $('full-toggle').onclick=()=>{wantFull=!wantFull;render()};
 for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,render);
 $('install').onclick=async()=>{
@@ -88,7 +88,7 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
  const url=new URL(a.href,location.href);if(url.origin!==location.origin||url.hash)return;
  const next=url.pathname==='/studio/'?'studio':url.pathname==='/archive/'?'archive':url.pathname==='/'?'controls':null;
- if(next){e.preventDefault();if(next==='archive')prepareSoundscape();void showScene(next)}
+ if(next){e.preventDefault();if(next==='archive')soundscape?.prepareSoundscape();void showScene(next)}
 });
 window.addEventListener('popstate',()=>{void showScene(new URLSearchParams(location.search).get('scene')||'controls',false)});
 document.addEventListener('studio-signed-out',()=>{document.dispatchEvent(new Event('studio-access'))});
