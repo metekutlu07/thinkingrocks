@@ -396,6 +396,7 @@ get('image-files').onchange = async event => {
 }
 
 async function start() {
+  if(document.body.dataset.shell==='true')return;
   if(new URLSearchParams(location.search).get('enter')==='1'){get('login').hidden=false;return}
   try {
     activate(await api('session'))
@@ -426,7 +427,7 @@ get('logout').onclick = async () => {
     voice.close()
     await api('logout', {})
     dirty = false
-    location.reload()
+    if(document.body.dataset.shell==='true'){openEntry(blankEntry());entryIndex=[];publications.clear();sourceShelf.clear();renderSources();get('entries').replaceChildren();get('study-collection').replaceChildren();document.dispatchEvent(new Event('studio-signed-out'))}else location.reload()
   } catch (error) { status(error.message) }
 }
 
@@ -576,3 +577,15 @@ get('delete-entry').onclick = async () => {
 get('publish').onclick = () => publish(true)
 get('unpublish').onclick = () => publish(false)
 await start()
+
+if(document.body.dataset.shell==='true'){
+ document.addEventListener('studio-access',()=>{
+  document.body.className='studio-page studio-locked';
+  get('studio-menu').open=false;get('studio').hidden=true;get('login').hidden=false;get('password').value='';status('');
+  switchView(false);
+ });
+ document.addEventListener('studio-leave',event=>{
+  if(busy||!canLeave()){event.preventDefault();return}
+  voice.close();narration.pause();get('studio-menu').open=false;
+ });
+}
