@@ -50,6 +50,7 @@ $('install-guide').addEventListener('click',e=>{if(e.target===$('install-guide')
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 render();
 
+document.addEventListener('public-preferences',()=>{lang=localStorage.getItem('tr-language')||'en';sound=localStorage.getItem('tr-sound')==='on';render()});
 let scene='controls',studioModule=null,archiveModule=null,changing=false;
 function applyFullscreen(){
  if(inApp())return;
@@ -71,7 +72,7 @@ async function showScene(next,push=true){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=2');
+   if(!archiveModule)archiveModule=import('/archive.js?v=3');
    await archiveModule;document.dispatchEvent(new Event('public-access'));
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
