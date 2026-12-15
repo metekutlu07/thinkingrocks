@@ -130,3 +130,6 @@ body.archive-page .tr-hero[data-optical="2"] .tr-poster{text-shadow:0 1px 5px #0
 @media(max-height:550px) and (orientation:landscape){
  body.archive-page .tr-optical-controls{top:12px;bottom:auto;right:80px}
 }
+
+body.archive-page .tr-hero[data-optical='3'],body.archive-page .tr-hero[data-optical='4'],body.archive-page .tr-hero[data-optical='6']{touch-action:none}
+body.archive-page .tr-hero[data-optical='6'] .tr-poster{text-shadow:0 1px 5px #0009}
