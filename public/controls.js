@@ -10,7 +10,7 @@ let lang=localStorage.getItem('tr-language')||'en',sound=localStorage.getItem('t
 if(!dict[lang])lang='en';
 const inApp=()=>standalone.matches||navigator.standalone===true||document.referrer.startsWith('android-app://');
 const fullActive=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
-const fullAvailable=()=>!ios&&!inApp()&&!!req&&!!exit&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
+const fullAvailable=()=>!inApp()&&!!req&&!!exit&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
 const guides={
 en:{ios:'Tap Share, then Add to Home Screen, then Add. Open Thinking Rocks from your home screen.',chromeIOS:'Open the browser’s Share menu, choose Add to Home Screen if available, then Add. Otherwise open this page in Safari.',mac:'Safari on macOS Sonoma 14 or later: File → Add to Dock → Add. On Ventura or earlier, use Chrome.',android:'Chrome menu (⋮) → Add to home screen → Install.',other:'Use the Install app option in your browser menu if available.',full:'Full screen could not be activated in this browser.'},
 fr:{ios:'Touchez Partager, puis Sur l’écran d’accueil et Ajouter.',chromeIOS:'Dans le menu Partager, choisissez Sur l’écran d’accueil si disponible, sinon ouvrez dans Safari.',mac:'Safari sur macOS Sonoma 14 ou ultérieur : Fichier → Ajouter au Dock. Sur Ventura, utilisez Chrome.',android:'Menu Chrome (⋮) → Ajouter à l’écran d’accueil → Installer.',other:'Utilisez l’option Installer l’application du navigateur.',full:'Le plein écran n’a pas pu être activé.'},
@@ -19,13 +19,15 @@ zh:{ios:'点击分享，然后添加到主屏幕，再点击添加。',chromeIOS
 function toggle(id,on,label){const b=$(id);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',dict[lang][label]);b.textContent=dict[lang][on?3:4]}
 function syncAppControls(){
  $('install').hidden=inApp()||installed||(chromium&&!android&&!prompt);
- $('fullscreen-section').hidden=!fullAvailable();
+ $('fullscreen-section').hidden=false;
+ $('full-toggle').disabled=inApp()||!fullAvailable();
+ $('full-toggle').title=inApp()?'Already in app mode':!fullAvailable()?'Fullscreen unavailable in this browser':'';
 }
 function render(){
  document.documentElement.lang=lang;
  document.querySelectorAll('[data-t]').forEach(x=>x.textContent=dict[lang][keys.indexOf(x.dataset.t)]);
  document.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===lang)));
- toggle('sound-toggle',sound,1);toggle('full-toggle',fullActive(),2);syncAppControls();
+ toggle('sound-toggle',sound,1);toggle('full-toggle',inApp()||fullActive(),2);syncAppControls();
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;syncAppControls()});
 window.addEventListener('appinstalled',()=>{installed=true;prompt=null;$('install-guide').close();syncAppControls()});
