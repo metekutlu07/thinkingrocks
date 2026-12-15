@@ -20,7 +20,8 @@ zh:{ios:'点击分享，然后添加到主屏幕，再点击添加。',chromeIOS
 function toggle(id,on,label){const b=$(id);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',dict[lang][label]);b.textContent=dict[lang][on?3:4]}
 function syncAppControls(){
  $('install').hidden=inApp()||installed||(chromium&&!android&&!prompt);
- $('fullscreen-section').hidden=false;
+ $('fullscreen-section').hidden=ios||android||inApp()||!fullAvailable();
+ if($('fullscreen-section').hidden)wantFull=false;
  $('full-toggle').disabled=false;
  $('full-toggle').title=inApp()?'Already in app mode':!fullAvailable()?'Fullscreen unavailable in this browser':'';
 }
