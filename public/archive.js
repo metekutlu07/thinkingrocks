@@ -62,23 +62,26 @@ try {
   archive.append(element('p', 'The archive is temporarily unavailable.', 'meta'))
 }
 
-import { opticalLab } from "./optics.js?v=6";
-const optics=opticalLab(document.getElementById("public-home"));
+import { opticalLab } from "./optics.js?v=7";
+const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
+const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
+if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
 /* Temporary on-device poster comparison; no global choice is published. */
 const bgFiles=["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
 const bgLayer=document.querySelector('.tr-hero-background'),bgCounter=document.getElementById('tr-bg-counter');
-let bgIndex=5,bgRequest=0;
-try{const saved=localStorage.getItem('tr-bg-preview-v2');const found=bgFiles.indexOf(saved);if(found>=0)bgIndex=found}catch{}
+let bgIndex=2,bgRequest=0;
+if(opticsPreview)try{const saved=localStorage.getItem('tr-bg-preview-v2');const found=bgFiles.indexOf(saved);if(found>=0)bgIndex=found}catch{}
 function previewBackground(index){
+ if(!opticsPreview)index=2;
  bgIndex=(index+bgFiles.length)%bgFiles.length;
  const file=bgFiles[bgIndex],url='/assets/bg/'+file,request=++bgRequest;
  bgCounter.textContent=String(bgIndex+1).padStart(2,'0')+' / '+String(bgFiles.length).padStart(2,'0')+' · '+file.split('.')[0];
  const img=new Image();
- img.onload=()=>{if(request!==bgRequest)return;bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',file==='06.jpg');optics.image(img,file==='06.jpg');try{localStorage.setItem('tr-bg-preview-v2',file)}catch{}};
+ img.onload=()=>{if(request!==bgRequest)return;bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',file==='06.jpg');optics.image(img,file==='06.jpg');try{if(opticsPreview)localStorage.setItem('tr-bg-preview-v2',file)}catch{}};
  img.onerror=()=>{if(request===bgRequest)bgCounter.textContent=file+' unavailable'};
  img.src=url;
 }
 document.getElementById('tr-bg-prev').onclick=()=>previewBackground(bgIndex-1);
 document.getElementById('tr-bg-next').onclick=()=>previewBackground(bgIndex+1);
-document.addEventListener('keydown',e=>{if(document.body.classList.contains('archive-page')&&!document.getElementById('public-home').hidden&& !e.target.closest('input,textarea,select') && !document.getElementById('tr-menu-toggle').matches('[aria-expanded=true]')){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();previewBackground(bgIndex+(e.key==='ArrowRight'?1:-1))}}});
+document.addEventListener('keydown',e=>{if(opticsPreview&&document.body.classList.contains('archive-page')&&!document.getElementById('public-home').hidden&& !e.target.closest('input,textarea,select') && !document.getElementById('tr-menu-toggle').matches('[aria-expanded=true]')){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();previewBackground(bgIndex+(e.key==='ArrowRight'?1:-1))}}});
 previewBackground(bgIndex);
