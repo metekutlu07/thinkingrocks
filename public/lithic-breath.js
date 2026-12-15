@@ -1,6 +1,6 @@
-// Lithic Breath III: original composition with Tchin's CC BY white cedar flute samples (Berklee BISA, 2025).
+// Lithic Breath IV: original composition with Tchin's CC BY white cedar flute samples (Berklee BISA, 2025).
 let ctx,master,bus,voices=[],timer,active=false,epoch=0,phraseAt=0,crystalAt=0,pulseAt=0,harmonyAt=0,harmonyIndex=0,droneGains=[],noiseBuffer,unlocking=false,installed=false;
-const sampleBank=new Map();let loadingSamples=null,rootHz=0,phraseIndex=0;
+const sampleBank=new Map();let loadingSamples=null,rootHz=0,phraseIndex=0,lastPhraseEnd=0,lastFluteHz=0;
 function analyzeSample(buffer){
  const a=buffer.getChannelData(0),sr=buffer.sampleRate,block=Math.max(1,Math.floor(sr*.01));let peak=0,start=0,end=a.length;
  for(let i=0;i<a.length;i+=block){let sum=0;for(let j=i;j<Math.min(i+block,a.length);j++)sum+=a[j]*a[j];peak=Math.max(peak,Math.sqrt(sum/block))}
@@ -31,17 +31,18 @@ function noise(){const s=ctx.createBufferSource();s.buffer=noiseBuffer;s.loop=tr
 function voice(freq,type,level,when,duration,attack,release,dest,position=0){const o=ctx.createOscillator(),g=gain(),p=pan(position);o.type=type;o.frequency.value=freq;o.connect(g).connect(p).connect(dest);g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+attack);g.gain.setValueAtTime(level,Math.max(when+attack,when+duration-release));g.gain.linearRampToValueAtTime(0,when+duration);o.start(when);o.stop(when+duration+.03);voices.push(o);o.onended=()=>{voices=voices.filter(v=>v!==o);o.disconnect();g.disconnect();p.disconnect()};return o}
 function init(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ctx=new AC();master=gain(0);const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=5;master.connect(limiter).connect(ctx.destination);bus=gain(.65);bus.connect(master);
 noiseBuffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
-const ir=ctx.createBuffer(2,ctx.sampleRate*5.2,ctx.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.2)*.35}const reverb=ctx.createConvolver();reverb.buffer=ir;const wet=gain(.43);bus.connect(reverb).connect(wet).connect(master);void loadSamples();return true}
+const ir=ctx.createBuffer(2,ctx.sampleRate*5.2,ctx.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.2)*.35}const reverb=ctx.createConvolver();reverb.buffer=ir;const wet=gain(.34);bus.connect(reverb).connect(wet).connect(master);void loadSamples();return true}
 // Stable lithic fundamental, slowly changing upper partials, no metrical loop.
 function bed(){
  const now=ctx.currentTime;droneGains=[];harmonyIndex=0;
  for(const [ratio,v] of [[1,.030],[2,.024],[3,.014],[4,.007],[6,.004],[8,.003],[9,.002],[12,.002]]){
   const f=(tunedRoot()||55)*ratio;
+  const volume=v*.65;
   const o=ctx.createOscillator(),g=gain(0),p=pan(rand(-.55,.55));o.frequency.value=f+rand(-.16,.16);o.connect(g).connect(p).connect(bus);
-  g.gain.linearRampToValueAtTime(v,now+rand(2,5));o.start();voices.push(o);droneGains.push({g,v,o,ratio});
-  const l=ctx.createOscillator(),lg=gain(v*.16);l.frequency.value=rand(.018,.055);l.connect(lg).connect(g.gain);l.start();voices.push(l);
+  g.gain.linearRampToValueAtTime(volume,now+rand(4,8));o.start();voices.push(o);droneGains.push({g,v:volume,o,ratio});
+  const l=ctx.createOscillator(),lg=gain(volume*.24);l.frequency.value=rand(.018,.055);l.connect(lg).connect(g.gain);l.start();voices.push(l);
  }
- const n=noise(),f=filter('lowpass',820),g=gain(0);n.connect(f).connect(g).connect(bus);g.gain.linearRampToValueAtTime(.011,now+5);n.start();voices.push(n);
+ const n=noise(),f=filter('lowpass',820),g=gain(0);n.connect(f).connect(g).connect(bus);g.gain.linearRampToValueAtTime(.007,now+5);n.start();voices.push(n);
 }
 function harmony(now){
  const patterns=[[1,1,1,.6,1,.15,.25,.5],[1,.8,.55,1,.15,1,.5,.75],[.8,1,.8,.7,.5,.25,1,.9],[1,1,.75,.7,.9,.35,.15,.4]];
@@ -53,34 +54,59 @@ function harmony(now){
 function flute(i,t,d,p,accent,kind){
  const s=sampleBank.get(i+':'+kind)||sampleBank.get(i+':')||sampleBank.get(i+':Short');if(!s)return 0;
  const source=ctx.createBufferSource(),g=gain(0),pos=pan(p);source.buffer=s.buffer;
- const rate=rand(.997,1.003);source.playbackRate.value=rate;const len=Math.min(d,s.duration/rate),attack=Math.min(.025,len*.12),release=Math.min(.22,len*.28);
- const level=Math.min(1.7,.045/Math.max(.012,s.peak))*accent;
+ const rate=rand(.997,1.003);source.playbackRate.value=rate;const len=Math.min(d,s.duration/rate),attack=Math.min(.025,len*.12),release=Math.min(.32,len*.3);
+ const level=Math.min(2.4,.063/Math.max(.012,s.peak))*accent;
  source.connect(g).connect(pos).connect(bus);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+attack);g.gain.setValueAtTime(level,t+Math.max(attack,len-release));g.gain.linearRampToValueAtTime(0,t+len);
  source.start(t,s.offset,len*rate);voices.push(source);source.onended=()=>{voices=voices.filter(v=>v!==source);source.disconnect();g.disconnect();pos.disconnect()};return len;
 }
+// A composed four-phrase arc: statement, answer, development, return.
+// Pitch comes from the actual instrument; no borrowed song or synthetic flute.
+const score=[
+ [[1,1.35,.20,.82],[3,.65,.08,.72],[4,1.75,.28,1],[3,.95,.18,.83],[2,.75,.12,.68],[1,2.4,0,.79]],
+ [[1,1.35,.20,.80],[3,.65,.08,.72],[4,1.55,.14,.95],[5,.8,.10,.86],[4,1.2,.18,.82],[3,2.25,0,.76]],
+ [[3,1.15,.22,.78],[4,.65,.09,.75],[5,1.35,.20,.94],[4,.85,.12,.80],[3,1.45,.20,.82],[2,1.9,0,.73]],
+ [[1,1.35,.20,.82],[3,.65,.08,.72],[4,1.75,.28,1],[3,.95,.18,.83],[2,.75,.12,.68],[1,3.0,0,.74]]
+];
 function phrase(now){
- if(!rootHz||sampleBank.size<7){phraseAt=now+.8;return}
- // One returning theme, interpreted with measured pauses and recorded articulations.
- const motifs=[[[1,1.8],[3,.7],[4,2.1],[3,1.3],[2,.8],[1,2.6]],[[1,1.4],[3,.65],[4,1.7],[5,.85],[4,1.5],[3,2.4]],[[4,1.6],[3,.65],[2,1.5],[3,.8],[1,3]],[[1,2.2],[3,1.1],[4,2.6],[3,.75],[1,3.2]]];
- let t=now+.12;const p=rand(-.22,.22),pace=rand(.92,1.12),motif=motifs[phraseIndex++%motifs.length];
- for(let k=0;k<motif.length;k++){const [i,len]=motif[k],d=len*pace,kind=d<.95?'Short':(k===2&&phraseIndex%4===0?'Flutter':'');const actual=flute(i,t,d,p,rand(.78,1.13),kind);t+=Math.max(actual,.25)+rand(.12,.38)}
- phraseAt=t+rand(5,10);
+ if(!rootHz||![1,2,3,4,5].every(i=>sampleBank.has(i+':'))){phraseAt=now+.65;return}
+ const section=phraseIndex++%score.length;
+ let t=now+.12;const p=rand(-.10,.10),pace=rand(.96,1.06);
+ for(let k=0;k<score[section].length;k++){
+  const [i,len,gap,accent]=score[section][k],d=len*pace,last=k===score[section].length-1;
+  const kind=len<.8?'Short':(section===2&&k===2?'Flutter':'');
+  const sample=sampleBank.get(i+':'+kind)||sampleBank.get(i+':')||sampleBank.get(i+':Short');
+  const actual=flute(i,t,d,p,accent*rand(.96,1.04),kind);
+  if(last&&actual){
+   lastFluteHz=sample?.hz||sampleBank.get(i+':')?.hz||rootHz;
+   lastPhraseEnd=t+actual;
+   // The final acoustic note passes into a faint, pitched crystalline afterimage.
+   const onset=t+Math.max(.05,actual-.65);
+   for(const [ratio,amp,duration,side] of [[1,.007,4.2,0],[2,.005,5.6,-.38],[3.002,.0017,6.2,.44],[4.006,.0011,4.7,-.52]]){
+    voice(lastFluteHz*ratio,'sine',amp,onset,duration,1.15,duration-1.3,bus,side);
+   }
+  }
+  t+=Math.max(actual,.25)+gap*pace;
+ }
+ phraseAt=t+(section===3?rand(6,7.5):rand(2.8,3.8));
 }
 function crystal(now){
- if(!rootHz){crystalAt=now+2;return}const f=tunedRoot()*pick([6,8,9,12,16]);const p=rand(-.8,.8),d=rand(4,7);
- for(const [ratio,amp] of [[1,.012],[2.01,.0038],[3.007,.0015]])voice(f*ratio,'sine',amp,now+.03,d/Math.sqrt(ratio),.36,Math.max(.5,d/Math.sqrt(ratio)-.5),bus,p);
- crystalAt=now+rand(4,10)
+ // Independent glints only in the spaces between phrases, tuned to the last flute note.
+ if(!lastFluteHz||now<lastPhraseEnd+.4||phraseAt-now<2){crystalAt=now+1;return}
+ const f=lastFluteHz*pick([2,3,4]),p=rand(-.65,.65),d=rand(3.2,5);
+ voice(f,'sine',.0035,now+.03,d,.8,d-1,bus,p);
+ voice(f*2.003,'sine',.0009,now+.10,d*.8,.7,d*.8-.9,bus,-p);
+ crystalAt=now+rand(6,10);
 }
 function pulse(now){
  const t=now+.04;const n=noise(),f=filter('lowpass',180),g=gain(0),p=pan(rand(-.22,.22));n.connect(f).connect(g).connect(p).connect(bus);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.012,t+.045);g.gain.exponentialRampToValueAtTime(.0001,t+.7);n.start(t);n.stop(t+.8);voices.push(n);n.onended=()=>{voices=voices.filter(v=>v!==n);n.disconnect();f.disconnect();g.disconnect();p.disconnect()};
- voice((tunedRoot()||55)*1.5,'sine',.009,t,.65,.045,.58,bus);pulseAt=now+rand(12,24)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.007,t+.045);g.gain.exponentialRampToValueAtTime(.0001,t+.7);n.start(t);n.stop(t+.8);voices.push(n);n.onended=()=>{voices=voices.filter(v=>v!==n);n.disconnect();f.disconnect();g.disconnect();p.disconnect()};
+ voice((tunedRoot()||55)*1.5,'sine',.004,t,.65,.045,.58,bus);pulseAt=now+rand(24,40)
 }
 function tick(){if(!active||ctx.state!=='running')return;const now=ctx.currentTime;if(now>=phraseAt)phrase(now);if(now>=crystalAt)crystal(now);if(now>=pulseAt)pulse(now);if(now>=harmonyAt)harmony(now)}
 function wanted(){return document.body.classList.contains('archive-page')&&!document.hidden&&localStorage.getItem('tr-sound')==='on'}
 function stop(){if(!active)return;active=false;clearInterval(timer);const now=ctx.currentTime;master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(0,now,.16);const old=voices.slice();voices=[];setTimeout(()=>{for(const o of old)try{o.stop()}catch{}},900)}
-async function sync(gesture=false){if(!wanted()){stop();return}if(unlocking)return;if(!ctx&&!gesture)return;unlocking=true;try{if(!ctx&&!init())return;if(ctx.state!=='running'){if(!gesture)return;await ctx.resume()}if(!wanted()||ctx.state!=='running'||active)return;active=true;const now=ctx.currentTime;master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(.85,now,.7);bed();phraseIndex=0;phraseAt=now+.5;crystalAt=now+3;pulseAt=now+18;harmonyAt=now+18;timer=setInterval(tick,250)}catch(e){stop();console.warn('Lithic Breath audio unavailable',e)}finally{unlocking=false}}
+async function sync(gesture=false){if(!wanted()){stop();return}if(unlocking)return;if(!ctx&&!gesture)return;unlocking=true;try{if(!ctx&&!init())return;if(ctx.state!=='running'){if(!gesture)return;await ctx.resume()}if(!wanted()||ctx.state!=='running'||active)return;active=true;const now=ctx.currentTime;master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(.85,now,.7);bed();phraseIndex=0;lastPhraseEnd=0;lastFluteHz=0;phraseAt=now+.5;crystalAt=now+12;pulseAt=now+25;harmonyAt=now+18;timer=setInterval(tick,250)}catch(e){stop();console.warn('Lithic Breath audio unavailable',e)}finally{unlocking=false}}
 export function installSoundscape(){if(installed)return;installed=true;document.addEventListener('pointerdown',()=>void sync(true),{capture:true,passive:true});document.addEventListener('touchend',()=>{if(wanted())prepareSoundscape()},{passive:true});document.addEventListener('click',()=>void sync(true));document.addEventListener('keydown',()=>void sync(true));document.addEventListener('public-preferences',()=>void sync(true));document.addEventListener('visibilitychange',()=>void sync());new MutationObserver(()=>void sync()).observe(document.body,{attributes:true,attributeFilter:['class']});window.addEventListener('pagehide',stop);window.addEventListener('pageshow',()=>void sync());}
 export function prepareSoundscape(){if(localStorage.getItem('tr-sound')!=='on')return;try{if(!ctx&&!init())return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}const silent=ctx.createBufferSource();silent.buffer=ctx.createBuffer(1,128,ctx.sampleRate);silent.connect(ctx.destination);silent.onended=()=>silent.disconnect();silent.start(0);const resume=ctx.resume();Promise.resolve(resume).then(()=>sync()).catch(e=>console.warn('Audio unlock failed',e));}catch(e){console.warn('Audio preparation failed',e)}}
 export function startSoundscape(){return sync(true)}
-export function opticalResonance(x,strength){if(!active||strength<.3||ctx.currentTime-epoch<3)return;epoch=ctx.currentTime;voice((tunedRoot()||55)*(6+2*x),'sine',.008*strength,epoch,2.5,.55,1.8,bus,x*2-1)}
+export function opticalResonance(x,strength){if(!active||!lastFluteHz||strength<.4||ctx.currentTime-epoch<5)return;epoch=ctx.currentTime;voice(lastFluteHz*2,'sine',.0025*strength,epoch,3,.8,2,bus,x*2-1)}
