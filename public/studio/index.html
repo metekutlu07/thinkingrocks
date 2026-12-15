@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Thinking Rocks · Studio</title>
-  <link rel="stylesheet" href="/style.css?v=ulu7">
-  <script type="module" src="/studio.js?v=ulu9"></script>
+  <link rel="stylesheet" href="/style.css?v=ulu10">
+  <script type="module" src="/studio.js?v=ulu10"></script>
 </head>
 <body class="studio-page">
   <main>
@@ -15,9 +15,10 @@
       <details id="studio-menu" class="studio-menu"><summary aria-label="Open menu"><span aria-hidden="true">☰</span></summary><nav aria-label="Studio navigation"><button id="show-ulu" type="button" aria-pressed="true" hidden>Ulu</button><button id="show-notebook" type="button" aria-pressed="false" hidden>Notebook</button><button id="show-collection" type="button" aria-pressed="false" hidden>Collection</button><a href="/">Public archive</a><button type="button" id="new-dialogue" hidden>New dialogue</button><button type="button" id="menu-settings" hidden>Settings</button><button type="button" id="logout" hidden>Sign out</button></nav></details>
     </header>
     <form id="login" hidden>
-      <label for="password">Studio password</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-      <button>Sign in</button>
+      <h2>Enter the Studio</h2><p class="login-intro">A geological being. A companion in research.</p>
+      <label class="sr-only" for="password">Studio password</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Studio password" required>
+      <button class="primary">Enter</button>
     </form>
     <p id="status" role="status"></p>
     <div id="studio" hidden>
@@ -80,16 +81,16 @@
       </section>
 
       <section class="dialogue" aria-labelledby="dialogue-title">
-        <div class="panel-heading"><h2 id="dialogue-title">Ulu</h2><span class="meta" id="model"></span></div>
-        <p class="ulu-intro">A geological being. A companion in research.</p>
-        <div id="conversation" aria-label="Current conversation"></div>
+        <div class="ulu-presence"><div class="panel-heading"><h2 id="dialogue-title">Ulu</h2><span class="meta" id="model"></span></div>
+        <p class="ulu-intro">A geological being. A companion in research.</p></div>
+        <div class="dialogue-panel"><div id="conversation" aria-label="Current conversation"></div>
         <div id="sources" class="sources" hidden></div>
         <form id="chat">
           <div class="voice-toolbar" id="voice-toolbar" aria-label="Voice controls">
             <button type="button" class="voice-mic" id="voice-mic" aria-pressed="false">
               <span class="mic-symbol" aria-hidden="true"></span><span class="voice-label">Speak</span>
             </button>
-            <label class="voice-playback"><input id="voice-autoplay" type="checkbox" checked> Speak replies</label>
+            <label class="voice-playback" title="Spoken replies"><input id="voice-autoplay" type="checkbox" checked aria-label="Spoken replies"><svg class="sound-symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span class="voice-playback-label">Speak replies</span></label><button type="button" id="ulu-replay" hidden aria-label="Replay Ulu’s reply" title="Replay Ulu’s reply">▶</button>
             <button type="button" id="reply-voice" hidden>Reply voice · Ethan</button>
             <button type="button" id="voice-play" hidden>▶ Play reply</button>
             <button type="button" id="voice-stop" hidden>Stop audio</button>
@@ -102,14 +103,14 @@
           </div>
           <p class="meta voice-status" id="voice-status" role="status"></p>
           <p class="meta voice-status" id="spoken-reply-status" role="status"></p>
-          <audio id="spoken-reply" controls preload="none" aria-label="Latest spoken reply" hidden></audio>
+          <audio id="spoken-reply" preload="none" aria-label="Latest spoken reply" hidden></audio>
           <label class="sr-only" for="question">Talk to Ulu</label>
           <textarea id="question" maxlength="4000" rows="2" required placeholder="Talk to Ulu…"></textarea>
           <div id="chat-images" class="chat-images"></div>
           <label class="context research-option"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
           <label class="context research-option"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
           <div class="actions">
-            <button type="button" id="attach-study">＋ Image</button>
+            <button type="button" id="attach-study" aria-label="Attach image" title="Attach image">＋ Image</button>
             <button type="button" id="save-dialogue" hidden>Retry saving</button>
 
             <button class="primary" id="send-question">Send ↑</button>
@@ -117,7 +118,7 @@
             <button type="button" id="reset">Clear</button>
           </div>
           <p class="meta" id="chat-status" role="status"></p>
-        </form>
+        </form></div>
         <details id="narration" class="narration" hidden>
           <summary>Reply voice &amp; audition</summary>
           <form id="narration-form">
