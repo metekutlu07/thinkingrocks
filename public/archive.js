@@ -62,7 +62,7 @@ try {
   archive.append(element('p', 'The archive is temporarily unavailable.', 'meta'))
 }
 
-import { opticalLab } from "./optics.js?v=2";
+import { opticalLab } from "./optics.js?v=3";
 const optics=opticalLab(document.getElementById("public-home"));
 /* Temporary on-device poster comparison; no global choice is published. */
 const bgFiles=["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
