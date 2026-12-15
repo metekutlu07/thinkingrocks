@@ -16,7 +16,7 @@ export function createUlu() {
   toggle.textContent = 'Pause animation'
   toggle.setAttribute('aria-pressed','false')
   panel.append(toggle)
-  document.getElementById('conversation').before(panel)
+  document.querySelector('.ulu-presence').append(panel)
   const ctx = canvas.getContext('2d',{willReadFrequently:true})
   const videos = new Map()
   const failed = new Set()
