@@ -5,9 +5,13 @@ export function opticalLab(hero){
  let mode=0,source=null,raf=0,last=0,dirty=true,texture=null,gl=null,program=null,uniforms={},buffer=null;
  let target=[.5,.5],point=[.5,.5],strength=0,desired=0,touch=null;
  const vertex=`attribute vec2 a; varying vec2 uv; void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
- const fragment=`precision mediump float;
+ const fragment=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+ precision highp float;
+ #else
+ precision mediump float;
+ #endif
  varying vec2 uv; uniform sampler2D image; uniform vec2 size,photo,pointer; uniform float time,amount,mode;
- float noise(vec2 p){return fract(sin(dot(mod(p,1024.),vec2(12.9898,78.233)))*43758.5453);}
+ float noise(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  vec2 cover(vec2 p){float a=size.x/size.y,b=photo.x/photo.y;return (p-.5)*vec2(min(a/b,1.),min(b/a,1.))+.5;}
  vec3 sampleAt(vec2 p){return texture2D(image,clamp(cover(p),.001,.999)).rgb;}
  void main(){
@@ -15,23 +19,33 @@ export function opticalLab(hero){
  float influence=exp(-dot(d,d)*19.)*amount;
  vec3 c=sampleAt(p);
  if(mode==3.){
- vec2 offset=(p-pointer)*influence*.075;
- c=vec3(sampleAt(p+offset+vec2(.004,0.)*influence).r,sampleAt(p+offset).g,sampleAt(p+offset-vec2(.004,0.)*influence).b);
+ vec2 direction=normalize(d+vec2(.0001));
+ vec2 offset=direction*influence*.012;
+ c=vec3(sampleAt(p+offset).r,c.g,sampleAt(p-offset).b);
  }
- if(mode==4.){
- float phase=influence*.85*(pointer.x-pointer.y);
+ if(mode==4. || mode==6.){
+ // A colour-dependent proxy for mineral domains; no spatial warping.
+ float chroma=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+ float domain=dot(c,vec3(2.3,4.7,7.1));
+ float angle=mode==4.? (pointer.x*6.283185+pointer.y*2.0):time*.314159+amount*(pointer.x-.5)*1.5;
+ float mixAmount=mode==4.?amount:0.72;
+ float phase=mode==4.?1.8*sin(angle+domain):.85*sin(angle+domain);
  vec3 axis=normalize(vec3(1.));
  vec3 shifted=c*cos(phase)+cross(axis,c)*sin(phase)+axis*dot(axis,c)*(1.-cos(phase));
- c=mix(c,clamp(shifted,0.,1.),influence);
+ float extinction=pow(abs(sin(angle*.5+domain)),3.);
+ float exposure=mix(0.35,1.08,extinction);
+ if(mode==6.)exposure=mix(.73,1.07,extinction);
+ vec3 optical=clamp(shifted*exposure,0.,1.);
+ c=mix(c,optical,mixAmount*(.65+.35*smoothstep(.02,.25,chroma)));
  }
  if(mode==5.){
  float band=floor(p.y*80.);float epoch=floor(time*.55);
- float gate=step(.96,noise(vec2(band,epoch)))*smoothstep(.72,.93,fract(time*.55));
- float dx=(noise(vec2(band,epoch+5.))-.5)*.045*gate;
+ float gate=step(.92,noise(vec2(band,epoch)))*smoothstep(.72,.93,fract(time*.55));
+ float dx=(noise(vec2(band,epoch+5.))-.5)*.055*gate;
  c=vec3(sampleAt(p+vec2(dx+.003*gate,0.)).r,sampleAt(p+vec2(dx,0.)).g,sampleAt(p+vec2(dx-.003*gate,0.)).b);
  c*=.98+.02*sin(p.y*size.y*1.57);
  }
- if(mode>0.){float g=noise(floor(gl_FragCoord.xy)+vec2(floor(time*12.)*17.,floor(time*12.)*31.))-.5;c=clamp(c+g*.105,0.,1.);}
+ if(mode>0.){float g=noise(floor(gl_FragCoord.xy/2.5)+vec2(mod(floor(time*12.),2048.)*17.,mod(floor(time*12.),2048.)*31.))-.5;c=clamp(c+g*(mode==1.||mode==2.?.22:.13),0.,1.);}
  gl_FragColor=vec4(c,1.);
  }`;
  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
@@ -53,12 +67,12 @@ export function opticalLab(hero){
  function visible(){return document.body.classList.contains('archive-page')&&!hero.hidden&&!document.hidden}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
  function draw(now){raf=0;if(!mode||!visible()||!gl)return;
- const interval=1000/(mode===3||mode===4?30:12);
+ const interval=1000/(mode===3||mode===4||mode===6?30:12);
  if(dirty||now-last>=interval){
  const r=hero.getBoundingClientRect();const scale=Math.min(1.5,1600/Math.max(r.width,r.height,1));const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
  point[0]+=(target[0]-point[0])*.13;point[1]+=(target[1]-point[1])*.13;strength+=(desired-strength)*.11;
- gl.uniform2f(uniforms.size,w,h);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.time,reduced.matches?0:now/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
+ gl.uniform2f(uniforms.size,w,h);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.time,reduced.matches?0:(now/1000)%1200);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
  }
  if(!reduced.matches)raf=requestAnimationFrame(draw);
  }
@@ -68,14 +82,14 @@ export function opticalLab(hero){
  try{localStorage.setItem('tr-optics',String(mode))}catch{}start()}
  select.addEventListener('change',setMode);
  function locate(e){const r=hero.getBoundingClientRect();if(!r.width||!r.height)return;target=[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))];desired=1;start()}
- hero.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||touch===e.pointerId)locate(e)},{passive:true});
+ window.addEventListener('pointermove',e=>{if(visible()&&(touch===e.pointerId||(e.pointerType==='mouse'&&hero.contains(e.target))))locate(e)},{passive:true});
  hero.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,select,label'))return;if(e.pointerType!=='mouse'){touch=e.pointerId;locate(e)}},{passive:true});
  hero.addEventListener('pointerleave',()=>{desired=0});for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{if(touch===e.pointerId){touch=null;desired=0}},{passive:true});
  new MutationObserver(()=>{if(visible())start();else stop()}).observe(document.body,{attributes:true,attributeFilter:['class']});
  new MutationObserver(()=>{if(visible())start();else stop()}).observe(hero,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(visible())start();else stop()});window.addEventListener('resize',start);reduced.addEventListener?.('change',()=>{stop();start()});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();canvas.hidden=true;gl=null;mode=0;select.value='0';hero.dataset.optical='0'});
- try{const saved=localStorage.getItem('tr-optics');select.value=/^[0-5]$/.test(saved||'')?saved:'2'}catch{select.value='2'}
+ try{const saved=localStorage.getItem('tr-optics');select.value=/^[0-6]$/.test(saved||'')?saved:'6'}catch{select.value='6'}
  canvas.hidden=true;setMode();
  return {image(img){source=img;if(mode){canvas.hidden=true;if(upload())start();else{select.value='0';setMode()}}}};
 }
