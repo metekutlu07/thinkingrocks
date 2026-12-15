@@ -185,7 +185,7 @@ body.archive-page .tr-journal-link{background:transparent;font-weight:500}
 
 /* Editorial refinement: distinguish residency, acknowledgements and proposition. */
 body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-background,
-body.archive-page .tr-hero:not(.tr-show-lab) .tr-optical-canvas{filter:brightness(.90)}
+body.archive-page .tr-hero:not(.tr-show-lab) .tr-optical-canvas{filter:brightness(.85)}
 body.archive-page .tr-institution{font-weight:500}
 body.archive-page .tr-program{font-weight:400;margin-bottom:9px}
 body.archive-page .tr-partner{font-weight:400;font-size:clamp(14px,1.2vw,17px)}
