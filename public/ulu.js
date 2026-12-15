@@ -32,21 +32,31 @@ export function createUlu() {
     const v = document.createElement('video')
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline',''); v.preload = 'auto'
     v.src = '/assets/ulu/' + name + '.mp4'
-    v.loop = ['idle','thinking','speaking'].includes(name)
+    v.loop = false
     v.addEventListener('error', () => { failed.add(name); if(current===name){ current='';poster.hidden=false;canvas.hidden=true; autonomous=''; if(name!=='idle') select('idle') } })
-    v.addEventListener('ended', () => { if(current===name){autonomous='';lastAction=Date.now();nextAction=25000+Math.random()*35000;select(wanted)} })
+    v.addEventListener('ended', () => {
+      if(current!==name || !enabled || paused)return
+      if(autonomous){autonomous='';lastAction=Date.now();nextAction=25000+Math.random()*35000}
+      let next=wanted
+      if(wanted==='idle' && name==='idle' && Date.now()-lastAction>nextAction){
+        const choice=Math.random()<.5?'wave':'bored'
+        lastAction=Date.now();nextAction=25000+Math.random()*35000
+        if(!failed.has(choice)){autonomous=choice;next=choice}
+      }
+      select(next)
+    })
     videos.set(name,v)
     return v
   }
   async function select(name) {
     if(paused || !enabled || failed.has(name)) return
-    if(current===name){++ticket; for(const [key,other] of videos) if(key!==name)other.pause();return}
+    if(current===name && !videos.get(name)?.ended)return
     const id = ++ticket
     const v = videoFor(name)
-    try { v.currentTime=0; await v.play() } catch { if(id===ticket){poster.hidden=false;canvas.hidden=true;autonomous=''} return }
+    try { v.currentTime=0; await v.play() } catch { if(id===ticket){autonomous='';if(!current){poster.hidden=false;canvas.hidden=true}} return }
     if(id!==ticket || paused || !enabled){if(current!==name)v.pause();return}
     for(const [key,other] of videos) if(key!==name)other.pause()
-    captureTransition(); previousTime=-1; current=name
+    previousTime=-1; lastFrame=-1; current=name
   }
   function draw() {
     raf=requestAnimationFrame(draw)
@@ -54,14 +64,10 @@ export function createUlu() {
     if(!visible){if(enabled){enabled=false;autonomous='';lastAction=Date.now();++ticket;for(const v of videos.values())v.pause();current=''}return}
     if(!enabled){enabled=true;select(wanted)}
     if(paused)return
-    if(wanted==='idle' && !autonomous && Date.now()-lastAction>nextAction && current==='idle'){
-      const name=Math.random()<.5?'wave':'bored'
-      lastAction=Date.now();nextAction=25000+Math.random()*35000
-      if(!failed.has(name)){autonomous=name;select(name)}
-    }
+
     const v=videos.get(current)
     if(!v || v.readyState<2)return
-    if(lastVideo===v && previousTime>=0 && v.currentTime+0.15<previousTime)captureTransition()
+    
     previousTime=v.currentTime
     if(lastVideo===v && lastFrame===v.currentTime && !blendStart)return
     lastVideo=v;lastFrame=v.currentTime
@@ -78,9 +84,9 @@ export function createUlu() {
   }
   function setState(name) {
     if(wanted===name && !autonomous)return
-    wanted=name;autonomous='';lastAction=Date.now();select(name)
+    wanted=name;lastAction=Date.now();if(!current || videos.get(current)?.ended)select(name)
   }
-  function activity(){lastAction=Date.now();if(autonomous){autonomous='';select(wanted)}}
+  function activity(){lastAction=Date.now()}
   document.getElementById('chat').addEventListener('input',activity)
   document.getElementById('chat').addEventListener('pointerdown',activity)
   toggle.onclick=()=>{paused=!paused;toggle.textContent=paused?'Animate Ulu':'Pause animation';toggle.setAttribute('aria-pressed',String(paused));if(paused){++ticket;autonomous='';for(const v of videos.values())v.pause();current='';canvas.hidden=true;poster.hidden=false}else select(wanted)}
@@ -88,6 +94,7 @@ export function createUlu() {
   window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);for(const v of videos.values())v.pause()})
   window.addEventListener('pageshow',event=>{if(event.persisted){enabled=false;draw()}})
   panel.addEventListener('pointerdown',()=>{if(!paused && !current){failed.delete(wanted);select(wanted)}})
+  for(const name of ['idle','thinking','speaking','wave','bored'])videoFor(name)
   draw()
   return {setState,activity}
 }
