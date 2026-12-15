@@ -3,7 +3,7 @@ export function opticalLab(hero){
  const canvas=hero.querySelector('#tr-optical-canvas'),select=hero.querySelector('#tr-optical-mode');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let mode=0,source=null,raf=0,last=0,dirty=true,texture=null,gl=null,program=null,uniforms={},buffer=null;
- let rightAlign=false;
+ let rightAlign=false, cropKey='';
  let target=[.5,.5],point=[.5,.5],strength=0,desired=0,touch=null;
  const vertex=`attribute vec2 a; varying vec2 uv; void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
  const fragment=`#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -61,19 +61,21 @@ export function opticalLab(hero){
  texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.uniform1i(uniforms.image,0);return true;
  }catch(e){console.warn('Optical shader unavailable',e);gl=null;return false}}
  function upload(){if(!source||!init())return false;try{
- const max=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),scale=Math.min(1,max/Math.max(source.naturalWidth,source.naturalHeight));
- let im=source;if(scale<1){im=document.createElement('canvas');im.width=Math.round(source.naturalWidth*scale);im.height=Math.round(source.naturalHeight*scale);im.getContext('2d').drawImage(source,0,0,im.width,im.height)}
- gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.uniform2f(uniforms.photo,source.naturalWidth,source.naturalHeight);return true;
+ const r=hero.getBoundingClientRect();const portrait=matchMedia('(orientation: portrait)').matches;const sw=source.naturalWidth,sh=source.naturalHeight;const crop=rightAlign&&portrait&&r.width>0&&r.height>0;const cw=crop?Math.min(sw,sh*r.width/r.height):sw;const ch=crop?Math.min(sh,sw*r.height/r.width):sh;const sx=crop?sw-cw:0,sy=(sh-ch)/2;
+ cropKey=crop?r.width+'x'+r.height:'full';
+ const max=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),scale=Math.min(1,max/Math.max(cw,ch));
+ let im=source;if(scale<1||crop){im=document.createElement('canvas');im.width=Math.max(1,Math.round(cw*scale));im.height=Math.max(1,Math.round(ch*scale));im.getContext('2d').drawImage(source,sx,sy,cw,ch,0,0,im.width,im.height)}
+ gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.uniform2f(uniforms.photo,cw,ch);return true;
  }catch(e){console.warn('Optical texture unavailable',e);return false}}
  function visible(){return document.body.classList.contains('archive-page')&&!hero.hidden&&!document.hidden}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
  function draw(now){raf=0;if(!mode||!visible()||!gl)return;
  const interval=1000/(mode===3||mode===4||mode===6?30:12);
  if(dirty||now-last>=interval){
- const r=hero.getBoundingClientRect();const scale=Math.min(1.5,1600/Math.max(r.width,r.height,1));const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
+ const r=hero.getBoundingClientRect();const key=rightAlign&&matchMedia('(orientation: portrait)').matches?r.width+'x'+r.height:'full';if(key!==cropKey&&!upload()){canvas.hidden=true;return;}const scale=Math.min(1.5,1600/Math.max(r.width,r.height,1));const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
  point[0]+=(target[0]-point[0])*.13;point[1]+=(target[1]-point[1])*.13;strength+=(desired-strength)*.11;
- gl.uniform2f(uniforms.size,w,h);gl.uniform1f(uniforms.anchorX,rightAlign&&h>w?1:.5);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.time,reduced.matches?0:(now/1000)%1200);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
+ gl.uniform2f(uniforms.size,w,h);gl.uniform1f(uniforms.anchorX,rightAlign&&matchMedia('(orientation: portrait)').matches?1:.5);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.time,reduced.matches?0:(now/1000)%1200);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
  }
  if(!reduced.matches)raf=requestAnimationFrame(draw);
  }
