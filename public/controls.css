@@ -1,8 +1,18 @@
-@font-face{font-family:Space Grotesk;src:url('/fonts/space-grotesk.woff2') format('woff2');font-weight:400 700;font-display:swap}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#000;color:#ddd;font:16px Space Grotesk,system-ui,sans-serif;min-height:100dvh;display:grid;place-items:center;padding:65px 16px 90px}main{display:flex;flex-direction:column;align-items:center;gap:24px;width:min(100%,360px)}section{text-align:center}p{margin:0 0 9px;color:#aaa;font-size:13px;letter-spacing:.04em}.options{display:flex;gap:7px;justify-content:center}button,.enter{font:inherit;color:#aaa;background:transparent;border:1px solid #36343b;border-radius:8px;min-width:65px;padding:9px 14px;cursor:pointer;text-decoration:none;text-align:center}button[aria-pressed=true]{color:#e4caff;border-color:#c5a7ed;background:#20182b}.enter{width:140px;margin-top:8px;color:#ddd}.studio{position:fixed;top:max(22px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));color:#aaa;text-decoration:none;font-size:14px}footer{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;max-width:90vw}footer button{border:0;font-size:13px;color:#aaa}#install-help{max-width:320px;margin:6px auto}button:focus-visible,a:focus-visible{outline:2px solid #d7bcff;outline-offset:3px}
-button,.enter{border-radius:0}
-
-body{padding:65px 16px}footer{position:static;max-width:100%;margin-top:-10px}footer button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 0}#sound-toggle,#full-toggle{min-width:72px}#install-help{margin:8px auto 0}
-
-.paired-controls{display:flex;justify-content:center;align-items:flex-start;gap:24px}.paired-controls section{min-width:96px}.paired-controls button{width:80px}footer{margin-top:12px}main{position:relative}footer{position:absolute;top:calc(100% + 24px);left:0;right:0;margin:0}@media(max-height:450px){footer{position:static;margin-top:8px}}
-
-#install-guide{background:#151518;color:#eee;border:1px solid #554668;width:min(86vw,350px);padding:24px;text-align:left}#install-guide::backdrop{background:#000b}#install-guide h2{font-size:18px;font-weight:500;margin:0 0 16px}#install-guide #install-help{line-height:1.6;font-size:14px;margin:0 0 18px}#full-status{position:absolute;top:100%;margin:0;text-align:center}#install-guide button{display:block;margin-left:auto}
+/* Controls scene, isolated from the archive and Studio. */
+.controls-page{margin:0;background:#000;color:#ddd;font:16px Space Grotesk,system-ui,sans-serif;min-height:100dvh}
+#entry-gate{position:fixed;inset:0;background:#000;display:grid;place-items:center;overflow:auto;padding:65px 16px}
+#entry-gate main{position:relative;display:flex;flex-direction:column;align-items:center;gap:24px;width:min(100%,360px);padding:0;margin:0}
+#entry-gate section{text-align:center}
+#entry-gate p{margin:0 0 9px;color:#aaa;font-size:13px;letter-spacing:.04em}
+#entry-gate .options{display:flex;gap:7px;justify-content:center}
+#entry-gate button,#entry-gate .enter{font:inherit;color:#aaa;background:transparent;border:1px solid #36343b;border-radius:0;min-width:65px;padding:9px 14px;cursor:pointer;text-decoration:none;text-align:center}
+#entry-gate button[aria-pressed=true]{color:#e4caff;border-color:#c5a7ed;background:#20182b}
+#entry-gate .enter{width:140px;margin-top:8px;color:#ddd}
+#entry-gate .studio{position:fixed;top:max(22px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));color:#aaa;text-decoration:none;font-size:14px}
+#entry-gate footer{position:absolute;top:calc(100% + 24px);left:0;right:0;text-align:center}
+#entry-gate footer button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;font-size:13px;color:#aaa;padding:8px 0}
+#entry-gate .paired-controls{display:flex;justify-content:center;align-items:flex-start;gap:24px}
+#entry-gate .paired-controls section{min-width:96px}
+#entry-gate .paired-controls button{width:80px}
+#install-guide{background:#151518;color:#eee;border:1px solid #554668;width:min(86vw,350px);padding:24px;text-align:left}#install-guide::backdrop{background:#000b}#install-guide h2{font-size:18px;font-weight:500;margin:0 0 16px}#install-guide #install-help{line-height:1.6;font-size:14px;margin:0 0 18px}#install-guide button{display:block;margin-left:auto}
+@media(max-height:450px){#entry-gate footer{position:static;margin-top:8px}}
