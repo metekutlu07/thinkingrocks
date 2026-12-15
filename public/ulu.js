@@ -4,11 +4,10 @@ export function createUlu() {
   panel.className = 'ulu-stage'
   panel.setAttribute('aria-label', 'Ulu animated companion')
   const style = document.createElement('style')
-  style.textContent = '.ulu-stage{position:relative;width:min(100%,var(--ulu-size,220px));aspect-ratio:1;margin:0 auto 12px;isolation:isolate}.ulu-stage canvas,.ulu-stage img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none}.ulu-stage button{position:absolute;bottom:0;right:0;font-size:11px;z-index:2}.ulu-stage[hidden],.ulu-stage [hidden]{display:none!important}'
+  style.textContent = '.ulu-stage{position:relative;width:min(100%,var(--ulu-size,220px));height:auto;aspect-ratio:1;margin:0 auto 12px;isolation:isolate;overflow:hidden;flex:none}.ulu-stage canvas,.ulu-stage video{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none}.ulu-stage button{position:absolute;bottom:0;right:0;font-size:11px;z-index:2}.ulu-stage[hidden],.ulu-stage [hidden]{display:none!important}'
   document.head.append(style)
-  const poster = new Image()
-  poster.src = '/voice-preview/ulu.webp'
-  poster.alt = 'Ulu'
+  const poster = document.createElement('video')
+  poster.muted = true; poster.playsInline = true; poster.preload = 'auto'; poster.src = '/assets/ulu/idle.mp4'; poster.setAttribute('aria-label','Ulu')
   panel.append(poster)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 480
@@ -43,7 +42,7 @@ export function createUlu() {
     if(current===name){++ticket; for(const [key,other] of videos) if(key!==name)other.pause();return}
     const id = ++ticket
     const v = videoFor(name)
-    try { v.currentTime=0; await v.play() } catch { if(id===ticket){poster.hidden=false;canvas.hidden=true} return }
+    try { v.currentTime=0; await v.play() } catch { if(id===ticket){poster.hidden=false;canvas.hidden=true;autonomous=''} return }
     if(id!==ticket || paused || !enabled){if(current!==name)v.pause();return}
     for(const [key,other] of videos) if(key!==name)other.pause()
     current=name
@@ -83,6 +82,8 @@ export function createUlu() {
   toggle.onclick=()=>{paused=!paused;toggle.textContent=paused?'Animate Ulu':'Pause animation';toggle.setAttribute('aria-pressed',String(paused));if(paused){++ticket;autonomous='';for(const v of videos.values())v.pause();current='';canvas.hidden=true;poster.hidden=false}else select(wanted)}
   if(paused){toggle.textContent='Animate Ulu';toggle.setAttribute('aria-pressed','true')}
   window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);for(const v of videos.values())v.pause()})
+  window.addEventListener('pageshow',event=>{if(event.persisted){enabled=false;draw()}})
+  panel.addEventListener('pointerdown',()=>{if(!paused && !current){failed.delete(wanted);select(wanted)}})
   draw()
   return {setState,activity}
 }

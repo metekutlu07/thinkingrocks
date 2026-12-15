@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Thinking Rocks · Studio</title>
-  <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/studio.js"></script>
+  <link rel="stylesheet" href="/style.css?v=ulu2">
+  <script type="module" src="/studio.js?v=ulu2"></script>
 </head>
 <body class="studio-page">
   <main>
     <header class="studio-header">
-      <div><h1>Thinking Rocks<span class="accent">.</span></h1><p class="meta">Private research studio</p></div>
+      <div><h1>Thinking Rocks<span class="accent">.</span></h1><p class="meta">A dialogue with matter</p></div>
       <nav aria-label="Studio links"><a href="/">Public archive</a><button type="button" id="logout" hidden>Sign out</button></nav>
     </header>
     <form id="login" hidden>
@@ -22,7 +22,8 @@
     <p id="status" role="status"></p>
     <div id="studio" hidden>
       <nav class="studio-tabs" aria-label="Workspace views">
-        <button id="show-notebook" type="button" aria-pressed="true">Notebook</button>
+        <button id="show-ulu" type="button" aria-pressed="true">Ulu</button>
+        <button id="show-notebook" type="button" aria-pressed="false">Notebook</button>
         <button id="show-collection" type="button" aria-pressed="false">Collection</button>
       </nav>
       <section id="collection-view" hidden aria-labelledby="collection-title">
@@ -32,7 +33,7 @@
         <div class="section-head"><h2>Reference specimens</h2><p class="meta">Sample photographs from Wikimedia Commons</p></div>
         <div class="specimen-grid" id="studio-references"></div>
       </section>
-      <div id="notebook-view" class="workbench">
+      <div id="notebook-view" class="workbench ulu-mode">
       <aside class="entry-index" aria-labelledby="entries-title">
         <h2 id="entries-title">Entries</h2>
         <button id="new-entry" type="button">＋ New entry</button>
@@ -82,7 +83,8 @@
       </section>
 
       <section class="dialogue" aria-labelledby="dialogue-title">
-        <div class="panel-heading"><h2 id="dialogue-title">Dialogue</h2><span class="meta" id="model"></span></div>
+        <div class="panel-heading"><h2 id="dialogue-title">Ulu</h2><span class="meta" id="model"></span></div>
+        <p class="ulu-intro">A geological being. A companion in research.</p>
         <div id="conversation" aria-label="Current conversation"></div>
         <div id="sources" class="sources" hidden></div>
         <form id="chat">
@@ -104,12 +106,16 @@
           <p class="meta voice-status" id="voice-status" role="status"></p>
           <p class="meta voice-status" id="spoken-reply-status" role="status"></p>
           <audio id="spoken-reply" controls preload="none" aria-label="Latest spoken reply" hidden></audio>
-          <label for="question">Ask Qwen</label>
-          <textarea id="question" maxlength="4000" rows="2" required placeholder="What is your body made of?"></textarea>
+          <label class="sr-only" for="question">Talk to Ulu</label>
+          <textarea id="question" maxlength="4000" rows="2" required placeholder="Talk to Ulu…"></textarea>
+          <div id="chat-images" class="chat-images"></div>
           <label class="context"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
           <label class="context"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
           <div class="actions">
-            <button class="primary" id="send-question">Send question</button>
+            <button type="button" id="attach-study">＋ Image</button>
+            <button type="button" id="save-dialogue">Save dialogue</button>
+            <button type="button" id="new-dialogue">New dialogue</button>
+            <button class="primary" id="send-question">Send ↑</button>
             <button type="button" id="suggest">Suggest an experiment</button>
             <button type="button" id="reset">Clear</button>
           </div>

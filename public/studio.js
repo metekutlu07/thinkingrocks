@@ -1,4 +1,4 @@
-import { createUlu } from './ulu.js'
+import { createUlu } from './ulu.js?v=2'
 import { createNarration } from './narration.js'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js'
@@ -133,6 +133,9 @@ function renderImages() {
     return figure
   })
   get('images').replaceChildren(...figures)
+  get('chat-images').replaceChildren(...active.images.map((image,index)=>{
+    const item=element('div','','chat-image'); const img=element('img'); img.src=image.url; img.alt=image.caption || 'Study image'; const remove=element('button','×'); remove.type='button'; remove.setAttribute('aria-label','Remove image '+(index+1)); remove.disabled=busy; remove.onclick=()=>{if(busy)return;active.images.splice(index,1);change();renderImages()}; item.append(img,remove); return item
+  }))
 }
 
 function openEntry(entry) {
@@ -223,13 +226,15 @@ function renderSources() {
   }
 }
 
-function switchView(collection) {
+function switchView(collection, notebook = false) {
   if(collection) { voiceExpected = false; syncUlu() }
   if (collection) { voice.close(); narration.pause() }
   get('collection-view').hidden = !collection
   get('notebook-view').hidden = collection
   get('show-collection').setAttribute('aria-pressed', String(collection))
-  get('show-notebook').setAttribute('aria-pressed', String(!collection))
+  get('notebook-view').classList.toggle('ulu-mode', !notebook)
+  get('show-ulu').setAttribute('aria-pressed', String(!collection && !notebook))
+  get('show-notebook').setAttribute('aria-pressed', String(!collection && notebook))
   if (collection) renderStudies()
 }
 
@@ -273,7 +278,8 @@ async function renderStudies() {
   }
 }
 
-get('show-notebook').onclick = () => switchView(false)
+get('show-ulu').onclick = () => switchView(false)
+get('show-notebook').onclick = () => switchView(false, true)
 get('show-collection').onclick = () => switchView(true)
 get('collection-search').oninput = () => { shownStudies = 4; renderStudies() }
 get('more-studies').onclick = () => { shownStudies += 4; renderStudies() }
@@ -303,7 +309,7 @@ get('new-entry').onclick = () => {
   if (!canLeave()) return
   openEntry(blankEntry())
   status('')
-  get('title').focus()
+  if(get('notebook-view').classList.contains('ulu-mode')) get('question').focus(); else get('title').focus()
 }
 
 async function studyImage(file) {
@@ -332,6 +338,13 @@ async function studyImage(file) {
   } finally { bitmap.close() }
 }
 
+get('attach-study').onclick = () => get('image-files').click()
+get('new-dialogue').onclick = () => get('new-entry').click()
+get('save-dialogue').onclick = () => {
+  if(busy)return;
+  if(!active.title.trim()){active.title=(active.turns[0]?.question || 'Dialogue with Ulu').slice(0,160);get('title').value=active.title;change()}
+  get('save').requestSubmit()
+}
 get('image-files').onchange = async event => {
   const files = Array.from(event.target.files)
   event.target.value = ''
@@ -343,7 +356,8 @@ get('image-files').onchange = async event => {
       active.images.push(await studyImage(file))
       change()
     }
-    status('Study copies added. Save the draft to keep them.')
+    get('use-material').checked = true
+    status('Study images attached. Save dialogue to keep them.')
   } catch (error) { status(error.message || 'This image could not be opened.') }
   finally { renderImages(); setBusy(false) }
 }
@@ -414,7 +428,7 @@ get('chat').onsubmit = async event => {
   get('conversation').append(row.article)
   uluPending = true
   syncUlu()
-  chatStatus('Waiting for Qwen…')
+  chatStatus('Ulu is thinking…')
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
@@ -429,7 +443,7 @@ get('chat').onsubmit = async event => {
       if (delta.reasoning_content) {
         turn.thinking += delta.reasoning_content
         row.details.hidden = false
-        if (!startedThinking) { row.details.open = true; startedThinking = true }
+        if (!startedThinking) { row.details.open = !get('notebook-view').classList.contains('ulu-mode'); startedThinking = true }
         row.thinking.textContent = turn.thinking
       }
       if (delta.content) {
@@ -438,7 +452,7 @@ get('chat').onsubmit = async event => {
       }
       get('conversation').scrollTop = get('conversation').scrollHeight
     })
-    if (!turn.answer.trim()) throw new Error('Qwen returned an empty answer. Try a shorter prompt.')
+    if (!turn.answer.trim()) throw new Error('Ulu returned an empty answer. Try a shorter prompt.')
     turn.model = response.headers.get('X-Qwen-Model') || model
     try {
       turn.consulted = JSON.parse(decodeURIComponent(response.headers.get('X-Archive-Context') || '%5B%5D'))
