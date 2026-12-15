@@ -523,3 +523,7 @@ html body.archive-page .tr-menu-divider{border-top:1px solid #383838;margin:5px 
 .tr-partner{font-size:clamp(11px,1vw,14px);color:#ddd}
 @media(max-width:700px){.archive-page .tr-credit{left:5vw;bottom:4dvh;max-width:90vw}.archive-page .tr-action{bottom:4dvh;right:5vw;transform:translateY(-120px);font-size:.72rem}.archive-page .tr-hero-question{bottom:33dvh}.tr-program{font-size:13px}.tr-partner{font-size:12px}}
 @media(max-height:500px){.archive-page .tr-credit{bottom:3dvh}.tr-institution{font-size:18px}.tr-program,.tr-partner{font-size:10px}.archive-page .tr-hero-question{bottom:23dvh}}
+
+body.studio-locked .studio-intro{max-width:320px;width:calc(100vw - 48px);font:400 13px/1.65 var(--face,system-ui);color:#aaa;text-align:center;margin:20px auto 0}
+body.studio-locked .studio-intro a{color:#d5b9ff;text-decoration:underline;text-underline-offset:3px}
+body:not(.studio-locked) .studio-intro{display:none}
