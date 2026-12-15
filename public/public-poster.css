@@ -140,3 +140,6 @@ body.archive-page .tr-poster,body.archive-page .tr-hero[data-optical='6'] .tr-po
 /* Keep typography completely free of shadows or localized dark halos. */
 body.archive-page .tr-poster,body.archive-page .tr-poster *{text-shadow:none!important}
 body.archive-page .tr-hero[data-optical='2'] .tr-poster>div:before{display:none!important}
+
+/* Rotate landscape specimens clockwise on portrait screens before cover fitting. */
+@media (orientation:portrait){body.archive-page .tr-hero-background.tr-landscape-source{inset:auto!important;top:50%!important;left:50%!important;width:100dvh!important;height:100vw!important;max-width:none!important;max-height:none!important;transform:translate(-50%,-50%) rotate(90deg)!important;background-position:center;background-size:cover}}
