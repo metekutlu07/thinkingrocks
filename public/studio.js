@@ -82,6 +82,7 @@ function activate(session) {
     setTimeout(()=>document.body.classList.remove('studio-revealed'),900)
   }
   document.body.classList.add('studio-emerging')
+  document.body.classList.remove('studio-locked')
   get('chat').inert=true
   ulu.beginEntrance(reveal)
   get('studio').hidden = false
