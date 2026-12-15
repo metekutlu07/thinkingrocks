@@ -148,3 +148,29 @@ body.archive-page .tr-hero-background{background-image:url('/assets/bg/06.jpg');
 
 /* Explicit right-edge registration for specimen 06, including the static fallback. */
 @media (orientation:portrait){html body.archive-page .tr-hero-background.tr-right-crop{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;background-position:100% 50%!important;background-size:cover!important}}
+
+/* Public poster: clean white typography, autonomous optical gestures. Lab controls remain available via ?optics=1. */
+body.archive-page .tr-hero-background{background-image:url('/assets/bg/03.jpeg')}
+body.archive-page .tr-hero:not(.tr-show-lab) .tr-bg-picker,body.archive-page .tr-hero:not(.tr-show-lab) .tr-optical-controls{display:none!important}
+body.archive-page .tr-hero:not(.tr-show-lab){touch-action:auto}
+body.archive-page .tr-poster,body.archive-page .tr-poster *{color:#fff!important;opacity:1!important;text-shadow:none!important}
+body.archive-page .tr-hero h1{font-size:clamp(2.9rem,8.85vw,8.5rem);font-weight:500;letter-spacing:-.065em}
+body.archive-page .tr-subtitle{font-size:clamp(1.3rem,2.65vw,2.2rem);font-weight:500}
+body.archive-page .tr-author{font-size:clamp(1.2rem,1.95vw,1.6rem);font-weight:500}
+body.archive-page .tr-institution{font-weight:500}
+body.archive-page .tr-program{font-weight:500}
+body.archive-page .tr-partner{font-size:clamp(15px,1.3vw,19px);font-weight:500}
+body.archive-page .tr-hero-question .tr-concept{font-weight:500}
+body.archive-page .tr-journal-link{background:transparent;font-weight:500}
+@media(max-width:700px) and (orientation:portrait){
+ body.archive-page .tr-hero h1{font-size:clamp(2.45rem,12.1vw,5.2rem)}
+ body.archive-page .tr-subtitle{font-size:clamp(1.12rem,4.7vw,1.6rem)}
+ body.archive-page .tr-author{font-size:clamp(1.18rem,4.65vw,1.55rem)}
+ body.archive-page .tr-partner{font-size:clamp(14px,3.8vw,17px)}
+ body.archive-page .tr-hero:not(.tr-show-lab) .tr-poster{padding-top:clamp(65px,12dvh,115px);padding-bottom:clamp(75px,11dvh,110px);gap:clamp(12px,3dvh,28px)}
+}
+@media(max-height:550px) and (orientation:landscape){
+ body.archive-page .tr-hero h1{font-size:clamp(2rem,6.6vw,4.2rem)}
+ body.archive-page .tr-subtitle{font-size:clamp(1rem,2.5vw,1.5rem)}
+ body.archive-page .tr-partner{font-size:12px}
+}
