@@ -1,4 +1,4 @@
-// Lithic Breath VIII: original composition with Tchin's CC BY white cedar flute samples (Berklee BISA, 2025).
+// Lithic Breath IX: original composition with Tchin's CC BY white cedar flute samples (Berklee BISA, 2025).
 let ctx,master,bus,voices=[],timer,active=false,epoch=0,phraseAt=0,crystalAt=0,pulseAt=0,harmonyAt=0,harmonyIndex=0,droneGains=[],noiseBuffer,unlocking=false,installed=false;
 const tracks={},levels={crystal:1,percussion:1,bass:1,pad:1,flute:1,drone:1};let labMode=false,labPlaying=false;
 const sampleBank=new Map();let loadingSamples=null,samplesFinished=false,rootHz=0,phraseIndex=0,gridOrigin=0,gridStep=0,nextGrid=0,padAt=0,padIndex=0,echoBus,arranged=false,fluteUntil=0,bedStarted=false;
@@ -92,21 +92,34 @@ function pitch(i,middle){
  let ratio=hz/rootHz;while(ratio<.97)ratio*=2;while(ratio>=1.97)ratio/=2;
  return root*ratio;
 }
+// Crystal keys: a struck resonator with warm fundamental, slowly beating partials,
+// and a brief, velocity-dependent glass attack. No external recordings.
 function digitalNote(f,t,amp,p,hold=.9){
  if(!f||amp<=0)return;
- const carrier=ctx.createOscillator(),mod=ctx.createOscillator(),depth=gain(0),env=gain(0),pos=pan(p);
- carrier.frequency.value=f;mod.frequency.value=f*2;
- depth.gain.setValueAtTime(f*.48,t);depth.gain.exponentialRampToValueAtTime(f*.009,t+.4);
- mod.connect(depth).connect(carrier.frequency);carrier.connect(env).connect(pos).connect(echoBus);
- env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(amp,t+.025);env.gain.exponentialRampToValueAtTime(Math.max(.00005,amp*.62),t+.22);env.gain.exponentialRampToValueAtTime(.00005,t+hold);
- carrier.start(t);mod.start(t);carrier.stop(t+hold+.03);mod.stop(t+hold+.03);
- voices.push(carrier,mod);carrier.onended=()=>{voices=voices.filter(v=>v!==carrier&&v!==mod);carrier.disconnect();mod.disconnect();depth.disconnect();env.disconnect();pos.disconnect()};
+ const partials=[[1,.48,1],[1.002,.12,.92],[2,.19,.81],[3.001,.11,.62],[4.006,.065,.43],[5.01,.035,.28],[7.08,.018,.13]];
+ for(const [ratio,weight,length] of partials){
+  const hz=f*ratio;if(hz>ctx.sampleRate*.43)continue;
+  const duration=Math.max(.08,hold*length),o=ctx.createOscillator(),g=gain(0),pos=pan(Math.max(-1,Math.min(1,p+(ratio>1.5?(ratio%2-.5)*.24:0))));
+  o.frequency.value=hz;o.connect(g).connect(pos).connect(echoBus);
+  const a=Math.min(.016,duration*.15);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp*weight,t+a);
+  g.gain.exponentialRampToValueAtTime(Math.max(.00001,amp*weight*.44),t+duration*.35);
+  g.gain.exponentialRampToValueAtTime(.00001,t+duration);
+  o.start(t);o.stop(t+duration+.02);voices.push(o);
+  o.onended=()=>{voices=voices.filter(v=>v!==o);o.disconnect();g.disconnect();pos.disconnect()};
+ }
 }
+// Mineral percussion: a short friction transient excites several damped
+// inharmonic modes. Tactile stone/glass colour rather than white-noise ticks.
 function grain(t,p,amp,bright=false){
- const n=noise(),b=filter('bandpass',bright?4200:1900,bright?1.4:2),g=gain(0),pos=pan(p);
+ const n=noise(),b=filter('bandpass',bright?4900:2100,1.1),g=gain(0),pos=pan(p);
  n.connect(b).connect(g).connect(pos).connect(tracks.percussion);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.005);g.gain.exponentialRampToValueAtTime(.00001,t+(bright?.075:.125));
- n.start(t,rand(0,2));n.stop(t+.14);voices.push(n);n.onended=()=>{voices=voices.filter(v=>v!==n);n.disconnect();b.disconnect();g.disconnect();pos.disconnect()};
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp*.54,t+.003);g.gain.exponentialRampToValueAtTime(.00001,t+(bright?.035:.055));
+ n.start(t,rand(0,2));n.stop(t+.065);voices.push(n);n.onended=()=>{voices=voices.filter(v=>v!==n);n.disconnect();b.disconnect();g.disconnect();pos.disconnect()};
+ const base=bright?1830:660;
+ for(const [ratio,weight,d] of [[1,.16,.13],[1.47,.085,.085],[2.13,.045,.055],[3.17,.022,.035]]){
+  voice(base*ratio,'sine',amp*weight,t,d,.002,d-.004,tracks.percussion,p);
+ }
 }
 function kick(t,base,amp){
  const o=ctx.createOscillator(),g=gain(0);o.frequency.setValueAtTime(base*1.6,t);o.frequency.exponentialRampToValueAtTime(base,t+.12);
@@ -118,12 +131,25 @@ function bass(t,degree,amp){
  voice(f,'sine',amp,t,1.45,.07,.5,tracks.bass,0);
  voice(f*2,'sine',amp*.2,t,1.15,.1,.5,tracks.bass,0);
 }
+// Spectral clouds: gently detuned, band-limited harmonic spectra with
+// independent envelopes and stereo motion. The existing voicing is retained.
 function pad(t,flutePlaying,amp){
  const degrees=flutePlaying?[1,1]:[1,3,4];
  degrees.forEach((i,j)=>{
   const f=pitch(i,j===0?130:260);if(!f)return;
-  voice(f,'sine',amp*(j===0?.025:.014),t,5.6,1.5,2.2,tracks.pad,(j-1)*.34);
-  voice(f*2,'triangle',amp*.004,t+.08,5.4,1.6,2.1,tracks.pad,(1-j)*.28);
+  const duration=5.6,p=(j-1)*.34;
+  const cloud=gain(0),tone=filter('lowpass',720,.65),pos=pan(p);
+  cloud.connect(tone).connect(pos).connect(tracks.pad);
+  const level=amp*(j===0?.025:.014);
+  cloud.gain.setValueAtTime(0,t);cloud.gain.linearRampToValueAtTime(level,t+1.5);
+  cloud.gain.setValueAtTime(level*.92,t+3.2);cloud.gain.linearRampToValueAtTime(0,t+duration);
+  tone.frequency.setValueAtTime(650,t);tone.frequency.exponentialRampToValueAtTime(2100,t+2.7);tone.frequency.exponentialRampToValueAtTime(850,t+duration);
+  const oscillators=[];
+  for(const [ratio,weight,cents] of [[1,.45,-4],[1,.39,4],[2,.24,2],[3,.12,-2],[4,.07,5],[5,.025,-5]]){
+   const o=ctx.createOscillator(),g=gain(weight);o.frequency.value=f*ratio;o.detune.value=cents;o.connect(g).connect(cloud);
+   o.start(t);o.stop(t+duration+.03);voices.push(o);oscillators.push(o);
+   o.onended=()=>{voices=voices.filter(v=>v!==o);o.disconnect();g.disconnect();if(o===oscillators[oscillators.length-1]){cloud.disconnect();tone.disconnect();pos.disconnect()}};
+  }
  });
 }
 // Four-bar electronic melody. Repeated contour, then a clearly resolved answer.
