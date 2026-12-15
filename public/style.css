@@ -404,3 +404,11 @@ button, .explore { border-radius: 0; font-family: var(--face); font-size: .88rem
 .studio-page .studio-menu nav{right:0;top:calc(100% + 10px);width:max-content;min-width:170px;max-width:calc(100vw - 32px);padding:6px 0;background:#151515;border:1px solid #333;box-shadow:none;align-items:stretch}
 .studio-page .studio-menu nav button,.studio-page .studio-menu nav a{width:100%;text-align:right;padding:10px 16px;line-height:1.35;font-size:.86rem;background:transparent;border:0}
 .studio-page .studio-menu nav button:hover,.studio-page .studio-menu nav a:hover{background:#24212a}
+
+/* Ulu's material emergence, not a brightness-based imitation. */
+.studio-emerging .ulu-mode .ulu-presence>.panel-heading,.studio-emerging .ulu-mode .ulu-intro,.studio-emerging .ulu-mode .dialogue-panel{opacity:0;pointer-events:none}
+.studio-emerging .studio-menu{pointer-events:none;opacity:0}
+.studio-revealed .ulu-mode .ulu-presence>.panel-heading,.studio-revealed .ulu-mode .ulu-intro{animation:ulu-reveal .4s ease-out both}
+.studio-revealed .ulu-mode .dialogue-panel{animation:ulu-reveal .45s .18s ease-out both}
+.studio-revealed .studio-menu{animation:ulu-reveal .4s ease-out both}
+@media(prefers-reduced-motion:reduce){.studio-revealed .ulu-mode .ulu-presence>.panel-heading,.studio-revealed .ulu-mode .ulu-intro,.studio-revealed .ulu-mode .dialogue-panel,.studio-revealed .studio-menu{animation:none}}
