@@ -23,6 +23,10 @@ export function createUlu() {
   let wanted = 'idle', current = '', paused = matchMedia('(prefers-reduced-motion: reduce)').matches, ticket = 0, lastAction = Date.now(), nextAction = 25000
   let autonomous = '', raf = 0
   let enabled = false, lastFrame = -1, lastVideo = null
+  let blendStart = 0, blendDuration = 220, previousTime = -1
+  const transition = document.createElement('canvas'); transition.width = transition.height = 480
+  const transitionCtx = transition.getContext('2d')
+  function captureTransition(){if(canvas.hidden)return;transitionCtx.clearRect(0,0,480,480);transitionCtx.drawImage(canvas,0,0);blendStart=performance.now()}
   function videoFor(name) {
     if (videos.has(name)) return videos.get(name)
     const v = document.createElement('video')
@@ -42,7 +46,7 @@ export function createUlu() {
     try { v.currentTime=0; await v.play() } catch { if(id===ticket){poster.hidden=false;canvas.hidden=true;autonomous=''} return }
     if(id!==ticket || paused || !enabled){if(current!==name)v.pause();return}
     for(const [key,other] of videos) if(key!==name)other.pause()
-    current=name
+    captureTransition(); previousTime=-1; current=name
   }
   function draw() {
     raf=requestAnimationFrame(draw)
@@ -57,7 +61,9 @@ export function createUlu() {
     }
     const v=videos.get(current)
     if(!v || v.readyState<2)return
-    if(lastVideo===v && lastFrame===v.currentTime)return
+    if(lastVideo===v && previousTime>=0 && v.currentTime+0.15<previousTime)captureTransition()
+    previousTime=v.currentTime
+    if(lastVideo===v && lastFrame===v.currentTime && !blendStart)return
     lastVideo=v;lastFrame=v.currentTime
     // Feather dark background only when it is connected to the outside.
     ctx.clearRect(0,0,480,480);ctx.drawImage(v,0,0,480,480)
@@ -67,6 +73,7 @@ export function createUlu() {
     for(let i=0;i<480;i++){visit(i);visit(n-480+i);visit(i*480);visit(i*480+479)}
     while(head<tail){const p=queue[head++];if(p%480>0)visit(p-1);if(p%480<479)visit(p+1);if(p>=480)visit(p-480);if(p<n-480)visit(p+480)}
     ctx.putImageData(image,0,0)
+    if(blendStart){const t=Math.min(1,(performance.now()-blendStart)/blendDuration);ctx.globalAlpha=1-t*t*(3-2*t);ctx.drawImage(transition,0,0);ctx.globalAlpha=1;if(t===1)blendStart=0}
     canvas.hidden=false;poster.hidden=true
   }
   function setState(name) {
