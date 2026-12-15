@@ -11,7 +11,7 @@ function refreshPublicMenu(){
  for(const [i,key] of ['home','project','archive'].entries())document.querySelector('[data-public-label="'+key+'"]').textContent=t[i];
  soundButton.textContent=t[3]+': '+t[on?4:5];soundButton.setAttribute('aria-pressed',String(on));
  langButton.textContent=t[6]+': '+t[7];document.querySelectorAll('[data-public-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.publicLang===lang)));
- document.querySelector('.tr-action').textContent=t[8];
+ const action=document.querySelector('.tr-action');if(action)action.textContent=t[8];
 }
 soundButton.onclick=()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refreshPublicMenu();document.dispatchEvent(new Event('public-preferences'))};
 langButton.onclick=()=>{langOptions.hidden=!langOptions.hidden;langButton.setAttribute('aria-expanded',String(!langOptions.hidden))};
