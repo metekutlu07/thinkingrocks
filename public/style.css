@@ -392,3 +392,15 @@ button, .explore { border-radius: 0; font-family: var(--face); font-size: .88rem
 .studio-page .ulu-mode .ulu-intro{display:block;flex:none;text-align:center;margin:0 0 13px;color:var(--muted);font-size:clamp(.65rem,2.7vw,.85rem);line-height:1.35}
 .studio-page .ulu-mode .ulu-stage{margin-top:0;max-height:calc(100% - 65px)}
 @media(max-height:500px){.studio-page .ulu-mode .ulu-intro{font-size:.65rem;margin-bottom:6px}}
+
+/* Rectangular interface and flush-right Studio navigation. */
+.studio-page button,.studio-page input,.studio-page textarea,.studio-page select,.studio-page .dialogue-panel,.studio-page .ulu-mode #conversation .question,.studio-page .ulu-mode .voice-playback,.studio-page .chat-image img,.studio-page .studio-menu nav,.opening-actions .studio-entry{border-radius:0!important}
+.studio-page .studio-header{align-items:flex-start}
+.studio-page .studio-menu{margin:0;align-self:flex-start}
+.studio-page .studio-menu>summary{width:36px;height:clamp(22px,3vw,32px);justify-content:flex-end;padding:0;margin:0}
+.studio-page .studio-menu>summary>span{display:block;width:24px;height:20px;position:relative;font-size:0;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat}
+.studio-page .studio-menu>summary>span::before,.studio-page .studio-menu>summary>span::after{content:"";position:absolute;right:0;width:100%;height:2px;background:currentColor;top:3px}
+.studio-page .studio-menu>summary>span::after{top:auto;bottom:3px}
+.studio-page .studio-menu nav{right:0;top:calc(100% + 10px);width:max-content;min-width:170px;max-width:calc(100vw - 32px);padding:6px 0;background:#151515;border:1px solid #333;box-shadow:none;align-items:stretch}
+.studio-page .studio-menu nav button,.studio-page .studio-menu nav a{width:100%;text-align:right;padding:10px 16px;line-height:1.35;font-size:.86rem;background:transparent;border:0}
+.studio-page .studio-menu nav button:hover,.studio-page .studio-menu nav a:hover{background:#24212a}
