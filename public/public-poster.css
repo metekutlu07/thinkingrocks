@@ -93,3 +93,19 @@ body.archive-page .tr-poster{padding-bottom:clamp(85px,15dvh,155px)}
  body.archive-page .tr-hero h1{font-size:clamp(2rem,6.6vw,4.2rem)}
  body.archive-page .tr-subtitle{font-size:clamp(1rem,2.5vw,1.5rem)}
 }
+
+/* Concise artistic proposition and official institutional signature. */
+body.archive-page .tr-hero-question .tr-concept{font-size:clamp(17px,1.65vw,25px);line-height:1.45;font-weight:400;text-align:right;color:#fff;text-wrap:pretty;max-width:550px;margin:0 0 0 auto}
+body.archive-page .tr-va-logo{position:absolute;z-index:9;left:5vw;bottom:max(18px,env(safe-area-inset-bottom));display:block;width:clamp(80px,9vw,135px);line-height:0}
+body.archive-page .tr-va-logo img{display:block;width:100%;height:auto;max-height:48px;object-fit:contain;object-position:left center;filter:brightness(0) invert(1)}
+@media(max-width:700px) and (orientation:portrait){
+ body.archive-page .tr-hero-question .tr-concept{font-size:clamp(16px,4.2vw,20px);line-height:1.45}
+ body.archive-page .tr-va-logo{width:78px;bottom:max(20px,env(safe-area-inset-bottom))}
+ body.archive-page .tr-bg-picker{left:auto;right:5vw;transform:none}
+}
+@media(max-height:550px) and (orientation:landscape){
+ body.archive-page .tr-hero-question .tr-concept{font-size:14px}
+ body.archive-page .tr-va-logo{bottom:8px;width:70px}
+ body.archive-page .tr-va-logo img{max-height:23px}
+ body.archive-page .tr-poster{padding-bottom:42px}
+}
