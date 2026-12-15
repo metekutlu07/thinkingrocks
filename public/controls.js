@@ -1,5 +1,5 @@
 let soundscape=null;
-import("/lithic-breath.js?v=4").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
+import("/lithic-breath.js?v=5").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
 const $=id=>document.getElementById(id),dict={en:['Language','Sound','Full screen','On','Off','Enter','Studio','Install web app','In Safari, tap Share, then Add to Home Screen. In other browsers, use the install option in the menu.'],fr:['Langue','Son','Plein écran','Oui','Non','Entrer','Studio','Installer l’application','Dans Safari, touchez Partager, puis Sur l’écran d’accueil.'],tr:['Dil','Ses','Tam ekran','Açık','Kapalı','Giriş','Stüdyo','Web uygulamasını yükle','Safari’de Paylaş, ardından Ana Ekrana Ekle seçeneğini kullanın.'],zh:['语言','声音','全屏','开启','关闭','进入','工作室','安装网页应用','在 Safari 中点击分享，然后选择添加到主屏幕。']},keys=['language','sound','fullscreen','on','off','enter','studio','install'];
 const ua=navigator.userAgent;
 const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -75,7 +75,7 @@ async function showScene(next,push=true){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=19');
+   if(!archiveModule)archiveModule=import('/archive.js?v=20');
    await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
