@@ -3,6 +3,7 @@ export function opticalLab(hero){
  const canvas=hero.querySelector('#tr-optical-canvas'),select=hero.querySelector('#tr-optical-mode');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let mode=0,source=null,raf=0,last=0,dirty=true,texture=null,gl=null,program=null,uniforms={},buffer=null;
+ let rightAlign=false;
  let target=[.5,.5],point=[.5,.5],strength=0,desired=0,touch=null;
  const vertex=`attribute vec2 a; varying vec2 uv; void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
  const fragment=`#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -10,9 +11,9 @@ export function opticalLab(hero){
  #else
  precision mediump float;
  #endif
- varying vec2 uv; uniform sampler2D image; uniform vec2 size,photo,pointer; uniform float time,amount,mode;
+ varying vec2 uv; uniform sampler2D image; uniform vec2 size,photo,pointer; uniform float time,amount,mode,anchorX;
  float noise(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
- vec2 cover(vec2 p){bool rotate=size.y>size.x && photo.x>photo.y;vec2 dims=rotate?photo.yx:photo;float a=size.x/size.y,b=dims.x/dims.y;vec2 q=(p-.5)*vec2(min(a/b,1.),min(b/a,1.));return (rotate?vec2(-q.y,q.x):q)+.5;}
+ vec2 cover(vec2 p){float a=size.x/size.y,b=photo.x/photo.y;vec2 scale=vec2(min(a/b,1.),min(b/a,1.));return p*scale+vec2((1.-scale.x)*anchorX,(1.-scale.y)*.5);}
  vec3 sampleAt(vec2 p){return texture2D(image,clamp(cover(p),.001,.999)).rgb;}
  void main(){
  vec2 p=uv;vec2 d=p-pointer;d.x*=size.x/size.y;
@@ -56,7 +57,7 @@ export function opticalLab(hero){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- for(const key of ['image','size','photo','pointer','time','amount','mode'])uniforms[key]=gl.getUniformLocation(program,key);
+ for(const key of ['image','size','photo','pointer','time','amount','mode','anchorX'])uniforms[key]=gl.getUniformLocation(program,key);
  texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.uniform1i(uniforms.image,0);return true;
  }catch(e){console.warn('Optical shader unavailable',e);gl=null;return false}}
  function upload(){if(!source||!init())return false;try{
@@ -72,7 +73,7 @@ export function opticalLab(hero){
  const r=hero.getBoundingClientRect();const scale=Math.min(1.5,1600/Math.max(r.width,r.height,1));const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
  point[0]+=(target[0]-point[0])*.13;point[1]+=(target[1]-point[1])*.13;strength+=(desired-strength)*.11;
- gl.uniform2f(uniforms.size,w,h);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.time,reduced.matches?0:(now/1000)%1200);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
+ gl.uniform2f(uniforms.size,w,h);gl.uniform1f(uniforms.anchorX,rightAlign&&h>w?1:.5);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.time,reduced.matches?0:(now/1000)%1200);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
  }
  if(!reduced.matches)raf=requestAnimationFrame(draw);
  }
@@ -91,5 +92,5 @@ export function opticalLab(hero){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();canvas.hidden=true;gl=null;mode=0;select.value='0';hero.dataset.optical='0'});
  try{const saved=localStorage.getItem('tr-optics');select.value=/^[0-6]$/.test(saved||'')?saved:'6'}catch{select.value='6'}
  canvas.hidden=true;setMode();
- return {image(img){source=img;if(mode){canvas.hidden=true;if(upload())start();else{select.value='0';setMode()}}}};
+ return {image(img,alignRight=false){source=img;rightAlign=alignRight;if(mode){canvas.hidden=true;if(upload())start();else{select.value='0';setMode()}}}};
 }
