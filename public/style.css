@@ -491,3 +491,18 @@ body.archive-page{overflow:hidden;height:100dvh}
 .tr-references{margin-top:35px}
 @media(max-width:700px){.archive-page .tr-hero-title{top:12dvh;left:5vw}.archive-page .tr-hero h1{font-size:clamp(2.7rem,12vw,4.6rem)}.archive-page .tr-hero-question{right:5vw;bottom:23dvh;width:85vw}.archive-page .tr-hero-question h2{font-size:clamp(1.45rem,6vw,2.2rem)}.archive-page .tr-hero-question p{font-size:.85rem}.archive-page .tr-credit{left:5vw;bottom:5dvh;font-size:.66rem}.archive-page .tr-action{right:5vw;bottom:5dvh;padding:9px 10px;font-size:.72rem}.tr-hero:after{background:linear-gradient(0deg,#000e,transparent 60%,#000b)}}
 @media(max-height:500px){.archive-page .tr-hero-title{top:65px}.archive-page .tr-hero h1{font-size:clamp(2rem,7vw,4rem)}.archive-page .tr-hero-question{bottom:18dvh}.archive-page .tr-hero-question h2{font-size:1.3rem}.archive-page .tr-hero-question p{font-size:.75rem}.archive-page .tr-credit{font-size:.65rem}}
+
+/* Poster-like homepage; shared public navigation lives in one menu. */
+.archive-page .tr-public-header{justify-content:space-between;align-items:flex-start;min-height:0}
+.archive-page .tr-public-menu{margin:0 0 0 auto;position:relative;flex:none;color:#eee}
+.tr-public-menu>summary{list-style:none;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0;padding:2px 0;width:32px;height:30px;color:#eee}
+.tr-public-menu>summary::-webkit-details-marker{display:none}
+.archive-page .tr-public-menu nav{position:absolute;right:0;top:calc(100% + 13px);width:max-content;min-width:190px;max-width:85vw;display:flex;flex-direction:column;align-items:stretch;gap:0;background:#111;border:1px solid #36343b;padding:6px 0;border-radius:0}
+.archive-page .tr-public-menu:not([open]) nav{display:none}
+.archive-page .tr-public-menu nav a,.archive-page .tr-public-menu nav button{display:block;color:#ddd;text-align:right;font:400 .86rem/1.35 var(--face,system-ui);padding:11px 16px;text-decoration:none;background:transparent;border:0;border-radius:0;cursor:pointer;width:100%}
+.archive-page .tr-public-menu nav a[aria-current=page],.archive-page .tr-public-menu button[aria-pressed=true]{color:#d5b9ff}
+.archive-page .tr-public-menu nav a:hover,.archive-page .tr-public-menu nav button:hover{background:#24212a}
+.tr-menu-divider{border-top:1px solid #333;margin:4px 12px}
+#tr-menu-languages button{font-size:.77rem!important;padding-right:25px!important;color:#aaa!important}
+#tr-menu-languages button[aria-pressed=true]{color:#d5b9ff!important}
+.archive-page .tr-hero-title{top:clamp(70px,13dvh,145px)}
