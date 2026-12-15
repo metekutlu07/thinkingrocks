@@ -59,7 +59,7 @@ export function opticalLab(hero,{autonomous=false}={}){
  c=vec3(sampleAt(p+vec2(dx+.003*gate,0.)).r,sampleAt(p+vec2(dx,0.)).g,sampleAt(p+vec2(dx-.003*gate,0.)).b);
  c*=.98+.02*sin(p.y*size.y*1.57);
  }
- if(mode>0.){float g=noise(floor(gl_FragCoord.xy/2.5)+vec2(mod(floor(time*12.),2048.)*17.,mod(floor(time*12.),2048.)*31.))-.5;c=clamp(c+g*(mode==1.||mode==2.?.22:mode==3.?.065:.13),0.,1.);}
+ if(mode>0.){float g=noise(floor(gl_FragCoord.xy/2.5)+vec2(mod(floor(time*12.),2048.)*17.,mod(floor(time*12.),2048.)*31.))-.5;c=clamp(c+g*(mode==1.||mode==2.?.22:mode==3.?.13:.13),0.,1.);}
  gl_FragColor=vec4(c,1.);
  }`;
  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
