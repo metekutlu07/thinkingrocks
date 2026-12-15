@@ -12,7 +12,7 @@ export function opticalLab(hero){
  #endif
  varying vec2 uv; uniform sampler2D image; uniform vec2 size,photo,pointer; uniform float time,amount,mode;
  float noise(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
- vec2 cover(vec2 p){float a=size.x/size.y,b=photo.x/photo.y;return (p-.5)*vec2(min(a/b,1.),min(b/a,1.))+.5;}
+ vec2 cover(vec2 p){bool rotate=size.y>size.x && photo.x>photo.y;vec2 dims=rotate?photo.yx:photo;float a=size.x/size.y,b=dims.x/dims.y;vec2 q=(p-.5)*vec2(min(a/b,1.),min(b/a,1.));return (rotate?vec2(-q.y,q.x):q)+.5;}
  vec3 sampleAt(vec2 p){return texture2D(image,clamp(cover(p),.001,.999)).rgb;}
  void main(){
  vec2 p=uv;vec2 d=p-pointer;d.x*=size.x/size.y;
