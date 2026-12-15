@@ -1,0 +1,3 @@
+#tr-menu-toggle svg.tr-horizon-icon,.studio-menu>summary svg.tr-horizon-icon{display:block;flex:none;width:36px!important;height:36px!important;overflow:visible;transform:scaleY(1);transform-origin:center;transition:transform 300ms ease}
+#tr-menu-toggle[aria-expanded="true"] svg.tr-horizon-icon,.studio-menu[open]>summary svg.tr-horizon-icon{transform:scaleY(-1)}
+@media(prefers-reduced-motion:reduce){#tr-menu-toggle svg.tr-horizon-icon,.studio-menu>summary svg.tr-horizon-icon{transition:none}}
