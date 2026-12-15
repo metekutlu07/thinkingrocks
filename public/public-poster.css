@@ -145,3 +145,6 @@ body.archive-page .tr-hero[data-optical='2'] .tr-poster>div:before{display:none!
 /* Original image orientation; image 06 uses its right-hand side on portrait screens. */
 body.archive-page .tr-hero-background{background-image:url('/assets/bg/06.jpg');background-position:center;background-size:cover}
 @media (orientation:portrait){body.archive-page .tr-hero-background.tr-right-crop{background-position:right center!important}}
+
+/* Explicit right-edge registration for specimen 06, including the static fallback. */
+@media (orientation:portrait){html body.archive-page .tr-hero-background.tr-right-crop{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;background-position:100% 50%!important;background-size:cover!important}}
