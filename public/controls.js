@@ -1,5 +1,5 @@
 let soundscape=null;
-import("/lithic-breath.js?v=1").then(m=>{soundscape=m;m.installSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
+import("/lithic-breath.js?v=2").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
 const $=id=>document.getElementById(id),dict={en:['Language','Sound','Full screen','On','Off','Enter','Studio','Install web app','In Safari, tap Share, then Add to Home Screen. In other browsers, use the install option in the menu.'],fr:['Langue','Son','Plein écran','Oui','Non','Entrer','Studio','Installer l’application','Dans Safari, touchez Partager, puis Sur l’écran d’accueil.'],tr:['Dil','Ses','Tam ekran','Açık','Kapalı','Giriş','Stüdyo','Web uygulamasını yükle','Safari’de Paylaş, ardından Ana Ekrana Ekle seçeneğini kullanın.'],zh:['语言','声音','全屏','开启','关闭','进入','工作室','安装网页应用','在 Safari 中点击分享，然后选择添加到主屏幕。']},keys=['language','sound','fullscreen','on','off','enter','studio','install'];
 const ua=navigator.userAgent;
 const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -9,8 +9,9 @@ const macSafari=!ios&&/Macintosh/.test(ua)&&/Version\/[^ ]+ Safari\//.test(ua);
 const standalone=matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)');
 const root=document.documentElement,req=root.requestFullscreen||root.webkitRequestFullscreen,exit=document.exitFullscreen||document.webkitExitFullscreen;
 let wantFull=false;
-let lang=localStorage.getItem('tr-language')||'en',sound=localStorage.getItem('tr-sound')==='on',prompt=null,installed=false;
+let lang=localStorage.getItem('tr-language')||'en',sound=false,prompt=null,installed=false;
 if(!dict[lang])lang='en';
+if(!new URLSearchParams(location.search).get('scene'))localStorage.setItem('tr-sound','off');else sound=localStorage.getItem('tr-sound')==='on';
 const inApp=()=>standalone.matches||navigator.standalone===true||document.referrer.startsWith('android-app://');
 const fullActive=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 const fullAvailable=()=>!ios&&!android&&matchMedia('(hover: hover) and (pointer: fine)').matches&&!inApp()&&!!req&&!!exit&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
@@ -74,8 +75,8 @@ async function showScene(next,push=true){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=16');
-   await archiveModule;document.dispatchEvent(new Event('public-access'));
+   if(!archiveModule)archiveModule=import('/archive.js?v=17');
+   await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
   }
@@ -88,7 +89,7 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
  const url=new URL(a.href,location.href);if(url.origin!==location.origin||url.hash)return;
  const next=url.pathname==='/studio/'?'studio':url.pathname==='/archive/'?'archive':url.pathname==='/'?'controls':null;
- if(next){e.preventDefault();if(next==='archive')soundscape?.prepareSoundscape();void showScene(next)}
+ if(next){e.preventDefault();if(next==='archive'){soundscape?.prepareSoundscape();}void showScene(next)}
 });
 window.addEventListener('popstate',()=>{void showScene(new URLSearchParams(location.search).get('scene')||'controls',false)});
 document.addEventListener('studio-signed-out',()=>{document.dispatchEvent(new Event('studio-access'))});
