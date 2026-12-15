@@ -235,7 +235,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         const { id, title, model: entryModel = '', turns = [], source = 'Studio notebook', notes, images } = await body(request)
         const material = cleanMaterial(notes, images)
         if ((id !== undefined && !validId(id)) || typeof title !== 'string' || !title.trim() || title.length > 160 ||
-            !Array.isArray(turns) || turns.length > 8 || typeof entryModel !== 'string' || entryModel.length > 120 ||
+            !Array.isArray(turns) || turns.length > 80 || typeof entryModel !== 'string' || entryModel.length > 120 ||
             typeof source !== 'string' || source.length > 160) {
           return json({ error: 'Check the title and entry length.' }, 400)
         }
@@ -250,6 +250,14 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         }
         await store.setJSON('drafts/' + entry.id, entry)
         return json(entry, id ? 200 : 201)
+      }
+      if (path === '/api/delete-entry' && method === 'POST') {
+        const { id } = await body(request)
+        if (!validId(id)) return json({ error: 'Invalid entry.' }, 400)
+        const store = await openStore()
+        if (await store.get('published/' + id, { type: 'json' })) return json({ error: 'Unpublish this entry before deleting it.' }, 409)
+        await store.delete('drafts/' + id)
+        return json({ deleted: true })
       }
       if (path === '/api/publication' && method === 'POST') {
         const { id, publish, showThinking } = await body(request)
