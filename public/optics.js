@@ -1,9 +1,22 @@
 // Optical studies of mineral images. Procedural, not a physical polarization model.
-export function opticalLab(hero){
+export function opticalLab(hero,{autonomous=false}={}){
  const canvas=hero.querySelector('#tr-optical-canvas'),select=hero.querySelector('#tr-optical-mode');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let mode=0,source=null,raf=0,last=0,dirty=true,texture=null,gl=null,program=null,uniforms={},buffer=null;
  let rightAlign=false, cropKey='';
+ let sweep=null;
+ function autoSweep(now){
+  if(!sweep||now>=sweep.next){
+   const edge=Math.floor(Math.random()*4),other=(edge+1+Math.floor(Math.random()*3))%4;
+   const at=(side)=>{const t=.12+Math.random()*.76;return side===0?[0,t]:side===1?[1,t]:side===2?[t,0]:[t,1]};
+   const from=at(edge),to=at(other),duration=1400+Math.random()*1900;
+   sweep={from,to,start:now,duration,next:now+duration+400+Math.random()*1400,amplitude:.65+Math.random()*.35};
+  }
+  const t=Math.max(0,Math.min(1,(now-sweep.start)/sweep.duration));
+  const q=t*t*(3-2*t);
+  target=[sweep.from[0]+(sweep.to[0]-sweep.from[0])*q,sweep.from[1]+(sweep.to[1]-sweep.from[1])*q];
+  desired=t>=1?0:Math.sin(Math.PI*t)*sweep.amplitude;
+ }
  let target=[.5,.5],point=[.5,.5],strength=0,desired=0,touch=null;
  const vertex=`attribute vec2 a; varying vec2 uv; void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
  const fragment=`#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -46,7 +59,7 @@ export function opticalLab(hero){
  c=vec3(sampleAt(p+vec2(dx+.003*gate,0.)).r,sampleAt(p+vec2(dx,0.)).g,sampleAt(p+vec2(dx-.003*gate,0.)).b);
  c*=.98+.02*sin(p.y*size.y*1.57);
  }
- if(mode>0.){float g=noise(floor(gl_FragCoord.xy/2.5)+vec2(mod(floor(time*12.),2048.)*17.,mod(floor(time*12.),2048.)*31.))-.5;c=clamp(c+g*(mode==1.||mode==2.?.22:.13),0.,1.);}
+ if(mode>0.){float g=noise(floor(gl_FragCoord.xy/2.5)+vec2(mod(floor(time*12.),2048.)*17.,mod(floor(time*12.),2048.)*31.))-.5;c=clamp(c+g*(mode==1.||mode==2.?.22:mode==3.?.065:.13),0.,1.);}
  gl_FragColor=vec4(c,1.);
  }`;
  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
@@ -74,6 +87,7 @@ export function opticalLab(hero){
  if(dirty||now-last>=interval){
  const r=hero.getBoundingClientRect();const key=rightAlign&&matchMedia('(orientation: portrait)').matches?r.width+'x'+r.height:'full';if(key!==cropKey&&!upload()){canvas.hidden=true;return;}const scale=Math.min(1.5,1600/Math.max(r.width,r.height,1));const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+ if(autonomous&&mode===3&&!reduced.matches)autoSweep(now);
  point[0]+=(target[0]-point[0])*.13;point[1]+=(target[1]-point[1])*.13;strength+=(desired-strength)*.11;
  gl.uniform2f(uniforms.size,w,h);gl.uniform1f(uniforms.anchorX,rightAlign&&matchMedia('(orientation: portrait)').matches?1:.5);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.time,reduced.matches?0:(now/1000)%1200);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
  }
@@ -84,15 +98,15 @@ export function opticalLab(hero){
  if(mode&&source&&!upload()){mode=0;select.value='0';hero.dataset.optical='0';select.title='WebGL unavailable on this device'}
  try{localStorage.setItem('tr-optics',String(mode))}catch{}start()}
  select.addEventListener('change',setMode);
- function locate(e){const r=hero.getBoundingClientRect();if(!r.width||!r.height)return;target=[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))];desired=1;start()}
+ function locate(e){if(autonomous)return;const r=hero.getBoundingClientRect();if(!r.width||!r.height)return;target=[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))];desired=1;start()}
  window.addEventListener('pointermove',e=>{if(visible()&&(touch===e.pointerId||(e.pointerType==='mouse'&&hero.contains(e.target))))locate(e)},{passive:true});
- hero.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,select,label'))return;if(e.pointerType!=='mouse'){touch=e.pointerId;locate(e)}},{passive:true});
+ hero.addEventListener('pointerdown',e=>{if(autonomous)return;if(e.target.closest('button,a,select,label'))return;if(e.pointerType!=='mouse'){touch=e.pointerId;locate(e)}},{passive:true});
  hero.addEventListener('pointerleave',()=>{desired=0});for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{if(touch===e.pointerId){touch=null;desired=0}},{passive:true});
  new MutationObserver(()=>{if(visible())start();else stop()}).observe(document.body,{attributes:true,attributeFilter:['class']});
  new MutationObserver(()=>{if(visible())start();else stop()}).observe(hero,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(visible())start();else stop()});window.addEventListener('resize',start);reduced.addEventListener?.('change',()=>{stop();start()});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();canvas.hidden=true;gl=null;mode=0;select.value='0';hero.dataset.optical='0'});
- try{const saved=localStorage.getItem('tr-optics');select.value=/^[0-6]$/.test(saved||'')?saved:'6'}catch{select.value='6'}
+ if(autonomous){select.value='3'}else{try{const saved=localStorage.getItem('tr-optics');select.value=/^[0-6]$/.test(saved||'')?saved:'6'}catch{select.value='6'}}
  canvas.hidden=true;setMode();
  return {image(img,alignRight=false){source=img;rightAlign=alignRight;if(mode){canvas.hidden=true;if(upload())start();else{select.value='0';setMode()}}}};
 }
