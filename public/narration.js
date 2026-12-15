@@ -1,6 +1,6 @@
 import { api, element } from './transcript.js'
 import { spokenText } from './voice.js'
-import { combineWaves, silentWave, splitPassage } from './narration-audio.js'
+import { combineWaves, silentWave, splitPassage } from './narration-audio.js?v=volume2'
 
 const spokenLanguages = new Set(['en-US', 'fr-FR', 'zh-CN'])
 const voiceNames = { Dylan: 'Beijing-Xiaodong' }
