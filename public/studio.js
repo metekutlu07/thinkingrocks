@@ -235,6 +235,19 @@ function renderSources() {
   }
 }
 
+const studioMenu = get('studio-menu')
+document.addEventListener('pointerdown', event => {
+  if (studioMenu.open && !studioMenu.contains(event.target)) studioMenu.open = false
+}, true)
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && studioMenu.open) {
+    studioMenu.open = false
+    studioMenu.querySelector('summary').focus()
+  }
+})
+studioMenu.querySelector('nav').addEventListener('click', event => {
+  if (event.target.closest('button,a')) studioMenu.open = false
+})
 function switchView(collection, notebook = false) {
   get('studio-menu').open = false
   document.body.classList.remove('show-ulu-settings')
