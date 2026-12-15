@@ -62,3 +62,11 @@ body.archive-page .tr-partner{font-size:clamp(13px,1.1vw,16px)}
  body.archive-page .tr-hero-question h2{font-size:20px}
  body.archive-page .tr-hero-question p{font-size:12px}
 }
+
+/* Temporary background comparison. Full-bleed crop, never stretch. */
+body.archive-page .tr-hero-background{background-image:url("/assets/bg/01.jpg");background-position:center;background-size:cover;background-repeat:no-repeat}
+body.archive-page .tr-bg-picker{position:absolute;z-index:10;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:2px 6px;background:#000b;border:1px solid #ffffff36;color:#fff}
+body.archive-page .tr-bg-picker button{appearance:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:0;background:transparent;color:#fff;cursor:pointer}
+body.archive-page .tr-bg-picker button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+body.archive-page #tr-bg-counter{min-width:100px;text-align:center;white-space:nowrap;font:12px/1.3 var(--face,system-ui);font-variant-numeric:tabular-nums}
+@media(max-height:550px) and (orientation:landscape){body.archive-page .tr-bg-picker{top:12px;bottom:auto}}
