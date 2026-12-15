@@ -1,4 +1,4 @@
-import { installSoundscape, startSoundscape } from "/lithic-breath.js?v=2";
+import { installSoundscape, startSoundscape } from "/lithic-breath.js?v=3";
 installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
 const publicViews=['public-home','research','about'];
@@ -65,7 +65,7 @@ try {
   archive.append(element('p', 'The archive is temporarily unavailable.', 'meta'))
 }
 
-import { opticalLab } from "./optics.js?v=10";
+import { opticalLab } from "./optics.js?v=11";
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
