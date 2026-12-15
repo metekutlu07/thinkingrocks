@@ -73,3 +73,23 @@ body.archive-page #tr-bg-counter{min-width:100px;text-align:center;white-space:n
 
 /* Show preview minerals in their original colours, without a dark overlay. */
 html body.archive-page .tr-hero:after{display:none!important;background:none!important}
+
+/* Refined project poster: title hierarchy and concise credits. */
+body.archive-page .tr-hero h1{font-size:clamp(2.85rem,8.5vw,8.2rem)}
+body.archive-page .tr-subtitle{font-size:clamp(1.22rem,2.45vw,2.1rem);text-wrap:balance}
+body.archive-page .tr-author{font-size:clamp(1.12rem,1.8vw,1.5rem)}
+body.archive-page .tr-hero-question h2{margin:0;max-width:100%;text-wrap:balance}
+body.archive-page .tr-poster{padding-bottom:clamp(85px,15dvh,155px)}
+@media(max-width:700px) and (orientation:portrait){
+ body.archive-page .tr-hero h1{font-size:clamp(2.35rem,11.5vw,5rem)}
+ body.archive-page .tr-subtitle{font-size:clamp(1.05rem,4.35vw,1.5rem)}
+ body.archive-page .tr-author{font-size:clamp(1.12rem,4.3vw,1.45rem)}
+ body.archive-page .tr-poster{padding-top:clamp(76px,15dvh,135px);padding-bottom:clamp(85px,17dvh,145px)}
+ body.archive-page .tr-hero-question{width:100%;justify-self:end}
+ body.archive-page .tr-credit{gap:5px!important}
+}
+@media(max-height:550px) and (orientation:landscape){
+ body.archive-page .tr-poster{padding-bottom:25px}
+ body.archive-page .tr-hero h1{font-size:clamp(2rem,6.6vw,4.2rem)}
+ body.archive-page .tr-subtitle{font-size:clamp(1rem,2.5vw,1.5rem)}
+}
