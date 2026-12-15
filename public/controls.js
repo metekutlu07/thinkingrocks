@@ -65,7 +65,7 @@ async function showScene(next,push=true){
   if(next==='studio'){
    document.body.className='studio-page studio-locked';
    $('entry-gate').hidden=true;$('archive-scene').hidden=true;$('studio-scene').hidden=false;
-   if(!studioModule)studioModule=import('/studio.js?v=shell1');
+   if(!studioModule)studioModule=import('/studio.js?v=shell2');
    await studioModule;
    document.dispatchEvent(new Event('studio-access'));
   }else if(next==='archive'){
