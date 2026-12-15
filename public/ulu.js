@@ -1,0 +1,88 @@
+// Ulu's independent video-based character layer.
+export function createUlu() {
+  const panel = document.createElement('section')
+  panel.className = 'ulu-stage'
+  panel.setAttribute('aria-label', 'Ulu animated companion')
+  const style = document.createElement('style')
+  style.textContent = '.ulu-stage{position:relative;width:min(100%,var(--ulu-size,220px));aspect-ratio:1;margin:0 auto 12px;isolation:isolate}.ulu-stage canvas,.ulu-stage img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none}.ulu-stage button{position:absolute;bottom:0;right:0;font-size:11px;z-index:2}.ulu-stage[hidden],.ulu-stage [hidden]{display:none!important}'
+  document.head.append(style)
+  const poster = new Image()
+  poster.src = '/voice-preview/ulu.webp'
+  poster.alt = 'Ulu'
+  panel.append(poster)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 480
+  canvas.hidden = true
+  canvas.setAttribute('aria-hidden','true')
+  panel.append(canvas)
+  const toggle = document.createElement('button')
+  toggle.type = 'button'
+  toggle.textContent = 'Pause animation'
+  toggle.setAttribute('aria-pressed','false')
+  panel.append(toggle)
+  document.getElementById('conversation').before(panel)
+  const ctx = canvas.getContext('2d',{willReadFrequently:true})
+  const videos = new Map()
+  const failed = new Set()
+  let wanted = 'idle', current = '', paused = matchMedia('(prefers-reduced-motion: reduce)').matches, ticket = 0, lastAction = Date.now(), nextAction = 25000
+  let autonomous = '', raf = 0
+  let enabled = false, lastFrame = -1, lastVideo = null
+  function videoFor(name) {
+    if (videos.has(name)) return videos.get(name)
+    const v = document.createElement('video')
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'
+    v.src = '/assets/ulu/' + name + '.mp4'
+    v.loop = ['idle','thinking','speaking'].includes(name)
+    v.addEventListener('error', () => { failed.add(name); if(current===name){ current='';poster.hidden=false;canvas.hidden=true; autonomous=''; if(name!=='idle') select('idle') } })
+    v.addEventListener('ended', () => { if(current===name){autonomous='';lastAction=Date.now();nextAction=25000+Math.random()*35000;select(wanted)} })
+    videos.set(name,v)
+    return v
+  }
+  async function select(name) {
+    if(paused || !enabled || failed.has(name)) return
+    if(current===name){++ticket; for(const [key,other] of videos) if(key!==name)other.pause();return}
+    const id = ++ticket
+    const v = videoFor(name)
+    try { v.currentTime=0; await v.play() } catch { if(id===ticket){poster.hidden=false;canvas.hidden=true} return }
+    if(id!==ticket || paused || !enabled){if(current!==name)v.pause();return}
+    for(const [key,other] of videos) if(key!==name)other.pause()
+    current=name
+  }
+  function draw() {
+    raf=requestAnimationFrame(draw)
+    const visible = !document.hidden && panel.getClientRects().length>0
+    if(!visible){if(enabled){enabled=false;autonomous='';lastAction=Date.now();++ticket;for(const v of videos.values())v.pause();current=''}return}
+    if(!enabled){enabled=true;select(wanted)}
+    if(paused)return
+    if(wanted==='idle' && !autonomous && Date.now()-lastAction>nextAction && current==='idle'){
+      const name=Math.random()<.5?'wave':'bored'
+      lastAction=Date.now();nextAction=25000+Math.random()*35000
+      if(!failed.has(name)){autonomous=name;select(name)}
+    }
+    const v=videos.get(current)
+    if(!v || v.readyState<2)return
+    if(lastVideo===v && lastFrame===v.currentTime)return
+    lastVideo=v;lastFrame=v.currentTime
+    // Feather dark background only when it is connected to the outside.
+    ctx.clearRect(0,0,480,480);ctx.drawImage(v,0,0,480,480)
+    const image=ctx.getImageData(0,0,480,480), d=image.data, n=480*480
+    const seen=new Uint8Array(n), queue=new Int32Array(n);let head=0,tail=0
+    const visit=p=>{if(seen[p])return;seen[p]=1;const k=p*4;if(Math.max(d[k],d[k+1],d[k+2])<=32){queue[tail++]=p;d[k+3]=0}}
+    for(let i=0;i<480;i++){visit(i);visit(n-480+i);visit(i*480);visit(i*480+479)}
+    while(head<tail){const p=queue[head++];if(p%480>0)visit(p-1);if(p%480<479)visit(p+1);if(p>=480)visit(p-480);if(p<n-480)visit(p+480)}
+    ctx.putImageData(image,0,0)
+    canvas.hidden=false;poster.hidden=true
+  }
+  function setState(name) {
+    if(wanted===name && !autonomous)return
+    wanted=name;autonomous='';lastAction=Date.now();select(name)
+  }
+  function activity(){lastAction=Date.now();if(autonomous){autonomous='';select(wanted)}}
+  document.getElementById('chat').addEventListener('input',activity)
+  document.getElementById('chat').addEventListener('pointerdown',activity)
+  toggle.onclick=()=>{paused=!paused;toggle.textContent=paused?'Animate Ulu':'Pause animation';toggle.setAttribute('aria-pressed',String(paused));if(paused){++ticket;autonomous='';for(const v of videos.values())v.pause();current='';canvas.hidden=true;poster.hidden=false}else select(wanted)}
+  if(paused){toggle.textContent='Animate Ulu';toggle.setAttribute('aria-pressed','true')}
+  window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);for(const v of videos.values())v.pause()})
+  draw()
+  return {setState,activity}
+}

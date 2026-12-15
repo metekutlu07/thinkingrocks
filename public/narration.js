@@ -11,7 +11,7 @@ const examples = {
   'zh-CN': '看这两个矿物颗粒之间的细窄边界。我会在正交偏光下对同一位置再拍一张。如果颜色变了而边界仍然可见，我们就有了一个有用的对照。'
 }
 
-export function createNarration({ panel, form, script, full, shorten, example, language, voice, clips, status, count, auto, cancel, spoken, spokenStatus, voicePicker, stopDeviceVoice }) {
+export function createNarration({ panel, form, script, full, shorten, example, language, voice, clips, status, count, auto, cancel, spoken, spokenStatus, voicePicker, stopDeviceVoice, onReplySettled = () => {} }) {
   const button = form.querySelector('button[type=submit]')
   let enabled = false
   let latest = ''
@@ -131,7 +131,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     const key = JSON.stringify({ ...options, passage })
     if (prepared.has(key)) {
       const clip = prepared.get(key)
-      await playClip(clip, name, isSpokenReply)
+      try { await playClip(clip, name, isSpokenReply) } finally { if(isSpokenReply) onReplySettled() }
       return
     }
 
@@ -182,6 +182,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       running = null
       busy = false
       controls()
+      if(isSpokenReply) onReplySettled()
     }
   }
 
