@@ -1,3 +1,4 @@
+import { opticalResonance } from "/lithic-breath.js?v=1";
 // Optical studies of mineral images. Procedural, not a physical polarization model.
 export function opticalLab(hero,{autonomous=false}={}){
  const canvas=hero.querySelector('#tr-optical-canvas'),select=hero.querySelector('#tr-optical-mode');
@@ -87,7 +88,7 @@ export function opticalLab(hero,{autonomous=false}={}){
  if(dirty||now-last>=interval){
  const r=hero.getBoundingClientRect();const key=rightAlign&&matchMedia('(orientation: portrait)').matches?r.width+'x'+r.height:'full';if(key!==cropKey&&!upload()){canvas.hidden=true;return;}const scale=Math.min(1.5,1600/Math.max(r.width,r.height,1));const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
- if(autonomous&&mode===3&&!reduced.matches)autoSweep(now);
+ if(autonomous&&mode===3&&!reduced.matches){autoSweep(now);opticalResonance(point[0],strength);}
  point[0]+=(target[0]-point[0])*.13;point[1]+=(target[1]-point[1])*.13;strength+=(desired-strength)*.11;
  gl.uniform2f(uniforms.size,w,h);gl.uniform1f(uniforms.anchorX,rightAlign&&matchMedia('(orientation: portrait)').matches?1:.5);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.time,reduced.matches?0:(now/1000)%1200);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
  }
