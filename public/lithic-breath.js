@@ -65,7 +65,7 @@ const beat=60/72,step=beat/2,cycleLength=40*4*beat;
 const midiHz=n=>440*Math.pow(2,(n-69)/12);
 const pianoNotes=[48,54,60,66,72,78],padNotes=[48,54,60,66,72];
 const stoneIds=[1,4,11,18,33,57,79,112];
-const filename=n=>(n%12===6?'F#':'C')+(Math.floor(n/12)-1);
+const filename=n=>(n%12===6?'Fs':'C')+(Math.floor(n/12)-1);
 async function loadEnsemble(){
  const jobs=[];
  for(const n of pianoNotes)for(const v of [60,80])jobs.push(['keys:'+n+':'+v,'/assets/electric-piano/'+encodeURIComponent(filename(n)+'v'+v+'.wav')]);
