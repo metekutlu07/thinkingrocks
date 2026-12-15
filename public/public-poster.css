@@ -174,3 +174,11 @@ body.archive-page .tr-journal-link{background:transparent;font-weight:500}
  body.archive-page .tr-subtitle{font-size:clamp(1rem,2.5vw,1.5rem)}
  body.archive-page .tr-partner{font-size:12px}
 }
+
+/* Public poster spacing: keep the title in place and bring the lower groups together. */
+@media (max-width:700px) and (orientation:portrait){
+ body.archive-page .tr-hero:not(.tr-show-lab) .tr-poster{grid-template-rows:auto auto auto;align-content:start;row-gap:0;padding-bottom:clamp(75px,11dvh,110px)}
+ body.archive-page .tr-hero:not(.tr-show-lab) .tr-credit{margin-top:clamp(35px,10dvh,100px)!important}
+ body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question{margin-top:clamp(24px,6.5dvh,65px)!important}
+ body.archive-page .tr-hero:not(.tr-show-lab) .tr-journal-link{margin-top:15px}
+}
