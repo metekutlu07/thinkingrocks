@@ -1,4 +1,4 @@
-import { opticalResonance } from "/lithic-breath.js?v=5";
+import { opticalResonance } from "/lithic-breath.js?v=6";
 // Optical studies of mineral images. Procedural, not a physical polarization model.
 export function opticalLab(hero,{autonomous=false}={}){
  const canvas=hero.querySelector('#tr-optical-canvas'),select=hero.querySelector('#tr-optical-mode');
