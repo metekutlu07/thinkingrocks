@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Thinking Rocks · Studio</title>
-  <link rel="stylesheet" href="/style.css?v=ulu3">
-  <script type="module" src="/studio.js?v=ulu3"></script>
+  <link rel="stylesheet" href="/style.css?v=ulu4">
+  <script type="module" src="/studio.js?v=ulu4"></script>
 </head>
 <body class="studio-page">
   <main>
     <header class="studio-header">
       <div><h1>Thinking Rocks<span class="accent">.</span></h1><p class="meta">A dialogue with matter</p></div>
-      <nav aria-label="Studio links"><a href="/">Public archive</a><button type="button" id="logout" hidden>Sign out</button></nav>
+      <details id="studio-menu" class="studio-menu"><summary aria-label="Open menu"><span aria-hidden="true">☰</span></summary><nav aria-label="Studio navigation"><button id="show-ulu" type="button" aria-pressed="true" hidden>Ulu</button><button id="show-notebook" type="button" aria-pressed="false" hidden>Notebook</button><button id="show-collection" type="button" aria-pressed="false" hidden>Collection</button><a href="/">Public archive</a><button type="button" id="new-dialogue" hidden>New dialogue</button><button type="button" id="menu-settings" hidden>Settings</button><button type="button" id="logout" hidden>Sign out</button></nav></details>
     </header>
     <form id="login" hidden>
       <label for="password">Studio password</label>
@@ -21,11 +21,7 @@
     </form>
     <p id="status" role="status"></p>
     <div id="studio" hidden>
-      <nav class="studio-tabs" aria-label="Workspace views">
-        <button id="show-ulu" type="button" aria-pressed="true">Ulu</button>
-        <button id="show-notebook" type="button" aria-pressed="false">Notebook</button>
-        <button id="show-collection" type="button" aria-pressed="false">Collection</button>
-      </nav>
+
       <section id="collection-view" hidden aria-labelledby="collection-title">
         <div class="section-head"><h2 id="collection-title">Study images</h2><label class="collection-search">Find a study<input type="search" id="collection-search" placeholder="Search title or caption"></label></div>
         <div id="study-collection" class="specimen-grid"></div>
@@ -77,6 +73,7 @@
           <div class="actions">
             <button id="publish" type="button">Publish saved entry</button>
             <button id="unpublish" type="button" hidden>Unpublish</button>
+            <button id="delete-entry" type="button">Delete entry</button>
           </div>
           <p class="meta">Publishing shares the saved notes, images and conversation.</p>
         </section>
@@ -109,12 +106,12 @@
           <label class="sr-only" for="question">Talk to Ulu</label>
           <textarea id="question" maxlength="4000" rows="2" required placeholder="Talk to Ulu…"></textarea>
           <div id="chat-images" class="chat-images"></div>
-          <label class="context"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
-          <label class="context"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
+          <label class="context research-option"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
+          <label class="context research-option"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
           <div class="actions">
             <button type="button" id="attach-study">＋ Image</button>
-            <button type="button" id="save-dialogue">Save dialogue</button>
-            <button type="button" id="new-dialogue">New dialogue</button>
+            <button type="button" id="save-dialogue" hidden>Retry saving</button>
+
             <button class="primary" id="send-question">Send ↑</button>
             <button type="button" id="suggest">Suggest an experiment</button>
             <button type="button" id="reset">Clear</button>
