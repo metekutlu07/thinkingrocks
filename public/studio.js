@@ -1,3 +1,4 @@
+import { createUlu } from './ulu.js'
 import { createNarration } from './narration.js'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js'
@@ -17,7 +18,15 @@ let active = blankEntry()
 let dirty = false
 let busy = false
 
+const ulu = createUlu()
+let uluPending = false, deviceSpeaking = false, voiceExpected = false
+const spokenAudio = get('spoken-reply')
+function syncUlu() {
+  ulu.setState(deviceSpeaking || (!spokenAudio.hidden && !spokenAudio.paused && !spokenAudio.ended) ? 'speaking' : uluPending || voiceExpected ? 'thinking' : 'idle')
+}
+for (const event of ['playing','pause','ended','error','emptied']) spokenAudio.addEventListener(event, () => { if(event === 'playing' && !spokenAudio.hidden || event === 'error' || event === 'ended') voiceExpected = false; syncUlu() })
 const voice = createVoiceControls({
+  onState: ({speaking}) => { deviceSpeaking = speaking; syncUlu() },
   mic: get('voice-mic'), play: get('voice-play'), stop: get('voice-stop'), autoplay: get('voice-autoplay'),
   locale: get('voice-locale'), question: get('question'), send: get('send-question'),
   toolbar: get('voice-toolbar'), announce: text => { get('voice-status').textContent = text }
@@ -33,6 +42,7 @@ const narration = createNarration({
 })
 
 get('voice-mic').addEventListener('click', () => {
+  voiceExpected = false; syncUlu()
   if (voice.recording) narration.pause()
 })
 
@@ -125,6 +135,7 @@ function renderImages() {
 }
 
 function openEntry(entry) {
+  voiceExpected = false; syncUlu()
   voice.close()
   active = { ...blankEntry(), ...entry }
   voice.setLatest(active.turns.at(-1)?.answer)
@@ -212,6 +223,7 @@ function renderSources() {
 }
 
 function switchView(collection) {
+  if(collection) { voiceExpected = false; syncUlu() }
   if (collection) { voice.close(); narration.pause() }
   get('collection-view').hidden = !collection
   get('notebook-view').hidden = collection
@@ -399,6 +411,8 @@ get('chat').onsubmit = async event => {
   if (!replyVoiceLocale) voice.prepareReply()
   setBusy(true)
   get('conversation').append(row.article)
+  uluPending = true
+  syncUlu()
   chatStatus('Waiting for Qwen…')
   try {
     const response = await fetch('/api/chat', {
@@ -441,13 +455,17 @@ get('chat').onsubmit = async event => {
     narration.setLatest(turn.answer)
     get('conversation').scrollTop = get('conversation').scrollHeight
     chatStatus('Reply complete.')
+    uluPending = false
+    voiceExpected = Boolean(replyVoiceLocale && get('voice-autoplay').checked && !get('notebook-view').hidden)
+    syncUlu()
     if (!get('notebook-view').hidden && get('voice-autoplay').checked && !narration.speakLatest(replyVoiceLocale)) {
+      voiceExpected = false
       voice.speakReply(turn.answer)
     }
   } catch (error) {
     row.article.remove()
     chatStatus(error.message)
-  } finally { setBusy(false) }
+  } finally { uluPending = false; syncUlu(); setBusy(false) }
 }
 
 get('save').onsubmit = async event => {
