@@ -71,7 +71,7 @@ function activate(session) {
   get('model').textContent = model
   get('login').hidden = true
   get('studio').hidden = false
-  get('logout').hidden = false
+  for(const id of ['logout','show-ulu','show-notebook','show-collection','new-dialogue','menu-settings']) get(id).hidden=false
 }
 
 function updateControls() {
@@ -83,6 +83,8 @@ function updateControls() {
   get('publish').disabled = dirty || busy
   get('unpublish').hidden = !snapshot
   get('publication').hidden = !active.id
+  get('delete-entry').disabled = busy || Boolean(snapshot)
+  get('new-dialogue').disabled = busy
   get('image-count').textContent = active.images.length + ' / 3'
   for (const id of ['save-button', 'reset', 'new-entry', 'logout', 'unpublish', 'image-files']) {
     get(id).disabled = busy || (id === 'image-files' && active.images.length >= 3)
@@ -149,7 +151,7 @@ function openEntry(entry) {
   get('title').value = active.title
   get('notes').value = active.notes
   get('question').value = ''
-  get('use-material').checked = false
+  get('use-material').checked = Boolean(active.images.length)
   get('publish-thinking').checked = Boolean(publications.get(active.id)?.hasThinking)
   get('conversation').replaceChildren(...active.turns.map(renderStudioTurn))
   renderImages()
@@ -227,6 +229,8 @@ function renderSources() {
 }
 
 function switchView(collection, notebook = false) {
+  get('studio-menu').open = false
+  document.body.classList.remove('show-ulu-settings')
   if(collection) { voiceExpected = false; syncUlu() }
   if (collection) { voice.close(); narration.pause() }
   get('collection-view').hidden = !collection
@@ -278,6 +282,7 @@ async function renderStudies() {
   }
 }
 
+get('menu-settings').onclick = () => { switchView(false); document.body.classList.toggle('show-ulu-settings',true) }
 get('show-ulu').onclick = () => switchView(false)
 get('show-notebook').onclick = () => switchView(false, true)
 get('show-collection').onclick = () => switchView(true)
@@ -339,11 +344,11 @@ async function studyImage(file) {
 }
 
 get('attach-study').onclick = () => get('image-files').click()
-get('new-dialogue').onclick = () => get('new-entry').click()
-get('save-dialogue').onclick = () => {
-  if(busy)return;
-  if(!active.title.trim()){active.title=(active.turns[0]?.question || 'Dialogue with Ulu').slice(0,160);get('title').value=active.title;change()}
-  get('save').requestSubmit()
+get('new-dialogue').onclick = () => { if(busy)return; get('studio-menu').open=false; get('new-entry').click(); switchView(false) }
+get('save-dialogue').onclick = async () => { if(busy)return; setBusy(true); try { await saveDialogue(); chatStatus('') } catch(error){chatStatus('Not saved: '+error.message)} finally{setBusy(false)} }
+async function saveDialogue(){
+  if(!active.title.trim()){active.title=(active.turns[0]?.question || 'Dialogue with Ulu').slice(0,160);get('title').value=active.title}
+  const entry=await api('entries',active);active={...blankEntry(),...entry};dirty=false;get('save-dialogue').hidden=true;updateControls();try{await refreshEntries()}catch{/* Saved successfully; refresh later. */}
 }
 get('image-files').onchange = async event => {
   const files = Array.from(event.target.files)
@@ -357,7 +362,7 @@ get('image-files').onchange = async event => {
       change()
     }
     get('use-material').checked = true
-    status('Study images attached. Save dialogue to keep them.')
+    status('Study images attached.')
   } catch (error) { status(error.message || 'This image could not be opened.') }
   finally { renderImages(); setBusy(false) }
 }
@@ -413,10 +418,10 @@ get('reset').onclick = () => {
 get('chat').onsubmit = async event => {
   event.preventDefault()
   if (busy || voice.recording) return
-  if (active.turns.length >= 8) { chatStatus('This entry holds eight exchanges. Start a new entry to continue.'); return }
+  if (active.turns.length >= 80) { chatStatus('This dialogue is full. Start another from the menu.'); return }
   const question = get('question').value.trim()
   if (!question) return
-  const material = get('use-material').checked && (active.notes.trim() || active.images.length)
+  const material = (get('use-material').checked || active.images.length) && (active.notes.trim() || active.images.length)
     ? { notes: active.notes, images: active.images } : undefined
   const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material) }
   const row = renderTurn(turn)
@@ -434,7 +439,7 @@ get('chat').onsubmit = async event => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        question, previous: active.turns, material, sourceIds: [...sourceShelf.keys()],
+        question, previous: active.turns.slice(-8), material, sourceIds: [...sourceShelf.keys()],
         findRelated: get('find-related').checked, excludeId: material ? active.id : undefined
       })
     })
@@ -469,7 +474,7 @@ get('chat').onsubmit = async event => {
     voice.setLatest(turn.answer)
     narration.setLatest(turn.answer)
     get('conversation').scrollTop = get('conversation').scrollHeight
-    chatStatus('Reply complete.')
+    chatStatus('')
     uluPending = false
     voiceExpected = Boolean(replyVoiceLocale && get('voice-autoplay').checked && !get('notebook-view').hidden)
     syncUlu()
@@ -477,6 +482,7 @@ get('chat').onsubmit = async event => {
       voiceExpected = false
       voice.speakReply(turn.answer)
     }
+    try { await saveDialogue() } catch(error) { get('save-dialogue').hidden=false;chatStatus('Dialogue not saved: '+error.message) }
   } catch (error) {
     row.article.remove()
     chatStatus(error.message)
@@ -528,6 +534,12 @@ async function publish(value) {
   finally { setBusy(false) }
 }
 
+get('delete-entry').onclick = async () => {
+  if(busy || !active.id || !confirm('Permanently delete this private research entry?'))return
+  setBusy(true)
+  try{await api('delete-entry',{id:active.id});openEntry(blankEntry());await refreshEntries();status('Entry deleted.')}
+  catch(error){status(error.message)}finally{setBusy(false)}
+}
 get('publish').onclick = () => publish(true)
 get('unpublish').onclick = () => publish(false)
 await start()
