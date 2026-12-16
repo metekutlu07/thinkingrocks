@@ -279,3 +279,19 @@ html body.archive-page .tr-public-header{transition:opacity 850ms ease}
  html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question .tr-concept{margin-left:auto!important;margin-right:0!important;text-align:right!important}
 }
 [data-public-lang="chr"],[data-desktop-lang="chr"]{font-family:"Noto Sans Cherokee",system-ui,sans-serif!important}
+
+/* Responsive navigation: explicitly override legacy header rules. */
+html body.archive-page .tr-public-header .tr-desktop-nav{display:none!important}
+html body.archive-page .tr-public-header #tr-public-menu{display:block!important;margin-left:auto!important}
+.tr-wordmark-experiment{font-family:"Noto Sans Cherokee",var(--face),sans-serif!important;font-weight:500;letter-spacing:-.055em}
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ html body.archive-page .tr-public-header{justify-content:flex-end!important;align-items:flex-start!important;padding-top:max(18px,env(safe-area-inset-top))!important}
+ html body.archive-page .tr-public-header .tr-wordmark:not([hidden]){margin-right:auto}
+ html body.archive-page .tr-public-header #tr-public-menu{display:none!important}
+ html body.archive-page .tr-public-header .tr-desktop-nav{display:flex!important;position:relative;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:clamp(14px,1.8vw,30px);margin:0 0 0 auto!important;padding:13px 22px 15px;isolation:isolate;white-space:nowrap;font:400 clamp(14px,1.18vw,18px)/1.35 var(--face,system-ui)!important}
+ html body.archive-page .tr-desktop-nav::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(0,0,0,.37);clip-path:polygon(0 0,100% 0,100% 75%,98% 75%,98% 87%,96% 87%,96% 100%,4% 100%,4% 87%,2% 87%,2% 75%,0 75%);pointer-events:none}
+ html body.archive-page .tr-desktop-nav::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 50' preserveAspectRatio='none'%3E%3Cpath d='M1 1H599V37H587V43H575V49H315L300 42 285 49H25V43H13V37H1Z' fill='none' stroke='white' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+ html body.archive-page .tr-desktop-nav>a,html body.archive-page .tr-desktop-prefs>summary{font:inherit!important;color:#fff!important;padding:0!important;margin:0!important;letter-spacing:normal!important;text-transform:none!important;opacity:1!important;line-height:inherit!important}
+ html body.archive-page .tr-desktop-prefs>summary::marker{content:""}
+ html body.archive-page .tr-desktop-prefs>summary::-webkit-details-marker{display:none}
+}

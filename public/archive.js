@@ -22,7 +22,7 @@ function refreshPublicMenu(){
 soundButton.onclick=()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refreshPublicMenu();document.dispatchEvent(new Event('public-preferences'));void startSoundscape()};
 langButton.onclick=()=>{langOptions.hidden=!langOptions.hidden;langButton.setAttribute('aria-expanded',String(!langOptions.hidden))};
 document.querySelectorAll('[data-public-lang]').forEach(b=>b.onclick=()=>{localStorage.setItem('tr-language',b.dataset.publicLang);document.documentElement.lang=b.dataset.publicLang;langOptions.hidden=true;langButton.setAttribute('aria-expanded','false');refreshPublicMenu();document.dispatchEvent(new Event('public-preferences'))});
-document.addEventListener('pointerdown',e=>{if(!menuPanel.hidden&&!menu.contains(e.target))closePublicMenu()});
+document.addEventListener('pointerdown',e=>{if((!menuPanel.hidden&&!menu.contains(e.target))||(desktopPrefs.open&&!desktopPrefs.contains(e.target)))closePublicMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicMenu()});
 document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu();publicView('public-home');
 
