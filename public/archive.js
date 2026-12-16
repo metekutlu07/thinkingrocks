@@ -40,6 +40,29 @@ if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-l
 const bgFiles=["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
 const bgLayer=document.querySelector('.tr-hero-background'),bgCounter=document.getElementById('tr-bg-counter');
 const hero=document.getElementById('public-home'),basketry=homepageBasketry(hero);
+const captions={
+ "01.jpg":"Fractured mineral grains",
+ "02.jpeg":"Garnetiferous mica schist",
+ "03.jpeg":"Kink folds in muscovite mica",
+ "04.jpeg":"Lithium-rich pegmatite",
+ "05.jpg":"Foliated mineral texture",
+ "06.jpg":"Mineral grains in a fine-grained matrix",
+ "07.jpg":"Crystals in a fine-grained matrix",
+ "08.jpg":"Crystal with intersecting lamellae",
+ "09.jpg":"Augite-bearing syenite",
+ "10.jpg":"Twinned mineral crystals",
+ "12.jpg":"Folded muscovite mica schist"
+};
+const mineralCaption=document.createElement('p');
+mineralCaption.className='tr-mineral-caption';
+hero.append(mineralCaption);
+function showMineralCaption(file){
+ const label=(captions[file]||'Mineral thin section')+'. Polarized light micrograph.';
+ mineralCaption.textContent=label;
+ bgLayer.setAttribute('aria-label',label);
+ mineralCaption.classList.remove('tr-caption-changing');
+}
+
 const specimenNames={
  '01.jpg':'Fractured mineral grains',
  '02.jpeg':'Garnetiferous mica schist',
@@ -77,6 +100,7 @@ function composite(from,to,t){paint.globalAlpha=1;paint.fillStyle='#000';paint.f
 function finishTransition(){
  if(!transition)return;cancelAnimationFrame(animationFrame);const x=transition;transition=null;current=x.to;
  const photo=current,request=bgRequest;
+ showMineralCaption(photo.url.split('/').pop());
  showSpecimen(photo.url.split('/').pop());
  if(!x.gpu||!optics.settle()){composite(null,photo,1);surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+photo.url+'")';bgLayer.classList.toggle('tr-right-crop',photo.right);optics.image(photo.img,photo.right)}
  else{
@@ -108,11 +132,12 @@ function previewBackground(index){
  bgCounter.textContent=String(bgIndex+1).padStart(2,'0')+' / '+String(bgFiles.length).padStart(2,'0')+' · '+file.split('.')[0];
  const cached=preloaded?.index===bgIndex?preloaded:null;const img=cached?cached.img:new Image();img.decoding='async';
  const loaded=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg',to={img,right,url};
-  if(opticsPreview){bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');loading=false;try{localStorage.setItem('tr-bg-preview-v2',file)}catch{}return}
+  if(opticsPreview){showMineralCaption(file);bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');loading=false;try{localStorage.setItem('tr-bg-preview-v2',file)}catch{}return}
   await settingsReady;if(request!==bgRequest)return;
   specimenCaption.classList.add('tr-caption-changing');
   sizeSurface();
   if(!current){basketry.image(img,right);basketry.element.style.opacity='0'}
+  mineralCaption.classList.add('tr-caption-changing');
   transition={from:current,to,progress:0,gpu:false};transition.gpu=prepareShader(transition);
   surface.style.visibility=transition.gpu?'hidden':'visible';if(!transition.gpu)composite(current,to,0);
   const duration=current?720:1350;
