@@ -350,5 +350,5 @@ body.archive-page .tr-show-lab .tr-mineral-caption{bottom:70px}
 body.archive-page .tr-mineral-caption{font-size:20px;line-height:1.25;max-width:70%}
 body.archive-page .tr-mineral-caption span{display:block}
 @media(max-width:900px){body.archive-page .tr-mineral-caption{font-size:17px;max-width:calc(90% - 65px);bottom:max(20px,env(safe-area-inset-bottom))}}
-@media(max-width:700px) and (orientation:portrait){html body.archive-page .tr-hero:not(.tr-show-lab) .tr-poster{transform:translateY(clamp(12px,3dvh,28px))}}
+@media(max-width:700px) and (orientation:portrait){html body.archive-page .tr-hero:not(.tr-show-lab) .tr-poster{transform:none!important;padding-top:clamp(112px,20dvh,190px)!important}}
 @media(max-height:550px) and (orientation:landscape){body.archive-page .tr-mineral-caption{font-size:15px;bottom:8px}}
