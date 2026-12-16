@@ -28,7 +28,7 @@ export function opticalAwakening(hero){
    ec.putImageData(data,0,0);
   }catch(e){console.warn('Optical exposure fallback',e)}
   const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
-  const total=old?1.8:2.9;
+  const total=old?1.8:1.6;
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(outgoing)ctx.drawImage(outgoing,0,0);
   canvas.hidden=false;let start=null;
   return new Promise(done=>{resolve=done;function frame(now){
@@ -38,8 +38,7 @@ export function opticalAwakening(hero){
    if(outgoing){ctx.drawImage(outgoing,0,0);ctx.globalAlpha=ease(t/total);ctx.drawImage(normal,0,0)}
    else{
     // Dim structure first, then slowly restore the original chromatic information.
-    ctx.globalAlpha=ease((t-.12)/1.35);ctx.drawImage(exposed,0,0);
-    ctx.globalAlpha=ease((t-.65)/2.25);ctx.drawImage(normal,0,0);
+    ctx.globalAlpha=ease(t/total);ctx.drawImage(normal,0,0);
    }
    ctx.globalAlpha=1;
    if(t<total)raf=requestAnimationFrame(frame);else{raf=0;const f=resolve;resolve=null;f?.()}
