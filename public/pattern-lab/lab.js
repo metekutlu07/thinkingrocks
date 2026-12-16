@@ -209,4 +209,37 @@ $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await docume
 frameEl.addEventListener('click',()=>{if(frameEl.classList.contains('expanded')){frameEl.classList.remove('expanded');$('fullscreen').textContent='Expand'}});
 ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
 if(matchMedia('(prefers-reduced-motion: reduce)').matches){paused=true;$('pause').textContent='Play'}
+
+const keys=['speed','length','interval','glow','opacity','res','tol','count','visible','rotation'];
+const draftKey='tr-basketry-draft-v1',presetKey='tr-basketry-presets-v1';
+function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
+function writeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+function snapshot(){return {enabled:true,view,colour,motion,rotate:$('rotate').checked,...Object.fromEntries(keys.map(k=>[k,val(k)]))}}
+function restore(s){if(!s)return;for(const k of keys){if(Number.isFinite(s[k])){$(k).value=s[k];$(k+'-value').textContent=val(k)+$(k).dataset.unit}}
+ for(const k of ['view','colour','motion']){const b=[...document.querySelectorAll('button[data-'+k+']')].find(e=>e.dataset[k]===s[k]);if(b){if(k==='view')view=s[k];if(k==='colour')colour=s[k];if(k==='motion')motion=s[k];document.querySelectorAll('button[data-'+k+']').forEach(e=>e.setAttribute('aria-pressed',String(e===b)))}}
+ if(typeof s.rotate==='boolean')$('rotate').checked=s.rotate;
+ elapsed=0;if(source)analyze();
+}
+function saveDraft(){writeLocal(draftKey,snapshot())}
+let presets=readLocal(presetKey,{});
+function showPresets(){const el=$('presets'),old=el.value;el.replaceChildren(new Option('Choose a preset',''));for(const name of Object.keys(presets))el.add(new Option(name,name));if(Object.hasOwn(presets,old))el.value=old}
+function notice(s){$('preset-status').textContent=s}
+$('save-preset').onclick=()=>{const name=$('preset-name').value.trim();if(!name){notice('Enter a preset name.');return}if(Object.hasOwn(presets,name)&&!confirm('Replace this preset?'))return;presets={...presets,[name]:snapshot()};if(!writeLocal(presetKey,presets)){notice('Browser storage unavailable.');return}showPresets();$('presets').value=name;notice('Preset saved on this device.');};
+$('load-preset').onclick=()=>{const name=$('presets').value;if(Object.hasOwn(presets,name)){restore(presets[name]);saveDraft();$('preset-name').value=name;notice('Preset loaded.')}};
+$('delete-preset').onclick=()=>{const name=$('presets').value;if(!Object.hasOwn(presets,name)||!confirm('Delete this preset?'))return;delete presets[name];writeLocal(presetKey,presets);showPresets();notice('Preset deleted.')};
+async function api(path,data){const r=await fetch('/api/'+path,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await r.json();if(!r.ok){const e=new Error(result.error||'Request failed');e.status=r.status;throw e}return result}
+async function publish(enabled){
+ const button=$('apply-home');button.disabled=true;$('disable-home').disabled=true;
+ try{const settings={...snapshot(),enabled};try{await api('session')}catch(e){if(e.status!==401)throw e;const password=$('publish-password').value;if(!password){$('publish-password').focus();notice('Enter your Studio password, then press Apply again.');return}await api('login',{password})}
+ await api('background-animation',settings);$('publish-password').value='';notice(enabled?'Published. All visitors will see this animation when they open or reload the homepage.':'Homepage contour animation disabled.');$('published-state').textContent=enabled?'Homepage animation: active':'Homepage animation: off';
+ }catch(e){notice(e.message||'Publishing failed.')}finally{button.disabled=false;$('disable-home').disabled=false}
+}
+$('apply-home').onclick=()=>publish(true);
+$('disable-home').onclick=()=>publish(false);
+$('load-public').onclick=async()=>{try{const s=await api('background-animation');if(!s.colour){notice('No published preset yet.');return}restore({...s,view:'overlay'});saveDraft();notice('Published settings loaded into the laboratory.')}catch(e){notice(e.message)}};
+document.querySelector('.controls').addEventListener('input',e=>{if(keys.includes(e.target.id)||e.target.id==='rotate')saveDraft()});
+document.querySelector('.controls').addEventListener('click',e=>{if(e.target.closest('button[data-view],button[data-colour],button[data-motion]'))saveDraft()});
+showPresets();restore(readLocal(draftKey,null));
+api('background-animation').then(s=>{$('published-state').textContent=s.enabled?'Homepage animation: active':'Homepage animation: off'}).catch(()=>{$('published-state').textContent='Published status unavailable'});
+
 load('/assets/bg/'+$('study').value);requestAnimationFrame(frame);
