@@ -54,9 +54,9 @@ const captions={
  "10.jpg":"Twinned mineral crystals",
  "12.jpg":"Folded muscovite mica schist"
 };
-const mineralCaption=document.createElement('p');
+const mineralCaption=hero.querySelector('.tr-mineral-caption')||document.createElement('div');
 mineralCaption.className='tr-mineral-caption';
-hero.append(mineralCaption);
+if(!mineralCaption.isConnected)hero.append(mineralCaption);
 function showMineralCaption(file){
  const label=(captions[file]||'Mineral thin section')+'. Polarized light micrograph.';
  const name=document.createElement('span'),method=document.createElement('span');
@@ -65,6 +65,7 @@ function showMineralCaption(file){
  mineralCaption.replaceChildren(name,method);
  bgLayer.setAttribute('aria-label',label);
  mineralCaption.classList.remove('tr-caption-changing');
+ mineralCaption.dataset.ready='true';
 }
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
