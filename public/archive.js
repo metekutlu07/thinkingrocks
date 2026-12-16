@@ -7,6 +7,27 @@ document.querySelectorAll('.tr-public-header a[href^="#"],.tr-action[href^="#"],
 document.addEventListener('public-access',()=>publicView('public-home'));const menu=document.getElementById('tr-public-menu'),langButton=document.getElementById('tr-menu-language'),soundButton=document.getElementById('tr-menu-sound'),langOptions=document.getElementById('tr-menu-languages');
 const menuToggle=document.getElementById('tr-menu-toggle'),menuPanel=document.getElementById('tr-menu-panel');
 const desktopNav=document.querySelector('.tr-desktop-nav');const desktopPrefs=document.createElement('details');desktopPrefs.className='tr-desktop-prefs';desktopPrefs.innerHTML='<summary aria-label="Preferences">Settings</summary><div class="tr-desktop-pref-panel"><button type="button" class="tr-desktop-sound"></button><div class="tr-desktop-langs"></div></div>';desktopNav.append(desktopPrefs);const desktopSound=desktopPrefs.querySelector('.tr-desktop-sound');desktopSound.onclick=()=>soundButton.click();document.querySelectorAll('[data-public-lang]').forEach(b=>{const copy=b.cloneNode(true);copy.removeAttribute('data-public-lang');copy.dataset.desktopLang=b.dataset.publicLang;copy.onclick=()=>{b.click();desktopPrefs.open=false};desktopPrefs.querySelector('.tr-desktop-langs').append(copy)});
+
+/* Desktop design studies are opt-in, independent of the public homepage. */
+const posterStudy=new URLSearchParams(location.search).get('design');
+if(['a','b'].includes(posterStudy)){
+ const desktopStudy=matchMedia('(min-width:901px) and (hover:hover) and (pointer:fine)');
+ const logo=document.querySelector('.tr-va-logo'),credit=document.querySelector('.tr-credit'),home=document.getElementById('public-home');
+ const studioLink=desktopNav.querySelector('[data-desktop-label="studio"]'),prefsPanel=desktopPrefs.querySelector('.tr-desktop-pref-panel');
+ function syncPosterStudy(){
+  if(desktopStudy.matches){
+   document.documentElement.dataset.posterStudy=posterStudy;
+   if(logo&&credit&&logo.parentElement!==credit)credit.prepend(logo);
+   if(studioLink&&studioLink.parentElement!==prefsPanel)prefsPanel.append(studioLink);
+  }else{
+   delete document.documentElement.dataset.posterStudy;
+   if(logo&&home&&logo.parentElement!==home)home.insertBefore(logo,home.querySelector('.tr-bg-picker'));
+   if(studioLink&&studioLink.parentElement!==desktopNav)desktopNav.insertBefore(studioLink,desktopPrefs);
+  }
+ }
+ desktopStudy.addEventListener('change',syncPosterStudy);syncPosterStudy();
+}
+
 function closePublicMenu(){document.querySelector('.tr-desktop-prefs')?.removeAttribute('open');const p=document.getElementById('tr-menu-panel'),b=document.getElementById('tr-menu-toggle');p.hidden=true;p.inert=true;b.setAttribute('aria-expanded','false');const opts=document.getElementById('tr-menu-languages');opts.hidden=true;document.getElementById('tr-menu-language').setAttribute('aria-expanded','false')}
 document.querySelector('[data-public-label="studio"]').addEventListener('click',closePublicMenu);document.querySelector('[data-public-label="labs"]')?.addEventListener('click',closePublicMenu);
 menuPanel.inert=true;
