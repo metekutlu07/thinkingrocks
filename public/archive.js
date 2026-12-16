@@ -28,15 +28,15 @@ import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
 import { opticalLab } from "./optics.js?v=19";
-import { lithicWeave } from "./lithic-weave.js?v=6";
+import { opticalAwakening } from "./optical-awakening.js?v=1";
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
 /* Temporary on-device poster comparison; no global choice is published. */
 const bgFiles=["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
 const bgLayer=document.querySelector('.tr-hero-background'),bgCounter=document.getElementById('tr-bg-counter');
-const hero=document.getElementById('public-home'),weave=lithicWeave(hero);
-let bgIndex=2,bgRequest=0,cycleTimer=0,pattern=0,loading=false;
+const hero=document.getElementById('public-home'),weave=opticalAwakening(hero);
+let bgIndex=2,bgRequest=0,cycleTimer=0,loading=false;
 const publicSequence=[2,5,8,0,4,7,10,1,3,6,9];
 function active(){return !hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page')}
 function schedule(){clearTimeout(cycleTimer);if(!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},15000)}
@@ -51,7 +51,7 @@ function previewBackground(index){
  const file=bgFiles[bgIndex],url='/assets/bg/'+file,request=++bgRequest;
  bgCounter.textContent=String(bgIndex+1).padStart(2,'0')+' / '+String(bgFiles.length).padStart(2,'0')+' · '+file.split('.')[0];
  const img=new Image();
- img.onload=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg';if(!opticsPreview){if(!hero.classList.contains('tr-weave-ready'))await new Promise(r=>setTimeout(r,220));if(request!==bgRequest)return;await weave.reveal(img,right,pattern++%3);}if(request!==bgRequest)return;bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');requestAnimationFrame(()=>weave.finish());loading=false;try{if(opticsPreview)localStorage.setItem('tr-bg-preview-v2',file)}catch{}schedule()};
+ img.onload=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg';if(!opticsPreview){if(!hero.classList.contains('tr-weave-ready'))await new Promise(r=>setTimeout(r,220));if(request!==bgRequest)return;await weave.reveal(img,right);}if(request!==bgRequest)return;bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');requestAnimationFrame(()=>weave.finish());loading=false;try{if(opticsPreview)localStorage.setItem('tr-bg-preview-v2',file)}catch{}schedule()};
  img.onerror=()=>{if(request===bgRequest){bgCounter.textContent=file+' unavailable';hero.classList.add('tr-weave-ready');loading=false;schedule()}};
  img.src=url;
 }
