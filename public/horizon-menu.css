@@ -12,16 +12,24 @@ body.archive-page #tr-menu-toggle,body.archive-page #tr-menu-toggle:is(:hover,:a
  html body.archive-page #tr-menu-toggle svg.tr-horizon-icon{width:58px!important;height:58px!important;flex:none!important;margin:0!important}
 }
 
-/* Full-screen public navigation, with a centered close control. */
+/* Full-screen public navigation, with a stationary close control. */
 @media(max-width:900px),(hover:none),(pointer:coarse){
  html body.archive-page .tr-public-header{z-index:1000!important}
  html body.archive-page #tr-public-menu #tr-menu-panel,html body.archive-page #tr-public-menu #tr-menu-panel[hidden]{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-width:none!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:clamp(5px,1.3dvh,15px)!important;padding:calc(env(safe-area-inset-top) + 82px) 5vw max(24px,env(safe-area-inset-bottom))!important;background:#000!important;border:0!important;overflow-y:auto;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 350ms ease,visibility 0s linear 350ms;z-index:1!important}
  html body.archive-page #tr-public-menu #tr-menu-panel:not([hidden]){opacity:1;visibility:visible;pointer-events:auto;transition:opacity 350ms ease,visibility 0s}
  html body.archive-page #tr-menu-toggle{z-index:2!important;transition:none!important}
- html body.archive-page #tr-menu-toggle[aria-expanded=true]{position:fixed!important;inset:auto!important;top:max(12px,env(safe-area-inset-top))!important;left:calc(50% - 30px)!important;right:auto!important}
- html body.archive-page #tr-menu-panel a,html body.archive-page #tr-menu-panel button{text-align:center!important;width:auto!important;white-space:normal!important;font-size:clamp(16px,2.7dvh,24px)!important;padding:8px 12px!important}
+ html body.archive-page #tr-menu-toggle[aria-expanded=true]{position:absolute!important;inset:0!important}
+ html body.archive-page #tr-menu-panel a,html body.archive-page #tr-menu-panel button{text-align:center!important;width:auto!important;white-space:normal!important;font-size:clamp(14.72px,2.484dvh,22.08px)!important;padding:8px 12px!important}
  html body.archive-page #tr-menu-panel .tr-menu-divider{width:44px;margin:10px auto;border-top:1px solid #555}
  html body.archive-page #tr-menu-languages:not([hidden]){display:flex!important;flex-wrap:wrap;justify-content:center;gap:0}
  html body.archive-page:has(#tr-menu-toggle[aria-expanded=true]){overflow:hidden!important}
 }
 @media(prefers-reduced-motion:reduce){html body.archive-page #tr-public-menu #tr-menu-panel{transition:none!important}}
+
+/* Reserve the language selector's space even when collapsed; no menu reflow. */
+@media(max-width:900px),(hover:none),(pointer:coarse){
+ html body.archive-page #tr-public-menu #tr-menu-panel{justify-content:flex-start!important;padding-top:max(calc(env(safe-area-inset-top) + 82px),19dvh)!important;gap:clamp(4px,1.1dvh,13px)!important}
+ html body.archive-page #tr-menu-panel > a,html body.archive-page #tr-menu-panel > button,html body.archive-page #tr-menu-panel > .tr-menu-divider{flex-shrink:0}
+ html body.archive-page #tr-menu-languages,html body.archive-page #tr-menu-languages[hidden]{display:flex!important;flex-wrap:wrap;justify-content:center;gap:0;flex-shrink:0}
+ html body.archive-page #tr-menu-languages[hidden]{visibility:hidden;pointer-events:none}
+}
