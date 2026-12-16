@@ -1,5 +1,5 @@
 // Public overlay derived from the laboratory's colour segmentation and contour renderer.
-export function homepageBasketry(hero){
+export function homepageBasketry(hero,{annotations=false}={}){
  const c=document.createElement('canvas');c.className='tr-basketry-overlay';c.setAttribute('aria-hidden','true');c.hidden=true;hero.append(c);
  const ctx=c.getContext('2d'),small=document.createElement('canvas'),sctx=small.getContext('2d',{willReadFrequently:true}),base=document.createElement('canvas'),bctx=base.getContext('2d');
  let source=null,right=false,settings={enabled:false},colour='invert',motion='snake',regions=[],selected=[],pixels=null,labels=null,W=64,H=45,elapsed=0,last=null,selectionOffset=0,raf=0,suspended=false;
@@ -7,13 +7,70 @@ export function homepageBasketry(hero){
  const gridResolution=()=>Math.max(1,Math.round(val('res')/(matchMedia('(max-width: 700px) and (pointer: coarse)').matches?1.5:1)));
 let active=[],nextSwitch=Infinity,lastReplaced=null,prepared=null,prepToken=0,lastPaint=-Infinity;
 const fadeTime=.8;
+// Points are manually registered to the source photographs, not inferred from hue.
+const specimens={
+ '06.jpg':[{name:'Quartz? · phenocryst',points:[[.67,.30],[.38,.10]]},{name:'Fine-grained matrix',points:[[.74,.47],[.57,.51],[.48,.31]]}],
+ '07.jpg':[{name:'Zoned plagioclase',points:[[.67,.82],[.43,.48],[.49,.62]]},{name:'Fine-grained matrix',points:[[.57,.58],[.59,.66],[.39,.28]]},{name:'Plagioclase phenocryst',points:[[.63,.19],[.48,.33],[.44,.50]]}],
+ '10.jpg':[{name:'Feldspar · twinning',points:[[.69,.45],[.82,.22],[.30,.65],[.38,.31]]},{name:'Fine-grained assemblage',points:[[.49,.55],[.52,.68],[.55,.37]]}]
+};
+function guidedRegions(img,align,w,h,grid,reg){
+ if(!annotations||!img)return [];
+ const defs=specimens[img.src.split('/').pop()]||[],k=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k,ox=align&&matchMedia('(orientation: portrait)').matches?w-iw:(w-iw)/2,oy=(h-ih)/2;
+ const out=[],used=new Set();
+ for(const def of defs){
+  for(const [u,v] of def.points){
+   const x=Math.floor(ox+u*iw),y=Math.floor(oy+v*ih);
+   if(x<2||y<2||x>=w-2||y>=h-2)continue;
+   const r=reg[grid[y*w+x]];
+   if(!r||r.q.length<3||used.has(r.id))continue;
+   r.annotation=def.name;used.add(r.id);out.push(r);break;
+  }
+ }
+ return out;
+}
+function guidedSelection(img,align,w,h,grid,reg,candidates){
+ if(!annotations)return candidates;
+ const guided=guidedRegions(img,align,w,h,grid,reg);
+ return [...guided,...candidates.filter(r=>!guided.includes(r))].slice(0,Math.max(guided.length,val('count')));
+}
+let labelJobs=new Map(),avoid=[];
+function queueLabel(points,r,alpha){
+ if(!annotations||!r.annotation||!points.length||alpha<.08)return;
+ const old=labelJobs.get(r.id);
+ if(!old||old.alpha<alpha)labelJobs.set(r.id,{points,r,alpha});
+}
+function paintLabels(){
+ if(!annotations)return;
+ const scale=c.width/Math.max(1,hero.clientWidth),font=Math.max(11,Math.min(14,hero.clientWidth*.028))*scale,margin=8*scale,occupied=[];
+ ctx.save();ctx.font=font+'px ui-monospace, SFMono-Regular, Menlo, monospace';ctx.textBaseline='middle';ctx.lineWidth=scale*.75;ctx.shadowBlur=0;
+ const heroRect=hero.getBoundingClientRect();
+ avoid=Array.from(hero.querySelectorAll('.tr-poster > div,.tr-va-logo,.tr-mineral-caption')).map(el=>{const b=el.getBoundingClientRect();return {x:(b.left-heroRect.left)*scale,y:(b.top-heroRect.top)*scale,w:b.width*scale,h:b.height*scale}});
+ const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ for(const {points,r,alpha} of [...labelJobs.values()].slice(0,3)){
+  const width=ctx.measureText(r.annotation).width;let found=null;
+  for(let i=0;i<points.length;i+=Math.max(1,Math.floor(points.length/8))){
+   const p=points[i],x=(p%W+.5)*c.width/W,y=(Math.floor(p/W)+.5)*c.height/H;
+   for(const [dx,dy] of [[12,-16],[-12,-16],[12,16],[-12,16],[22,0],[-22,0]]){
+    const tx=dx<0?x+dx*scale-width:x+dx*scale,ty=y+dy*scale,box={x:tx-margin/2,y:ty-font/2-margin/2,w:width+margin,h:font+margin};
+    if(box.x<margin||box.y<margin||box.x+box.w>c.width-margin||box.y+box.h>c.height-margin||[...avoid,...occupied].some(b=>intersects(box,b)))continue;
+    found={x,y,tx,ty,box,dx};break;
+   }
+   if(found)break;
+  }
+  if(!found)continue;
+  const {x,y,tx,ty,box,dx}=found;occupied.push(box);
+  ctx.globalAlpha=Math.min(.92,alpha);ctx.strokeStyle='#fff';ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(dx<0?tx+width+3*scale:tx-3*scale,ty);ctx.stroke();ctx.fillText(r.annotation,tx,ty);
+ }
+ ctx.restore();
+}
 const randomItem=a=>a[Math.floor(Math.random()*a.length)];
 const switchDelay=()=>val('rotation')*(.85+Math.random()*.3);
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function resetActive(){
  const pool=selected.slice();active=[];lastReplaced=null;
  const n=Math.min(val('visible'),pool.length);
- for(let i=0;i<n;i++){const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0];active.push({r,born:elapsed-fadeTime-i*.35,leaving:null})}
+ for(let i=0;i<n;i++){const preferred=annotations?pool.findIndex(r=>r.annotation):-1;const r=pool.splice(preferred>=0?preferred:Math.floor(Math.random()*pool.length),1)[0];active.push({r,born:elapsed-fadeTime-i*.35,leaving:null})}
  nextSwitch=elapsed+switchDelay();
 
 }
@@ -71,9 +128,10 @@ function trace(r,w=W,h=H,grid=labels){
 function choose(){
  const candidates=regions.filter(r=>r.q.length>=7&&r.q.length<W*H*.24&&Math.max(...r.mean)-Math.min(...r.mean)>18).sort((a,b)=>b.q.length-a.q.length);
  selected=[];
- const count=Math.min(val('count'),candidates.length);
+ const ordered=guidedSelection(source,right,W,H,labels,regions,candidates);
+ const count=Math.min(val('count'),ordered.length);
  for(let i=0;i<count;i++){
-  const r=candidates[(i+selectionOffset)%candidates.length];
+  const r=ordered[(i+selectionOffset)%ordered.length];
   if(!r.paths)r.paths=trace(r);
   selected.push(r);
  }
@@ -126,12 +184,13 @@ function drawCells(points,r,alpha=1,fadeTrail=false){
   const fill=cellColour(a,r);ctx.fillStyle=fill;ctx.shadowColor=fill;
   ctx.fillRect(Math.round(x*sx),Math.round(y*sy),Math.round((x+1)*sx)-Math.round(x*sx),Math.round((y+1)*sy)-Math.round(y*sy));
  }
- ctx.shadowBlur=0;ctx.globalAlpha=1;
+ ctx.shadowBlur=0;ctx.globalAlpha=1;queueLabel(points,r,alpha);
 }
 function render(){
  if(!source||!pixels)return;
  ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.clearRect(0,0,c.width,c.height);
  if(!settings.enabled)return;
+ labelJobs.clear();
  active.forEach((a,i)=>{
   const r=a.r,age=elapsed-a.born;
   if(age<0)return;
@@ -165,6 +224,7 @@ function render(){
    }
   }
  });
+ paintLabels();
 }
 function frame(now){
  if(last===null)last=now;
@@ -194,7 +254,7 @@ async function prepare(img,align){
   }
   reg.push({id,q,mean:[sr,sg,sb].map(v=>Math.round(v/q.length))});
  }
- const candidates=reg.filter(r=>r.q.length>=7&&r.q.length<gw*gh*.24&&Math.max(...r.mean)-Math.min(...r.mean)>18).sort((a,b)=>b.q.length-a.q.length).slice(0,val('count'));
+ const candidates=guidedSelection(img,align,gw,gh,lab,reg,reg.filter(r=>r.q.length>=7&&r.q.length<gw*gh*.24&&Math.max(...r.mean)-Math.min(...r.mean)>18).sort((a,b)=>b.q.length-a.q.length).slice(0,val('count')));
  for(const r of candidates){if(token!==prepToken)return;if(performance.now()-slice>4){await new Promise(resolve=>setTimeout(resolve,0));slice=performance.now();if(token!==prepToken)return}r.paths=trace(r,gw,gh,lab);}
  if(token===prepToken)prepared={img,align,cw,ch,gw,gh,px,lab,reg,selected:candidates};
 }
