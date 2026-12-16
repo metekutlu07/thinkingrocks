@@ -28,8 +28,8 @@ import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=2";
-import { opticalLab } from "./optics.js?v=20";
-import { mineralTransition } from "./mineral-transition.js?v=1";
+import { opticalLab } from "./optics.js?v=21";
+const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
@@ -47,16 +47,16 @@ function active(){return !hero.hidden&&!document.hidden&&document.body.classList
 function schedule(){clearTimeout(cycleTimer);if(!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},15000)}
 function sizeSurface(){const w=Math.max(1,hero.clientWidth),h=Math.max(1,hero.clientHeight),scale=Math.min(1.5,1600/Math.max(w,h));surface.width=Math.max(1,Math.round(w*scale));surface.height=Math.max(1,Math.round(h*scale))}
 function cover(photo,alpha=1,ctx=paint){if(!photo)return;const {img,right}=photo,w=ctx.canvas.width,h=ctx.canvas.height,s=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;ctx.globalAlpha=alpha;ctx.drawImage(img,right&&matchMedia('(orientation: portrait)').matches?w-iw:(w-iw)/2,(h-ih)/2,iw,ih);ctx.globalAlpha=1}
-function prepareMinerals(x){if(!x.from)return null;try{return mineralTransition(surface.width,surface.height,c=>cover(x.from,1,c),c=>cover(x.to,1,c),x.seed)}catch(e){console.warn('Mineral transition unavailable',e);return null}}
-function composite(from,to,t){if(from&&transition?.minerals){transition.minerals.draw(paint,t);return}paint.globalAlpha=1;paint.fillStyle='#000';paint.fillRect(0,0,surface.width,surface.height);cover(from);cover(to,t)}
+function prepareShader(x){const make=photo=>{const c=document.createElement('canvas');c.width=surface.width;c.height=surface.height;const g=c.getContext('2d',{alpha:false});g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);cover(photo,1,g);return c};return optics.transition(make(x.from),make(x.to),x.from?shaderChoice:1)}
+function composite(from,to,t){paint.globalAlpha=1;paint.fillStyle='#000';paint.fillRect(0,0,surface.width,surface.height);cover(from);cover(to,t)}
 function finishTransition(){if(!transition)return;cancelAnimationFrame(animationFrame);const x=transition;transition=null;current=x.to;composite(null,current,1);surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+current.url+'")';bgLayer.classList.toggle('tr-right-crop',current.right);optics.image(current.img,current.right);basketry.element.style.opacity='1';x.snapshot?.remove();hero.classList.add('tr-weave-ready');loading=false;schedule()}
 function visibility(){if(!active()){clearTimeout(cycleTimer);finishTransition()}else schedule()}
 new MutationObserver(visibility).observe(hero,{attributes:true,attributeFilter:['hidden']});
 new MutationObserver(visibility).observe(document.body,{attributes:true,attributeFilter:['class']});
 document.addEventListener('visibilitychange',visibility);
-new ResizeObserver(()=>{if(!transition)return;sizeSurface();transition.minerals=prepareMinerals(transition);composite(transition.from,transition.to,transition.progress)}).observe(hero);
+new ResizeObserver(()=>{if(!transition)return;finishTransition()}).observe(hero);
 if(opticsPreview)try{const saved=localStorage.getItem('tr-bg-preview-v2');const found=bgFiles.indexOf(saved);if(found>=0)bgIndex=found}catch{}
-if(!opticsPreview){surface.className='tr-transition-surface';surface.setAttribute('aria-hidden','true');hero.prepend(surface);sizeSurface();composite(null,null,0);optics.image(surface,false,true)}
+if(!opticsPreview){surface.className='tr-transition-surface';surface.setAttribute('aria-hidden','true');hero.prepend(surface);sizeSurface();composite(null,null,0);optics.image(surface,false,false)}
 function previewBackground(index){
  clearTimeout(cycleTimer);finishTransition();clearTimeout(cycleTimer);loading=true;
  bgIndex=(index+bgFiles.length)%bgFiles.length;
@@ -69,12 +69,12 @@ function previewBackground(index){
   // Retain the outgoing motif field until the incoming field is fully visible.
   let snapshot=null;
   if(current&&!basketry.element.hidden){snapshot=document.createElement('canvas');snapshot.className='tr-basketry-overlay';snapshot.width=basketry.element.width;snapshot.height=basketry.element.height;snapshot.getContext('2d').drawImage(basketry.element,0,0);hero.insertBefore(snapshot,basketry.element)}
-  sizeSurface();composite(current,to,0);surface.style.visibility='visible';optics.image(surface,false,true);basketry.image(img,right);basketry.element.style.opacity='0';
+  sizeSurface();composite(current,to,0);surface.style.visibility='visible';basketry.image(img,right);basketry.element.style.opacity='0';
   // The fallback texture is the same composited canvas when WebGL is unavailable.
-  transition={from:current,to,snapshot,progress:0,seed:request,minerals:null};transition.minerals=prepareMinerals(transition);const duration=current?1050:1600;
+  transition={from:current,to,snapshot,progress:0,gpu:false};transition.gpu=prepareShader(transition);const duration=current?1000:1600;
   if(reduced.matches||!active()){finishTransition();return}
   let began=null;
-  function frame(now){if(!transition||request!==bgRequest)return;if(!active()){finishTransition();return}if(began===null)began=now;const t=Math.min(1,(now-began)/duration),q=transition.from?t:t*t*(3-2*t);transition.progress=q;composite(transition.from,to,q);basketry.element.style.opacity=String(q);if(snapshot)snapshot.style.opacity=String(1-q);if(t<1)animationFrame=requestAnimationFrame(frame);else finishTransition()}
+  function frame(now){if(!transition||request!==bgRequest)return;if(!active()){finishTransition();return}if(began===null)began=now;const t=Math.min(1,(now-began)/duration),q=transition.from?t:t*t*(3-2*t);transition.progress=q;if(transition.gpu)optics.progress(q);else composite(transition.from,to,q);basketry.element.style.opacity=String(q);if(snapshot)snapshot.style.opacity=String(1-q);if(t<1)animationFrame=requestAnimationFrame(frame);else finishTransition()}
   animationFrame=requestAnimationFrame(frame)
  };
  img.onerror=()=>{if(request===bgRequest){bgCounter.textContent=file+' unavailable';hero.classList.add('tr-weave-ready');loading=false;schedule()}};
