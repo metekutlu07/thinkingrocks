@@ -4,7 +4,7 @@ export function homepageBasketry(hero){
  const ctx=c.getContext('2d'),small=document.createElement('canvas'),sctx=small.getContext('2d',{willReadFrequently:true}),base=document.createElement('canvas'),bctx=base.getContext('2d');
  let source=null,right=false,settings={enabled:false},colour='invert',motion='snake',regions=[],selected=[],pixels=null,labels=null,W=64,H=45,elapsed=0,last=null,selectionOffset=0,raf=0,suspended=false;
  const val=id=>settings[id];
-let active=[],nextSwitch=Infinity,lastReplaced=null;
+let active=[],nextSwitch=Infinity,lastReplaced=null,prepared=null,prepToken=0;
 const fadeTime=.8;
 const randomItem=a=>a[Math.floor(Math.random()*a.length)];
 const switchDelay=()=>val('rotation')*(.85+Math.random()*.3);
@@ -173,6 +173,34 @@ function frame(now){
  raf=requestAnimationFrame(frame);
 }
 
+async function prepare(img,align){
+ const token=++prepToken;prepared=null;if(!settings.enabled||!hero.clientWidth||!hero.clientHeight)return;
+ const w=hero.clientWidth,h=hero.clientHeight,scale=Math.min(1.5,1200/Math.max(w,h)),cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
+ const gw=val('res'),gh=Math.max(1,Math.round(gw*ch/cw)),temp=document.createElement('canvas');temp.width=gw;temp.height=gh;
+ const g=temp.getContext('2d',{willReadFrequently:true}),k=Math.max(gw/img.naturalWidth,gh/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;
+ g.drawImage(img,align&&matchMedia('(orientation: portrait)').matches?gw-iw:(gw-iw)/2,(gh-ih)/2,iw,ih);
+ const px=g.getImageData(0,0,gw,gh).data,lab=new Int32Array(gw*gh).fill(-1),reg=[],tol=val('tol');
+ let slice=performance.now();
+ for(let i=0;i<lab.length;i++){
+  if(token!==prepToken)return;
+  if(performance.now()-slice>5){await new Promise(r=>setTimeout(r,0));slice=performance.now();if(token!==prepToken)return}
+  if(lab[i]>=0)continue;
+  const id=reg.length,q=[i];let sr=px[i*4],sg=px[i*4+1],sb=px[i*4+2];lab[i]=id;
+  for(let j=0;j<q.length;j++){
+   if((j&127)===0&&performance.now()-slice>5){await new Promise(r=>setTimeout(r,0));slice=performance.now();if(token!==prepToken)return}
+   const a=q[j],x=a%gw,y=Math.floor(a/gw),ns=[x>0?a-1:-1,x<gw-1?a+1:-1,y>0?a-gw:-1,y<gh-1?a+gw:-1];
+   for(const b of ns){if(b<0||lab[b]>=0)continue;const r=px[b*4],g=px[b*4+1],v=px[b*4+2],n=q.length,dr=r-sr/n,dg=g-sg/n,db=v-sb/n;if(dr*dr+dg*dg+db*db>tol*tol)continue;lab[b]=id;q.push(b);sr+=r;sg+=g;sb+=v}
+  }
+  reg.push({id,q,mean:[sr,sg,sb].map(v=>Math.round(v/q.length))});
+ }
+ if(token===prepToken)prepared={img,align,cw,ch,gw,gh,px,lab,reg};
+}
+function activatePrepared(img,align){
+ const p=prepared; if(!p||p.img!==img||p.align!==align)return false;
+ const w=hero.clientWidth,h=hero.clientHeight,s=Math.min(1.5,1200/Math.max(w,h));
+ if(p.cw!==Math.max(1,Math.round(w*s))||p.ch!==Math.max(1,Math.round(h*s)))return false;
+ prepared=null;source=img;right=align;c.width=p.cw;c.height=p.ch;W=p.gw;H=p.gh;pixels=p.px;labels=p.lab;regions=p.reg;selectionOffset=0;choose();return true;
+}
  function rebuild(){
   if(!settings.enabled||!source||!hero.clientWidth||!hero.clientHeight)return;
   const w=hero.clientWidth,h=hero.clientHeight,scale=Math.min(1.5,1200/Math.max(w,h));c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));base.width=c.width;base.height=c.height;
@@ -183,5 +211,5 @@ function frame(now){
  function sync(){c.hidden=!settings.enabled||suspended||hero.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches;if(!c.hidden&&!raf){last=null;raf=requestAnimationFrame(frame)}if(c.hidden&&raf){cancelAnimationFrame(raf);raf=0}}
  new ResizeObserver(()=>{if(!hero.hidden)rebuild();sync()}).observe(hero);
  const obs=new MutationObserver(()=>{if(!hero.hidden&&source&&(!pixels||!c.width))rebuild();sync()});obs.observe(hero,{attributes:true,attributeFilter:['hidden']});
- return {element:c,configure(s){settings=s||{enabled:false};colour=settings.colour;motion=settings.motion;if(settings.enabled)rebuild();sync()},image(img,align){source=img;right=align;rebuild();sync()},suspend(v){suspended=v;sync()}};
+ return {element:c,prepare,activatePrepared,configure(s){prepToken++;prepared=null;settings=s||{enabled:false};colour=settings.colour;motion=settings.motion;if(settings.enabled)rebuild();sync()},image(img,align){source=img;right=align;rebuild();sync()},suspend(v){suspended=v;sync()}};
 }
