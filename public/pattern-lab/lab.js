@@ -5,6 +5,28 @@ const small=document.createElement('canvas'),sctx=small.getContext('2d',{willRea
 const base=document.createElement('canvas'),bctx=base.getContext('2d');
 let source=null,view='overlay',colour='invert',motion='snake',regions=[],selected=[],pixels=null,labels=null,W=64,H=45,paused=false,elapsed=0,last=null,selectionOffset=0,request=0,portrait=false;
 const val=id=>+$(id).value;
+let active=[],nextSwitch=Infinity,lastReplaced=null;
+const fadeTime=.8;
+const randomItem=a=>a[Math.floor(Math.random()*a.length)];
+const switchDelay=()=>val('rotation')*(.85+Math.random()*.3);
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+function resetActive(){
+ const pool=selected.slice();active=[];lastReplaced=null;
+ const n=Math.min(val('visible'),pool.length);
+ for(let i=0;i<n;i++){const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0];active.push({r,born:elapsed+i*.35,leaving:null})}
+ nextSwitch=elapsed+switchDelay();
+ $('status').textContent=selected.length+' detected motifs · '+n+' visible at once · '+W+' × '+H+' analysis grid';
+}
+function updateActive(){
+ for(let i=0;i<active.length;i++){const a=active[i];if(a.leaving!==null&&elapsed>=a.leaving+fadeTime){
+  const pool=selected.filter(r=>!active.some(x=>x.r===r));
+  if(pool.length){lastReplaced=a.r;active[i]={r:randomItem(pool),born:elapsed,leaving:null}}else a.leaving=null;
+ }}
+ if(!$('rotate').checked||active.length>=selected.length||elapsed<nextSwitch)return;
+ const eligible=active.filter(a=>a.leaving===null&&elapsed-a.born>=fadeTime);
+ if(eligible.length){randomItem(eligible).leaving=elapsed;nextSwitch=elapsed+switchDelay()}
+}
+
 const rgb=i=>[pixels[i*4],pixels[i*4+1],pixels[i*4+2]];
 function cover(g,img,w,h){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,s=Math.max(w/iw,h/ih);
@@ -55,8 +77,7 @@ function choose(){
   if(!r.paths)r.paths=trace(r);
   selected.push(r);
  }
- elapsed=0;
- $('status').textContent=selected.length+' detected motifs · '+W+' × '+H+' analysis grid';
+ elapsed=0;resetActive();
 }
 function analyze(){
  if(!source)return;
@@ -112,33 +133,36 @@ function render(){
  ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
  if(view!=='isolated')ctx.drawImage(base,0,0);
  if(view==='original')return;
- selected.forEach((r,i)=>{
-  if(view==='regions'){drawCells(r.q,r,.85);return}
+ active.forEach((a,i)=>{
+  const r=a.r,age=elapsed-a.born;
+  if(age<0)return;
+  const envelope=(paused&&age<fadeTime?1:ease(age/fadeTime))*(a.leaving===null?1:1-ease((elapsed-a.leaving)/fadeTime));
+  if(view==='regions'){drawCells(r.q,r,.85*envelope);return}
   for(let p=0;p<r.paths.length;p++){
    const path=r.paths[p],n=path.length;if(n<1)continue;
-   const speed=val('speed'),travel=n/speed,delay=i*.8+p*.3,gap=val('interval');
-   if(motion==='static'){drawCells(path,r);continue}
-   if(motion==='pulse'){drawCells(path,r,.5+.5*Math.sin(elapsed*speed/12+i*1.7));continue}
-   if(elapsed<delay)continue;
+   const speed=val('speed'),travel=n/speed,delay=p*.3,gap=val('interval');
+   if(motion==='static'){drawCells(path,r,envelope);continue}
+   if(motion==='pulse'){drawCells(path,r,envelope*(.5+.5*Math.sin(age*speed/12+i*1.7)));continue}
+   if(age<delay)continue;
    if(motion==='snake'){
     const length=Math.max(2,Math.round(n*val('length')/100));
-    const head=Math.floor((elapsed-delay)*speed)%n;
+    const head=Math.floor((age-delay)*speed)%n;
     const points=Array.from({length:Math.min(length,n)},(_,j)=>path[(head-length+1+j+n*2)%n]);
-    drawCells(points,r,1,true);continue
+    drawCells(points,r,envelope,true);continue
    }
    if(motion==='draw'){
-    const t=(elapsed-delay)%(travel+1.6+gap);
+    const t=(age-delay)%(travel+1.6+gap);
     if(t>travel+1.6)continue;
     const count=Math.min(n,Math.floor(t*speed)+1);
     const alpha=t>travel+.8?Math.max(0,1-(t-travel-.8)/.8):1;
-    drawCells(path.slice(0,count),r,alpha);
+    drawCells(path.slice(0,count),r,alpha*envelope);
    }else{
     const length=Math.max(2,Math.round(n*val('length')/100));
-    const t=(elapsed-delay)%((n+length)/speed+gap);
+    const t=(age-delay)%((n+length)/speed+gap);
     const head=Math.floor(t*speed);
     if(head>=n+length)continue;
     const points=path.slice(Math.max(0,head-length),Math.min(n,head));
-    if(points.length)drawCells(points,r,1,true);
+    if(points.length)drawCells(points,r,envelope,true);
    }
   }
  });
@@ -147,7 +171,7 @@ function frame(now){
  if(last===null)last=now;
  if(!paused&&!document.hidden)elapsed+=Math.min(.1,(now-last)/1000);
  last=now;
- if(!paused&&!document.hidden&&motion!=='static'&&view!=='original'&&view!=='regions')render();
+ if(!paused&&!document.hidden&&view!=='original'){updateActive();render()}
  requestAnimationFrame(frame);
 }
 function rebuild(){
@@ -169,12 +193,13 @@ function bindGroup(key,change){
   change(b.dataset[key]);render();
  });
 }
-bindGroup('view',v=>view=v);bindGroup('colour',v=>colour=v);bindGroup('motion',v=>{motion=v;elapsed=0});
-for(const [id,action] of [['speed',render],['length',render],['interval',render],['glow',render],['opacity',render],['res',analyze],['tol',analyze],['count',()=>{choose();render()}]]){
+bindGroup('view',v=>view=v);bindGroup('colour',v=>colour=v);bindGroup('motion',v=>{motion=v;elapsed=0;resetActive()});
+for(const [id,action] of [['speed',render],['length',render],['interval',render],['glow',render],['opacity',render],['res',analyze],['tol',analyze],['count',()=>{choose();render()}],['visible',()=>{resetActive();render()}],['rotation',()=>{nextSwitch=elapsed+switchDelay()}]]){
  $(id).oninput=()=>{$(id+'-value').textContent=val(id)+$(id).dataset.unit;action()};
 }
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Play':'Pause';render()};
-$('restart').onclick=()=>{elapsed=0;render()};
+$('restart').onclick=()=>{elapsed=0;resetActive();render()};
+$('rotate').onchange=()=>{for(const a of active)a.leaving=null;nextSwitch=elapsed+switchDelay();render()};
 $('shuffle').onclick=()=>{selectionOffset+=Math.max(1,val('count'));choose();render()};
 $('file').onchange=e=>{if(e.target.files[0])load(URL.createObjectURL(e.target.files[0]),true)};
 $('study').onchange=()=>load('/assets/bg/'+$('study').value);
