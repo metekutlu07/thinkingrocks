@@ -28,7 +28,7 @@ import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
 import { opticalLab } from "./optics.js?v=19";
-import { lithicWeave } from "./lithic-weave.js?v=3";
+import { lithicWeave } from "./lithic-weave.js?v=4";
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
