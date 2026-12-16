@@ -9,9 +9,14 @@ let active=[],nextSwitch=Infinity,lastReplaced=null,prepared=null,prepToken=0,la
 const fadeTime=.8;
 // Points are manually registered to the source photographs, not inferred from hue.
 const specimens={
- '06.jpg':[{name:'Quartz? · phenocryst',points:[[.67,.30],[.38,.10]]},{name:'Fine-grained matrix',points:[[.74,.47],[.57,.51],[.48,.31]]}],
- '07.jpg':[{name:'Zoned plagioclase',points:[[.67,.82],[.43,.48],[.49,.62]]},{name:'Fine-grained matrix',points:[[.57,.58],[.59,.66],[.39,.28]]},{name:'Plagioclase phenocryst',points:[[.63,.19],[.48,.33],[.44,.50]]}],
- '10.jpg':[{name:'Feldspar · twinning',points:[[.69,.45],[.82,.22],[.30,.65],[.38,.31]]},{name:'Fine-grained assemblage',points:[[.49,.55],[.52,.68],[.55,.37]]}]
+ '04.jpeg':[{name:'Quartz',points:[[.12,.55],[.17,.72]]},{name:'Lepidolite',points:[[.49,.62],[.55,.72]]},{name:'Elbaite',points:[[.35,.20],[.59,.28]]},{name:'Crystal boundary',points:[[.29,.43],[.72,.45]]},{name:'Microfracture',points:[[.37,.17],[.62,.35]]}],
+ '09.jpg':[{name:'Crystal section',points:[[.53,.52]]},{name:'Crystal boundary',points:[[.31,.39],[.73,.35]]},{name:'Prismatic crystal',points:[[.55,.43],[.47,.56]]},{name:'Mineral grain',points:[[.22,.19],[.77,.67]]}],
+ '03.jpeg':[{name:'Muscovite',points:[[.37,.51],[.48,.61]]},{name:'Kink fold',points:[[.67,.43],[.72,.58]]},{name:'Mica layers',points:[[.35,.31],[.40,.75]]},{name:'Fold hinge',points:[[.22,.31],[.72,.77]]}],
+ '02.jpeg':[{name:'Mineral grain',points:[[.48,.48]]},{name:'Crystal boundary',points:[[.35,.35],[.65,.55]]},{name:'Mineral foliation',points:[[.25,.68],[.75,.28]]}],
+ '12.jpg':[{name:'Muscovite',points:[[.43,.48],[.60,.65]]},{name:'Folded mica',points:[[.34,.32],[.65,.40]]},{name:'Fold hinge',points:[[.48,.65],[.55,.35]]},{name:'Interference colours',points:[[.35,.75],[.70,.30]]}],
+ '06.jpg':[{name:'Phenocryst',points:[[.67,.30],[.38,.10]]},{name:'Crystal boundary',points:[[.74,.47],[.57,.51],[.48,.31]]},{name:'Mineral grain',points:[[.42,.65],[.66,.72]]}],
+ '07.jpg':[{name:'Zoned plagioclase',points:[[.67,.82],[.43,.48],[.49,.62]]},{name:'Crystal boundary',points:[[.57,.58],[.59,.66],[.39,.28]]},{name:'Plagioclase phenocryst',points:[[.63,.19],[.48,.33],[.44,.50]]}],
+ '10.jpg':[{name:'Feldspar twinning',points:[[.69,.45],[.82,.22],[.30,.65],[.38,.31]]},{name:'Crystal boundary',points:[[.49,.55],[.52,.68],[.55,.37]]},{name:'Mineral grain',points:[[.42,.22],[.60,.75]]}]
 };
 function guidedRegions(img,align,w,h,grid,reg){
  if(!annotations||!img)return [];
@@ -33,34 +38,46 @@ function guidedSelection(img,align,w,h,grid,reg,candidates){
  const guided=guidedRegions(img,align,w,h,grid,reg);
  return [...guided,...candidates.filter(r=>!guided.includes(r))].slice(0,Math.max(guided.length,val('count')));
 }
-let labelJobs=new Map(),avoid=[];
+let labelJobs=new Map(),fixedLabels=[],labelSource=null,labelSize='',labelStart=0;
 function queueLabel(points,r,alpha){
  if(!annotations||!r.annotation||!points.length||alpha<.08)return;
- const old=labelJobs.get(r.id);
- if(!old||old.alpha<alpha)labelJobs.set(r.id,{points,r,alpha});
+ if(!labelJobs.has(r.id))labelJobs.set(r.id,{r});
 }
 function paintLabels(){
  if(!annotations)return;
- const scale=c.width/Math.max(1,hero.clientWidth),font=Math.max(11,Math.min(14,hero.clientWidth*.028))*scale,margin=8*scale,occupied=[];
+ const scale=c.width/Math.max(1,hero.clientWidth),font=Math.max(11,Math.min(14,hero.clientWidth*.028))*scale,margin=24*scale;
  ctx.save();ctx.font=font+'px ui-monospace, SFMono-Regular, Menlo, monospace';ctx.textBaseline='middle';ctx.lineWidth=scale*.75;ctx.shadowBlur=0;
+ const size=c.width+'x'+c.height;
+ if(labelSource!==source||labelSize!==size||elapsed<labelStart){
+  labelSource=source;labelSize=size;fixedLabels=[];labelStart=elapsed;
+ }
+ if(!fixedLabels.length){
  const heroRect=hero.getBoundingClientRect();
- avoid=Array.from(hero.querySelectorAll('.tr-poster > div,.tr-va-logo,.tr-mineral-caption')).map(el=>{const b=el.getBoundingClientRect();return {x:(b.left-heroRect.left)*scale,y:(b.top-heroRect.top)*scale,w:b.width*scale,h:b.height*scale}});
+ const avoid=Array.from(document.querySelectorAll('.tr-poster > div,.tr-va-logo,.tr-mineral-caption,.tr-public-header,.tr-menu-toggle,#tr-menu-toggle')).map(el=>{const b=el.getBoundingClientRect();return {x:(b.left-heroRect.left)*scale,y:(b.top-heroRect.top)*scale,w:b.width*scale,h:b.height*scale}}).filter(b=>b.w&&b.h);
  const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
- for(const {points,r,alpha} of [...labelJobs.values()].slice(0,3)){
+ const occupied=[];
+ for(const r of selected.filter(r=>r.annotation).slice(0,5)){
   const width=ctx.measureText(r.annotation).width;let found=null;
-  for(let i=0;i<points.length;i+=Math.max(1,Math.floor(points.length/8))){
+  const points=r.paths?.[0]||r.q;
+  for(let i=0;i<points.length;i+=Math.max(1,Math.floor(points.length/18))){
    const p=points[i],x=(p%W+.5)*c.width/W,y=(Math.floor(p/W)+.5)*c.height/H;
-   for(const [dx,dy] of [[12,-16],[-12,-16],[12,16],[-12,16],[22,0],[-22,0]]){
-    const tx=dx<0?x+dx*scale-width:x+dx*scale,ty=y+dy*scale,box={x:tx-margin/2,y:ty-font/2-margin/2,w:width+margin,h:font+margin};
+   for(const [dx,dy] of [[12,-16],[-12,-16],[12,16],[-12,16],[22,0],[-22,0],[12,-42],[-12,42],[12,65],[-12,-65],[35,90],[-35,-90]]){
+    const tx=dx<0?x+dx*scale-width:x+dx*scale,ty=y+dy*scale,box={x:tx-4*scale,y:ty-font/2-4*scale,w:width+8*scale,h:font+8*scale};
     if(box.x<margin||box.y<margin||box.x+box.w>c.width-margin||box.y+box.h>c.height-margin||[...avoid,...occupied].some(b=>intersects(box,b)))continue;
-    found={x,y,tx,ty,box,dx};break;
+    found={x,y,tx,ty,box,dx,width,name:r.annotation};break;
    }
    if(found)break;
   }
-  if(!found)continue;
-  const {x,y,tx,ty,box,dx}=found;occupied.push(box);
-  ctx.globalAlpha=Math.min(.92,alpha);ctx.strokeStyle='#fff';ctx.fillStyle='#fff';
-  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(dx<0?tx+width+3*scale:tx-3*scale,ty);ctx.stroke();ctx.fillText(r.annotation,tx,ty);
+  if(found){occupied.push(found.box);fixedLabels.push(found)}
+ }
+ }
+ for(const [i,l] of fixedLabels.entries()){
+  const age=elapsed-labelStart-.55-i*1.6;if(age<0)continue;
+  const {x,y,tx,ty,dx,width,name}=l,progress=Math.min(1,age/.35);
+  ctx.globalAlpha=.95;ctx.strokeStyle='#fff';ctx.fillStyle='#fff';
+  const end=dx<0?tx+width+3*scale:tx-3*scale;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(end-x)*progress,y+(ty-y)*progress);ctx.stroke();
+  const n=Math.max(0,Math.floor((age-.35)/.045));ctx.fillText(name.slice(0,n),tx,ty);
  }
  ctx.restore();
 }
@@ -69,7 +86,7 @@ const switchDelay=()=>val('rotation')*(.85+Math.random()*.3);
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function resetActive(){
  const pool=selected.slice();active=[];lastReplaced=null;
- const n=Math.min(val('visible'),pool.length);
+ const n=Math.min(annotations?Math.max(3,Math.min(5,pool.filter(r=>r.annotation).length)):val('visible'),pool.length);
  for(let i=0;i<n;i++){const preferred=annotations?pool.findIndex(r=>r.annotation):-1;const r=pool.splice(preferred>=0?preferred:Math.floor(Math.random()*pool.length),1)[0];active.push({r,born:elapsed-fadeTime-i*.35,leaving:null})}
  nextSwitch=elapsed+switchDelay();
 
@@ -80,7 +97,7 @@ function updateActive(){
   if(pool.length){lastReplaced=a.r;active[i]={r:randomItem(pool),born:elapsed,leaving:null}}else a.leaving=null;
  }}
  if(!settings.rotate||active.length>=selected.length||elapsed<nextSwitch)return;
- const eligible=active.filter(a=>a.leaving===null&&elapsed-a.born>=fadeTime);
+ const eligible=active.filter(a=>a.leaving===null&&elapsed-a.born>=fadeTime&&(!annotations||!a.r.annotation));
  if(eligible.length){randomItem(eligible).leaving=elapsed;nextSwitch=elapsed+switchDelay()}
 }
 
@@ -135,7 +152,7 @@ function choose(){
   if(!r.paths)r.paths=trace(r);
   selected.push(r);
  }
- elapsed=0;resetActive();
+ elapsed=0;labelSource=null;resetActive();
 }
 function analyze(){
  if(!source)return;
