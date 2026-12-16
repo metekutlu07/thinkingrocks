@@ -28,7 +28,7 @@ import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
 import { opticalLab } from "./optics.js?v=19";
-import { lithicWeave } from "./lithic-weave.js?v=2";
+import { lithicWeave } from "./lithic-weave.js?v=3";
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
@@ -51,7 +51,7 @@ function previewBackground(index){
  const file=bgFiles[bgIndex],url='/assets/bg/'+file,request=++bgRequest;
  bgCounter.textContent=String(bgIndex+1).padStart(2,'0')+' / '+String(bgFiles.length).padStart(2,'0')+' · '+file.split('.')[0];
  const img=new Image();
- img.onload=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg';if(!opticsPreview)await weave.reveal(img,right,pattern++%3);if(request!==bgRequest)return;bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');requestAnimationFrame(()=>weave.finish());loading=false;try{if(opticsPreview)localStorage.setItem('tr-bg-preview-v2',file)}catch{}schedule()};
+ img.onload=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg';if(!opticsPreview){if(!hero.classList.contains('tr-weave-ready'))await new Promise(r=>setTimeout(r,220));if(request!==bgRequest)return;await weave.reveal(img,right,pattern++%3);}if(request!==bgRequest)return;bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');requestAnimationFrame(()=>weave.finish());loading=false;try{if(opticsPreview)localStorage.setItem('tr-bg-preview-v2',file)}catch{}schedule()};
  img.onerror=()=>{if(request===bgRequest){bgCounter.textContent=file+' unavailable';hero.classList.add('tr-weave-ready');loading=false;schedule()}};
  img.src=url;
 }
