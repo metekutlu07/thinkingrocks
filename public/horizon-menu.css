@@ -3,3 +3,11 @@
 @media(prefers-reduced-motion:reduce){#tr-menu-toggle svg.tr-horizon-icon,.studio-menu>summary svg.tr-horizon-icon{transition:none}}
 
 body.archive-page #tr-menu-toggle,body.archive-page #tr-menu-toggle:is(:hover,:active,:focus,[aria-expanded=true]){width:60px!important;height:60px!important}
+
+/* Keep the mobile menu anchored independently of the expanded panel. */
+@media(max-width:900px),(hover:none),(pointer:coarse){
+ html body.archive-page .tr-public-header{box-sizing:border-box!important;width:100%!important;padding-left:max(5vw,env(safe-area-inset-left))!important;padding-right:max(5vw,env(safe-area-inset-right))!important;min-height:75px}
+ html body.archive-page #tr-public-menu{position:absolute!important;top:max(12px,env(safe-area-inset-top))!important;right:max(5vw,env(safe-area-inset-right))!important;left:auto!important;width:60px!important;height:60px!important;margin:0!important;flex:none!important}
+ html body.archive-page #tr-menu-toggle{position:absolute!important;inset:0!important;width:60px!important;height:60px!important;display:grid!important;place-items:center!important;transform:none!important}
+ html body.archive-page #tr-menu-toggle svg.tr-horizon-icon{width:58px!important;height:58px!important;flex:none!important;margin:0!important}
+}
