@@ -30,7 +30,7 @@ document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu()
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
-import { homepageBasketry } from "./homepage-basketry.js?v=12";
+import { homepageBasketry } from "./homepage-basketry.js?v=13";
 import { opticalLab } from "./optics.js?v=24";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
@@ -40,14 +40,14 @@ if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-l
 /* Temporary on-device poster comparison; no global choice is published. */
 const annotatedPreview=new URLSearchParams(location.search).get("annotations")==="1";
 const specimenParam=new URLSearchParams(location.search).get("specimen");
-const specimenPreview=annotatedPreview&&["01","02","06"].includes(specimenParam);
-const bgFiles=specimenPreview?[specimenParam==="01"?"01.jpg":specimenParam==="02"?"02.jpeg":"06.jpg"]:annotatedPreview?["04.jpeg","09.jpg","03.jpeg","02.jpeg","12.jpg","06.jpg","07.jpg","10.jpg","01.jpg"]:["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
+const specimenPreview=annotatedPreview&&["01","02","03","06"].includes(specimenParam);
+const bgFiles=specimenPreview?[specimenParam==="01"?"01.jpg":specimenParam==="02"?"02.jpeg":specimenParam==="03"?"03.jpeg":"06.jpg"]:annotatedPreview?["04.jpeg","09.jpg","03.jpeg","02.jpeg","12.jpg","06.jpg","07.jpg","10.jpg","01.jpg"]:["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
 const bgLayer=document.querySelector('.tr-hero-background'),bgCounter=document.getElementById('tr-bg-counter');
 const hero=document.getElementById('public-home'),basketry=homepageBasketry(hero,{annotations:annotatedPreview});
 const captions={
  "01.jpg":"Dunite, New Zealand",
  "02.jpeg":"Garnetiferous mica schist",
- "03.jpeg":"Kink folds in muscovite mica",
+ "03.jpeg":"Kink-folded muscovite",
  "04.jpeg":"Lithium-rich pegmatite",
  "05.jpg":"Foliated mineral texture",
  "06.jpg":"Quartz porphyry",
@@ -64,7 +64,7 @@ function showMineralCaption(file){
  const label=(captions[file]||'Mineral thin section')+' · Polarized light micrograph';
  const name=document.createElement('span'),method=document.createElement('span');
  name.textContent=(annotatedPreview?({'06.jpg':'Quartz porphyry','07.jpg':'Zoned plagioclase phenocrysts','10.jpg':'Granite with quartz and feldspars'})[file]:null)||captions[file]||'Mineral thin section';
- method.textContent=annotatedPreview&&['01.jpg','06.jpg','02.jpeg'].includes(file)?'Polarized light micrograph · Interpretive mineral labels':'Polarized light micrograph';
+ method.textContent=file==='03.jpeg'?'Polarized light micrograph · 7 mm field of view':annotatedPreview&&['01.jpg','06.jpg','02.jpeg'].includes(file)?'Polarized light micrograph · Interpretive mineral labels':'Polarized light micrograph';
  mineralCaption.replaceChildren(name,method);
  bgLayer.setAttribute('aria-label',label);
  mineralCaption.classList.remove('tr-caption-changing');
