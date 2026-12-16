@@ -78,8 +78,8 @@ async function readCollection(store, prefix, id) {
     return entry ? json(entry) : json({ error: 'Entry not found.' }, 404)
   }
   const entries = await readEntries(store, prefix)
-  return json(entries.map(({ id, title, source, model, createdAt, updatedAt, turns, images }) => ({
-    id, title, source, model, createdAt, updatedAt,
+  return json(entries.map(({ id, title, source, model, createdAt, updatedAt, entryDate, location, turns, images }) => ({
+    id, title, source, model, createdAt, updatedAt, entryDate, location,
     imageCount: images?.length ?? 0, captions: images?.map(image => image.caption) ?? [],
     turnCount: turns.length,
     hasThinking: turns.some(turn => Boolean(turn.thinking))
@@ -251,7 +251,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         return await readCollection(await openStore(), 'drafts/', url.searchParams.get('id'))
       }
       if (path === '/api/entries' && method === 'POST') {
-        const { id, title, model: entryModel = '', turns = [], source = 'Studio notebook', notes, images } = await body(request)
+        const { id, title, model: entryModel = '', turns = [], source = 'Studio notebook', notes, images, entryDate, location } = await body(request)
         const material = cleanMaterial(notes, images)
         if ((id !== undefined && !validId(id)) || typeof title !== 'string' || !title.trim() || title.length > 160 ||
             !Array.isArray(turns) || turns.length > 80 || typeof entryModel !== 'string' || entryModel.length > 120 ||
@@ -262,9 +262,11 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         const previous = id ? await store.get('drafts/' + id, { type: 'json' }) : null
         if (id && !previous) return json({ error: 'Draft not found.' }, 404)
         const now = new Date().toISOString()
+        const date = typeof entryDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entryDate) && !Number.isNaN(Date.parse(entryDate)) ? entryDate : '';
+        const place = typeof location === 'string' ? location.trim().slice(0,160) : '';
         const entry = {
           id: id ?? randomUUID(), title: title.trim(), model: entryModel, source,
-          createdAt: previous?.createdAt ?? now, updatedAt: now,
+          createdAt: previous?.createdAt ?? now, updatedAt: now, entryDate: date, location: place,
           turns: turns.map(cleanTurn), ...material
         }
         await store.setJSON('drafts/' + entry.id, entry)
