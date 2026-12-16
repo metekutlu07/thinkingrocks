@@ -12,7 +12,18 @@ const specimens={
  '04.jpeg':[{name:'Quartz',points:[[.12,.55],[.17,.72]]},{name:'Lepidolite',points:[[.49,.62],[.55,.72]]},{name:'Elbaite',points:[[.35,.20],[.59,.28]]},{name:'Crystal boundary',points:[[.29,.43],[.72,.45]]},{name:'Microfracture',points:[[.37,.17],[.62,.35]]}],
  '09.jpg':[{name:'Crystal section',points:[[.53,.52]]},{name:'Crystal boundary',points:[[.31,.39],[.73,.35]]},{name:'Prismatic crystal',points:[[.55,.43],[.47,.56]]},{name:'Mineral grain',points:[[.22,.19],[.77,.67]]}],
  '03.jpeg':[{name:'Muscovite',points:[[.37,.51],[.48,.61]]},{name:'Kink fold',points:[[.67,.43],[.72,.58]]},{name:'Mica layers',points:[[.35,.31],[.40,.75]]},{name:'Fold hinge',points:[[.22,.31],[.72,.77]]}],
- '02.jpeg':[{name:'Mineral grain',points:[[.48,.48]]},{name:'Crystal boundary',points:[[.35,.35],[.65,.55]]},{name:'Mineral foliation',points:[[.25,.68],[.75,.28]]}],
+ // Garnetiferous mica schist: provisional assignments based on grain shape, cleavage and color.
+ '02.jpeg':[
+  {name:'Muscovite',points:[[.12,.09],[.29,.43],[.37,.78],[.30,.90],[.66,.35],[.55,.52],[.51,.65],[.59,.48]]},
+  {name:'Biotite',points:[[.76,.43],[.85,.61],[.92,.68],[.96,.29],[.17,.35]]},
+  {name:'Garnet candidate',points:[[.22,.68],[.74,.75],[.73,.30]]},
+  {name:'Quartz / Feldspar',points:[[.50,.36],[.81,.42],[.63,.60],[.32,.27]]},
+  {name:'Mica',points:[[.35,.20],[.59,.71],[.52,.83],[.33,.56],[.19,.51],[.69,.55]]},
+  {name:'Mica candidate',points:[[.88,.29],[.23,.03],[.61,.17]]},
+  {name:'Mineral grain',points:[[.62,.24],[.57,.09],[.025,.73]]},
+  {name:'Optical extinction',points:[[.75,.68],[.843,.235]]},
+  {name:'Mineral inclusion',points:[[.47,.93],[.60,.895],[.83,.785],[.22,.20]]}
+ ],
  '12.jpg':[{name:'Muscovite',points:[[.43,.48],[.60,.65]]},{name:'Folded mica',points:[[.34,.32],[.65,.40]]},{name:'Fold hinge',points:[[.48,.65],[.55,.35]]},{name:'Interference colours',points:[[.35,.75],[.70,.30]]}],
  // Quartz porphyry: provisional mineral identifications registered to the source photograph.
  '06.jpg':[
@@ -38,7 +49,7 @@ function guidedRegions(img,align,w,h,grid,reg){
    if(x<2||y<2||x>=w-2||y>=h-2)continue;
    const r=reg[grid[y*w+x]];
    if(!r||r.q.length<3||used.has(r.id))continue;
-   if(img.src.split('/').pop()==='06.jpg'&&(r.q.length<5||r.q.length>w*h*.24))continue;
+   if(['06.jpg','02.jpeg'].includes(img.src.split('/').pop())&&(r.q.length<4||r.q.length>w*h*.24))continue;
    r.annotation=def.name;used.add(r.id);out.push(r);
   }
  }
@@ -47,14 +58,14 @@ function guidedRegions(img,align,w,h,grid,reg){
 function guidedSelection(img,align,w,h,grid,reg,candidates){
  if(!annotations)return candidates;
  const guided=guidedRegions(img,align,w,h,grid,reg);
- if(img.src.split('/').pop()==='06.jpg'){
+ if(['06.jpg','02.jpeg'].includes(img.src.split('/').pop())){
   const groups=new Map();
   for(const r of guided){
    if(!groups.has(r.annotation))groups.set(r.annotation,[]);
    groups.get(r.annotation).push(r);
   }
   // Alternate mineral types before returning to other grains of the same type.
-  const order=['Quartz','Alkali feldspar','Biotite','Altered feldspar','Quartz / Feldspar','Mineral intergrowth','Optical extinction','Quartz-feldspar groundmass'];
+  const order=img.src.endsWith('/02.jpeg')?['Muscovite','Garnet candidate','Biotite','Quartz / Feldspar','Mica','Mica candidate','Mineral grain','Optical extinction','Mineral inclusion']:['Quartz','Alkali feldspar','Biotite','Altered feldspar','Quartz / Feldspar','Mineral intergrowth','Optical extinction','Quartz-feldspar groundmass'];
   const ordered=[];while(order.some(n=>groups.get(n)?.length)){
    for(const n of order){const q=groups.get(n);if(q?.length)ordered.push(q.shift())}
   }
@@ -62,7 +73,7 @@ function guidedSelection(img,align,w,h,grid,reg,candidates){
  }
  return [...guided,...candidates.filter(r=>!guided.includes(r))].slice(0,Math.max(guided.length,val('count')));
 }
-const formulas={'Quartz':'SiO₂','Alkali feldspar':'(K,Na)AlSi₃O₈','Altered feldspar':'(K,Na)AlSi₃O₈ · parent','Biotite':'K(Mg,Fe)₃AlSi₃O₁₀(OH,F)₂','Quartz / Feldspar':'Phenocryst','Quartz-feldspar groundmass':'Polymineralic assemblage','Lepidolite':'K(Li,Al)₃(Si,Al)₄O₁₀(F,OH)₂','Elbaite':'Na(Li,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄','Muscovite':'KAl₂(AlSi₃O₁₀)(OH)₂','Folded mica':'KAl₂(AlSi₃O₁₀)(OH)₂','Feldspar twinning':'(K,Na,Ca)(Al,Si)₄O₈','Zoned plagioclase':'NaAlSi₃O₈–CaAl₂Si₂O₈','Plagioclase phenocryst':'NaAlSi₃O₈–CaAl₂Si₂O₈'};
+const formulas={'Quartz':'SiO₂','Garnet candidate':'(Fe,Mg,Mn,Ca)₃Al₂(SiO₄)₃','Mica':'Sheet silicate','Mica candidate':'Sheet silicate','Alkali feldspar':'(K,Na)AlSi₃O₈','Altered feldspar':'(K,Na)AlSi₃O₈ · parent','Biotite':'K(Mg,Fe)₃AlSi₃O₁₀(OH,F)₂','Quartz / Feldspar':'Phenocryst','Quartz-feldspar groundmass':'Polymineralic assemblage','Lepidolite':'K(Li,Al)₃(Si,Al)₄O₁₀(F,OH)₂','Elbaite':'Na(Li,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄','Muscovite':'KAl₂(AlSi₃O₁₀)(OH)₂','Folded mica':'KAl₂(AlSi₃O₁₀)(OH)₂','Feldspar twinning':'(K,Na,Ca)(Al,Si)₄O₈','Zoned plagioclase':'NaAlSi₃O₈–CaAl₂Si₂O₈','Plagioclase phenocryst':'NaAlSi₃O₈–CaAl₂Si₂O₈'};
 let labelJobs=new Map(),fixedLabels=[],labelSource=null,labelSize='',labelStart=0,nextLabel=0,previousLabel=null;
 function queueLabel(points,r,alpha){
  if(!annotations||!points.length||alpha<.15)return;
@@ -86,7 +97,7 @@ function paintLabels(){
   const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
   const jobs=[...labelJobs.values()].filter(j=>!fixedLabels.some(l=>l.id===j.r.id)).sort((a,b)=>Number(b.r.id!==previousLabel)-Number(a.r.id!==previousLabel)||Number(!!b.r.annotation)-Number(!!a.r.annotation));
   for(const {r,points} of jobs){
-   const name=r.annotation||'Crystal boundary',formula=formulas[name]||'';
+   const name=r.annotation||'Crystal boundary',formula=name==='Quartz / Feldspar'&&source?.src.endsWith('/02.jpeg')?'Silicate minerals':formulas[name]||'';
    ctx.font=font+family;const nameWidth=ctx.measureText(name).width;
    ctx.font=smallFont+family;const width=Math.max(nameWidth,ctx.measureText(formula).width);
    const height=font+(formula?smallFont+3*scale:0);let found=null;
@@ -113,7 +124,7 @@ function paintLabels(){
  ctx.restore();
 }
 const randomItem=a=>a[Math.floor(Math.random()*a.length)];
-const switchDelay=()=>annotations?(source?.src.endsWith('/06.jpg')?2.0:2.8):val('rotation')*(.85+Math.random()*.3);
+const switchDelay=()=>annotations?(/\/(06\.jpg|02\.jpeg)$/.test(source?.src||'')?2.0:2.8):val('rotation')*(.85+Math.random()*.3);
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function resetActive(){
  const pool=selected.slice();active=[];lastReplaced=null;
@@ -177,7 +188,7 @@ function choose(){
  const candidates=regions.filter(r=>r.q.length>=7&&r.q.length<W*H*.24&&Math.max(...r.mean)-Math.min(...r.mean)>18).sort((a,b)=>b.q.length-a.q.length);
  selected=[];
  const ordered=guidedSelection(source,right,W,H,labels,regions,candidates);
- const count=Math.min(annotations&&source?.src.endsWith('/06.jpg')?Math.max(val('count'),24):val('count'),ordered.length);
+ const count=Math.min(annotations&&/\/(06\.jpg|02\.jpeg)$/.test(source?.src||'')?Math.max(val('count'),24):val('count'),ordered.length);
  for(let i=0;i<count;i++){
   const r=ordered[(i+selectionOffset)%ordered.length];
   if(!r.paths)r.paths=trace(r);
