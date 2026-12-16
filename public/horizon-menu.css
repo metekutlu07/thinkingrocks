@@ -33,3 +33,6 @@ body.archive-page #tr-menu-toggle,body.archive-page #tr-menu-toggle:is(:hover,:a
  html body.archive-page #tr-menu-languages,html body.archive-page #tr-menu-languages[hidden]{display:flex!important;flex-wrap:wrap;justify-content:center;gap:0;flex-shrink:0}
  html body.archive-page #tr-menu-languages[hidden]{visibility:hidden;pointer-events:none}
 }
+
+/* Compact public menu icon; retain its existing accessible tap target. */
+html body.archive-page #tr-menu-toggle svg.tr-horizon-icon{width:46.4px!important;height:46.4px!important}
