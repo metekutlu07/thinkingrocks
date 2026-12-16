@@ -3,7 +3,7 @@ installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
 import { installMineralAtlas } from '/mineral-atlas.js?v=1';
 const publicViews=['public-home','research','about','minerals'];
-function publicView(id){closePublicMenu();if(!publicViews.includes(id))id='public-home';document.querySelector('.tr-wordmark').hidden=true;document.body.dataset.publicView=id;for(const name of publicViews){const el=document.getElementById(name);if(!el)continue;el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a[href^="#"]').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function publicView(id){closePublicMenu();if(!publicViews.includes(id))id='public-home';document.querySelector('.tr-wordmark').hidden=id==='public-home';document.body.dataset.publicView=id;for(const name of publicViews){const el=document.getElementById(name);if(!el)continue;el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a[href^="#"]').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 document.querySelectorAll('.tr-public-header a[href^="#"],.tr-action[href^="#"],.tr-journal-link[href^="#"],.tr-atlas-link[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(location.hash!==a.hash)history.pushState(null,'',a.hash);publicView(a.hash.slice(1))}));
 window.addEventListener('popstate',()=>publicView(location.hash.slice(1)));document.addEventListener('public-access',()=>publicView(location.hash.slice(1)));const menu=document.getElementById('tr-public-menu'),langButton=document.getElementById('tr-menu-language'),soundButton=document.getElementById('tr-menu-sound'),langOptions=document.getElementById('tr-menu-languages');
 const menuToggle=document.getElementById('tr-menu-toggle'),menuPanel=document.getElementById('tr-menu-panel');
@@ -63,7 +63,7 @@ function refreshPublicMenu(){
  for(const [i,key] of ['home','project','archive'].entries())document.querySelector('[data-public-label="'+key+'"]').textContent=t[i];
  soundButton.textContent=t[3]+': '+t[on?4:5];soundButton.setAttribute('aria-pressed',String(on));
  desktopSound.textContent=soundButton.textContent;desktopSound.setAttribute('aria-pressed',String(on));desktopPrefs.querySelectorAll('[data-desktop-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.desktopLang===lang)));langButton.textContent=t[6]+': '+t[7];document.querySelectorAll('[data-public-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.publicLang===lang)));
- const atlasLabel=document.querySelector('[data-public-label="atlas"]');if(atlasLabel)atlasLabel.textContent=({en:'Mineral Atlas',fr:'Atlas minéral',tr:'Mineral Atlası',zh:'矿物图谱'})[lang]||'Mineral Atlas';const action=document.querySelector('.tr-action');if(action)action.textContent=t[8];const studioLabel={en:'Ulu Studio',fr:'Atelier Ulu',tr:'Ulu Stüdyosu',zh:'Ulu 工作室',chr:'Ulu Studio'},journalLabel={en:'Appalachian Diaries',fr:'Carnets des Appalaches',tr:'Apalaş Günlükleri',zh:'阿巴拉契亚日记',chr:'Appalachian Diaries'};document.querySelector('[data-public-label="studio"]').textContent=studioLabel[lang]||studioLabel.en;const journal=document.querySelector('.tr-journal-link');if(journal)journal.firstChild.textContent=(journalLabel[lang]||journalLabel.en)+' ';const kicker=document.querySelector('#research .tr-kicker');if(kicker)kicker.textContent=journalLabel[lang]||journalLabel.en;document.querySelectorAll('[data-desktop-label]').forEach(a=>{const b=document.querySelector('[data-public-label="'+a.dataset.desktopLabel+'"]');if(b)a.textContent=b.textContent});document.querySelectorAll('.tr-cherokee-greeting,.tr-cherokee-notice').forEach(e=>e.hidden=lang!=='chr');document.documentElement.lang=lang==='chr'?'en':lang;document.documentElement.dataset.locale=lang;const heading=document.querySelector('.tr-wordmark-experiment');if(heading){const titles={en:'ᎢᏲᎥᏁᏥᎥᏁᎶ ᎡᎾᏟᏥᎦ',fr:'Roches pensantes',tr:'Düşünen Kayalar',zh:'思考的岩石'};heading.textContent=titles[lang]||titles.en;heading.parentElement.setAttribute('aria-label',lang==='en'?'Thinking Rocks':titles[lang]||'Thinking Rocks');heading.classList.toggle('tr-latin-title',lang!=='en');}const fontLab=document.querySelector('[data-public-label="fontlab"]');if(fontLab){fontLab.textContent=({en:'Cherokee Font Experiment',fr:'Expérience typographique cherokee',tr:'Çeroki Yazı Tipi Deneyi',zh:'切罗基字体实验'})[lang]||'Cherokee Font Experiment';const desktop=document.querySelector('[data-desktop-label="fontlab"]');if(desktop)desktop.textContent=fontLab.textContent;}
+ const atlasLabel=document.querySelector('[data-public-label="atlas"]');if(atlasLabel)atlasLabel.textContent=({en:'Mineral Atlas',fr:'Atlas minéral',tr:'Mineral Atlası',zh:'矿物图谱'})[lang]||'Mineral Atlas';const action=document.querySelector('.tr-action');if(action)action.textContent=t[8];const studioLabel={en:'Ulu Studio',fr:'Atelier Ulu',tr:'Ulu Stüdyosu',zh:'Ulu 工作室',chr:'Ulu Studio'},journalLabel={en:'Appalachian Diaries',fr:'Carnets des Appalaches',tr:'Apalaş Günlükleri',zh:'阿巴拉契亚日记',chr:'Appalachian Diaries'};document.querySelector('[data-public-label="studio"]').textContent=studioLabel[lang]||studioLabel.en;const journal=document.querySelector('.tr-journal-link');if(journal)journal.firstChild.textContent=(journalLabel[lang]||journalLabel.en)+' ';const kicker=document.querySelector('#research .tr-diary-heading');if(kicker)kicker.textContent=journalLabel[lang]||journalLabel.en;document.querySelectorAll('[data-desktop-label]').forEach(a=>{const b=document.querySelector('[data-public-label="'+a.dataset.desktopLabel+'"]');if(b)a.textContent=b.textContent});document.querySelectorAll('.tr-cherokee-greeting,.tr-cherokee-notice').forEach(e=>e.hidden=lang!=='chr');document.documentElement.lang=lang==='chr'?'en':lang;document.documentElement.dataset.locale=lang;const heading=document.querySelector('.tr-wordmark-experiment');if(heading){const titles={en:'ᎢᏲᎥᏁᏥᎥᏁᎶ ᎡᎾᏟᏥᎦ',fr:'Roches pensantes',tr:'Düşünen Kayalar',zh:'思考的岩石'};heading.textContent=titles[lang]||titles.en;heading.parentElement.setAttribute('aria-label',lang==='en'?'Thinking Rocks':titles[lang]||'Thinking Rocks');heading.classList.toggle('tr-latin-title',lang!=='en');}const fontLab=document.querySelector('[data-public-label="fontlab"]');if(fontLab){fontLab.textContent=({en:'Cherokee Font Experiment',fr:'Expérience typographique cherokee',tr:'Çeroki Yazı Tipi Deneyi',zh:'切罗基字体实验'})[lang]||'Cherokee Font Experiment';const desktop=document.querySelector('[data-desktop-label="fontlab"]');if(desktop)desktop.textContent=fontLab.textContent;}
 }
 soundButton.onclick=()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refreshPublicMenu();document.dispatchEvent(new Event('public-preferences'));void startSoundscape()};
 langButton.onclick=()=>{langOptions.hidden=!langOptions.hidden;langButton.setAttribute('aria-expanded',String(!langOptions.hidden))};
@@ -130,7 +130,7 @@ const testSettings={enabled:true,res:92,tol:45,count:8,visible:3,rotate:true,rot
 const settingsReady=specimenPreview?Promise.resolve(basketry.configure({...testSettings,res:112,tol:45,count:24,visible:5,colour:'bright',motion:'snake',speed:14,length:65})):opticsPreview?Promise.resolve():fetch('/api/background-animation',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(annotatedPreview)basketry.configure({...testSettings,...s,enabled:true,count:Math.max(3,s?.count||8),visible:3,length:Math.max(60,s?.length||65)});else if(s)basketry.configure(s)}).catch(()=>{if(annotatedPreview)basketry.configure(testSettings)});
 function active(){return !hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page')}
 function schedule(){clearTimeout(cycleTimer);if(!specimenPreview&&!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},annotatedPreview?18000:13000)}
-function sizeSurface(){const w=Math.max(1,hero.clientWidth),h=Math.max(1,hero.clientHeight),scale=Math.min(1.5,1600/Math.max(w,h));const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));if(surface.width!==cw)surface.width=cw;if(surface.height!==ch)surface.height=ch}
+function sizeSurface(){const w=Math.max(1,hero.clientWidth||innerWidth),h=Math.max(1,hero.clientHeight||innerHeight),scale=Math.min(1.5,1600/Math.max(w,h));const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));if(surface.width!==cw)surface.width=cw;if(surface.height!==ch)surface.height=ch}
 function cover(photo,alpha=1,ctx=paint){if(!photo)return;const {img,right}=photo,w=ctx.canvas.width,h=ctx.canvas.height,s=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;ctx.globalAlpha=alpha;ctx.drawImage(img,right&&matchMedia('(orientation: portrait)').matches?w-iw:(w-iw)/2,(h-ih)/2,iw,ih);ctx.globalAlpha=1}
 function prepareShader(x){const make=photo=>{const c=document.createElement('canvas');c.width=surface.width;c.height=surface.height;const g=c.getContext('2d',{alpha:false});g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);cover(photo,1,g);return c};return optics.transition(make(x.from),make(x.to),x.from?shaderChoice:1)}
 function composite(from,to,t){paint.globalAlpha=1;paint.fillStyle='#000';paint.fillRect(0,0,surface.width,surface.height);cover(from);cover(to,t)}
@@ -143,7 +143,7 @@ function finishTransition(){
   // This layer is behind an opaque WebGL canvas. Updating its fallback is not part of the final frame.
   setTimeout(()=>{if(current!==photo||bgRequest!==request)return;bgLayer.style.backgroundImage='url("'+photo.url+'")';bgLayer.classList.toggle('tr-right-crop',photo.right)},550)
  }
- hero.classList.add('tr-weave-ready');loading=false;schedule();
+ hero.classList.add('tr-weave-ready');loading=false;schedule();scheduleAbstract();
  if(!x.from){basketry.element.style.opacity='1';primeNext();return}
  basketry.element.style.opacity='0';
  // The old pattern is already transparent. Give the optical frame time to present.
@@ -154,7 +154,13 @@ function finishTransition(){
   let start=null;const fade=now=>{if(current!==photo||bgRequest!==request)return;if(start===null)start=now;const t=Math.min(1,(now-start)/280);basketry.element.style.opacity=String(t*t*(3-2*t));if(t<1)requestAnimationFrame(fade);else primeNext()};requestAnimationFrame(fade)
  },80))
 }
-function visibility(){if(!active()){clearTimeout(cycleTimer);finishTransition()}else schedule()}
+let abstractTimer=0,abstractEnd=0,wasActive=active();
+const abstractField=document.createElement('canvas');abstractField.className='tr-abstract-field';abstractField.setAttribute('aria-hidden','true');abstractField.width=320;abstractField.height=200;
+const ag=abstractField.getContext('2d'), pixels=ag.createImageData(320,200);
+for(let y=0;y<200;y++)for(let x=0;x<320;x++){const i=(y*320+x)*4,u=x/320,v=y/200,n=(Math.random()-.5)*24,p=Math.max(0,1-Math.hypot((u-.35)*.8,(v-.15)*.85)),r=Math.max(0,1-Math.hypot((u-.95)*1.2,(v-.95)*1.1));pixels.data[i]=28+65*p+35*r+n;pixels.data[i+1]=12+32*p+9*(1-u)+n;pixels.data[i+2]=36+57*p-35*r+n;pixels.data[i+3]=255}ag.putImageData(pixels,0,0);hero.append(abstractField);
+function stopAbstract(){clearTimeout(abstractTimer);clearTimeout(abstractEnd);hero.classList.remove('tr-abstract-active')}
+function scheduleAbstract(){stopAbstract();if(!active()||opticsPreview||specimenPreview||reduced.matches||!current?.url.endsWith('/06.jpg'))return;abstractTimer=setTimeout(()=>{if(!active()||!current?.url.endsWith('/06.jpg'))return;hero.classList.add('tr-abstract-active');abstractEnd=setTimeout(()=>hero.classList.remove('tr-abstract-active'),3800)},6500)}
+function visibility(){const now=active();if(!now){clearTimeout(cycleTimer);finishTransition();stopAbstract()}else{if(!wasActive&&current&&!transition){sizeSurface();optics.image(current.img,current.right);scheduleAbstract()}schedule()}wasActive=now}
 new MutationObserver(visibility).observe(hero,{attributes:true,attributeFilter:['hidden']});
 new MutationObserver(visibility).observe(document.body,{attributes:true,attributeFilter:['class']});
 document.addEventListener('visibilitychange',visibility);
@@ -162,7 +168,7 @@ document.addEventListener('visibilitychange',visibility);
 if(opticsPreview)try{const saved=localStorage.getItem('tr-bg-preview-v2');const found=bgFiles.indexOf(saved);if(found>=0)bgIndex=found}catch{}
 if(!opticsPreview){surface.className='tr-transition-surface';surface.setAttribute('aria-hidden','true');hero.prepend(surface);sizeSurface();composite(null,null,0);optics.image(surface,false,false)}
 function previewBackground(index){
- clearTimeout(cycleTimer);finishTransition();clearTimeout(cycleTimer);loading=true;
+ clearTimeout(cycleTimer);finishTransition();stopAbstract();clearTimeout(cycleTimer);loading=true;
  bgIndex=(index+bgFiles.length)%bgFiles.length;
  const file=bgFiles[bgIndex],url='/assets/bg/'+file,request=++bgRequest;
  bgCounter.textContent=String(bgIndex+1).padStart(2,'0')+' / '+String(bgFiles.length).padStart(2,'0')+' · '+file.split('.')[0];
@@ -200,39 +206,33 @@ previewBackground(bgIndex);
 
 referenceGallery(document.querySelector('#reference-gallery'));installMineralAtlas(document.getElementById('minerals'));
 
-const archive = document.querySelector('#archive')
+const archive = document.querySelector('#archive');
+const diaryDate=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat(document.documentElement.lang||'en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)};
 try {
-  const entries = await api('archive')
+  const entries = await api('archive');
   for (const entry of entries) {
-    const article = element('article', '', 'archive-card')
-    const details = element('details')
-    const summary = element('summary')
-    summary.append(element('span', entry.title), element('span', [
-      entry.imageCount ? entry.imageCount + (entry.imageCount === 1 ? ' image' : ' images') : '',
-      entry.turnCount ? 'Dialogue' : ''
-    ].filter(Boolean).join(' · ') || 'Field note', 'meta'))
-    const content = element('div')
-    details.append(summary, content)
-    article.append(details)
-    let loading = false
-    let loaded = false
-    details.addEventListener('toggle', async () => {
-      if (!details.open || loading || loaded) return
-      loading = true
-      content.textContent = 'Loading entry…'
-      try {
-        const rendered = renderEntry(await api('archive?id=' + encodeURIComponent(entry.id)))
-        rendered.querySelector('h2').remove()
-        content.replaceChildren(rendered)
-        loaded = true
-      } catch {
-        content.textContent = 'This entry could not be opened.'
-      } finally { loading = false }
-    })
-    archive.append(article)
+    const article=element('article','','tr-diary-card'+(entry.imageCount>1?' tr-diary-multiple':'')+(entry.imageCount?' tr-diary-visual':''));
+    const details=element('details'), summary=element('summary'), cover=element('div','','tr-diary-cover'), info=element('div','','tr-diary-info');
+    cover.hidden=true;
+    const date=diaryDate(entry.entryDate||entry.createdAt);
+    const kind=entry.turnCount?'AI dialogue':entry.imageCount>1?'Image collection':entry.imageCount?'Photograph / image':'Field note';
+    const meta=element('p',[date,entry.location,kind].filter(Boolean).join(' · '),'tr-diary-meta');
+    const excerpt=element('p','','tr-diary-excerpt');excerpt.hidden=true;
+    info.append(meta,element('h3',entry.title),excerpt);
+    summary.append(cover,info);
+    const content=element('div','','tr-diary-content');
+    details.append(summary,content);article.append(details);archive.append(article);
+    let response, fetched=false;
+    const fetchEntry=()=>response||(response=api('archive?id='+encodeURIComponent(entry.id)).catch(e=>{response=null;throw e}));
+    const hydrate=async()=>{if(fetched)return;try{const data=await fetchEntry();if(fetched)return;fetched=true;
+      for(const image of (data.images||[]).slice(0,3)){const picture=element('img');picture.src=image.url;picture.alt=image.caption||'Study image';picture.loading='lazy';cover.append(picture)}
+      cover.hidden=!cover.childElementCount;
+      const preview=(data.notes||data.turns?.[0]?.question||'').trim();if(preview){excerpt.textContent=preview.length>230?preview.slice(0,227)+'…':preview;excerpt.hidden=false}
+    }catch{}};
+    if('IntersectionObserver' in window){const obs=new IntersectionObserver(items=>{if(items.some(x=>x.isIntersecting)){obs.disconnect();void hydrate()}},{rootMargin:'250px'});obs.observe(article)}else void hydrate();
+    details.addEventListener('toggle',async()=>{if(!details.open||content.dataset.loaded==='true')return;content.textContent='Loading entry…';
+      try{const data=await fetchEntry();const rendered=renderEntry(data);rendered.querySelector('h2')?.remove();content.replaceChildren(rendered);content.dataset.loaded='true';article.classList.add('tr-diary-open')}catch{content.textContent='This entry could not be opened.'}});
+    details.addEventListener('toggle',()=>article.classList.toggle('tr-diary-open',details.open));
   }
-  if (!entries.length) archive.append(element('p', 'No published entries yet.', 'meta'))
-} catch {
-  archive.append(element('p', 'The archive is temporarily unavailable.', 'meta'))
-}
-
+  if(!entries.length)archive.append(element('p','The first entries will appear here as the research unfolds.','tr-diary-empty'));
+} catch {archive.append(element('p','The archive is temporarily unavailable.','tr-diary-empty'))}
