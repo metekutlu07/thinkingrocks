@@ -8,31 +8,46 @@ function componentStage(x,y){
  if(a>=15&&b>=35)return 7;if(a>=22)return 6;if(b>=29)return 5;return 4;
 }
 function hash(x,y){const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)}
+// Two distinct image states, followed by a quiet continuous resolution.
 export function lithicWeave(hero){
  const canvas=document.createElement('canvas');canvas.className='tr-weave-canvas';canvas.setAttribute('aria-hidden','true');canvas.hidden=true;hero.prepend(canvas);
  const ctx=canvas.getContext('2d',{alpha:false}),reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let raf=0,resolve=null,previous=null;
- function cover(img,w,h,right){const s=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;ctx.drawImage(img,right?w-iw:(w-iw)/2,(h-ih)/2,iw,ih)}
+ function cover(target,img,w,h,right){const s=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;target.drawImage(img,right?w-iw:(w-iw)/2,(h-ih)/2,iw,ih)}
  function finish(){if(raf)cancelAnimationFrame(raf);raf=0;canvas.hidden=true;if(resolve){const f=resolve;resolve=null;f()}}
  function reveal(img,right=false){
   finish();if(!ctx||reduced.matches||hero.hidden||document.hidden){previous={img,right};return Promise.resolve()}
   const old=previous;previous={img,right};const w=Math.max(1,hero.clientWidth),h=Math.max(1,hero.clientHeight),scale=Math.min(1.5,1600/Math.max(w,h));canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-  const W=canvas.width,H=canvas.height,cell=Math.min(W/51,H/91),nx=Math.ceil(W/cell),ny=Math.ceil(H/cell),ox=(W-51*cell)/2,oy=(H-91*cell)/2,tiles=[];
-  // Preserve square cells and the entire central composition on any screen.
+  const W=canvas.width,H=canvas.height,cell=Math.min(W/51,H/91),ox=(W-51*cell)/2,oy=(H-91*cell)/2,tiles=[];
   const x0=Math.floor(-ox/cell),x1=Math.ceil((W-ox)/cell),y0=Math.floor(-oy/cell),y1=Math.ceil((H-oy)/cell);
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
    const wave=x>=0&&x<51&&y>=0&&y<91?Number(quadrant[Math.min(y,90-y)][Math.min(x,50-x)]):0;
-   const when=wave?.15+componentStage(x,y)*.57+(wave===2?1.2:0):6+hash(x,y)*2.7;
-   tiles.push({x:ox+x*cell,y:oy+y*cell,when});
+   const stage=componentStage(x,y),jitter=hash(x,y);
+   const left=Math.round(ox+x*cell),top=Math.round(oy+y*cell);
+   tiles.push({x:left,y:top,w:Math.round(ox+(x+1)*cell)-left,h:Math.round(oy+(y+1)*cell)-top,wave,erase:jitter*.32,when:wave===1?.035+stage*.105+jitter*.13:.035+stage*.075+jitter*.12});
   }
-  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(old)cover(old.img,W,H,old.right&&h>w);
+  function surface(photo,align){const c=document.createElement('canvas');c.width=W;c.height=H;cover(c.getContext('2d'),photo,W,H,align&&h>w);return c}
+  const normal=surface(img,right),negative=document.createElement('canvas');negative.width=W;negative.height=H;
+  const nc=negative.getContext('2d');nc.drawImage(normal,0,0);
+  // Read once, not every frame; actual RGB photographic negative, Safari-compatible.
+  const pixels=nc.getImageData(0,0,W,H),d=pixels.data;for(let i=0;i<d.length;i+=4){d[i]=255-d[i];d[i+1]=255-d[i+1];d[i+2]=255-d[i+2]}nc.putImageData(pixels,0,0);
+  const outgoing=old?surface(old.img,old.right):null;
+  const exit=outgoing?.34:0,black=.14,first=1.0,second=.8,hold=.45,settle=.55;
+  const begin=exit+black,beginSecond=begin+first,complete=beginSecond+second,resolveAt=complete+hold,total=resolveAt+settle;
+  function paint(source,predicate){ctx.save();ctx.beginPath();for(const p of tiles)if(predicate(p))ctx.rect(p.x,p.y,p.w,p.h);ctx.clip();ctx.drawImage(source,0,0);ctx.restore()}
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(outgoing)ctx.drawImage(outgoing,0,0);
   canvas.hidden=false;let start=null;
   return new Promise(done=>{resolve=done;function frame(now){
    if(hero.hidden||document.hidden||!document.body.classList.contains('archive-page')||reduced.matches){finish();return}
-   if(start===null)start=now;const t=Math.min(8.7,(now-start)/1000);
-   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(old)cover(old.img,W,H,old.right&&h>w);
-   ctx.save();ctx.beginPath();for(const p of tiles)if(p.when<=t){const x=Math.round(p.x),y=Math.round(p.y);ctx.rect(x,y,Math.round(p.x+cell)-x,Math.round(p.y+cell)-y)}ctx.clip();cover(img,W,H,right&&h>w);ctx.restore();
-   if(t<8.7)raf=requestAnimationFrame(frame);else{raf=0;const f=resolve;resolve=null;f?.();}
+   if(start===null)start=now;const t=Math.min(total,(now-start)/1000);
+   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+   if(t<exit){paint(outgoing,p=>p.erase>t)}
+   else if(t>=begin){
+    paint(normal,p=>p.wave===1&&p.when<=t-begin);
+    if(t>=beginSecond)paint(negative,p=>p.wave===2&&p.when<=t-beginSecond);
+    if(t>=resolveAt){const u=Math.min(1,(t-resolveAt)/settle);ctx.globalAlpha=u*u*(3-2*u);ctx.drawImage(normal,0,0);ctx.globalAlpha=1}
+   }
+   if(t<total)raf=requestAnimationFrame(frame);else{raf=0;const f=resolve;resolve=null;f?.();}
   }raf=requestAnimationFrame(frame)});
  }
  return {reveal,finish,reset(){finish();previous=null}};
