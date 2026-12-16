@@ -181,6 +181,7 @@ $('study').onchange=()=>load('/assets/bg/'+$('study').value);
 $('aspect').onclick=()=>{portrait=!portrait;$('aspect').textContent=portrait?'Full photograph':'Portrait view';rebuild()};
 const frameEl=$('canvas-frame');
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(frameEl.requestFullscreen)await frameEl.requestFullscreen();else{frameEl.classList.toggle('expanded');$('fullscreen').textContent=frameEl.classList.contains('expanded')?'Close':'Expand'}}catch(e){$('status').textContent='Fullscreen is unavailable in this browser.'}};
+frameEl.addEventListener('click',()=>{if(frameEl.classList.contains('expanded')){frameEl.classList.remove('expanded');$('fullscreen').textContent='Expand'}});
 ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
 if(matchMedia('(prefers-reduced-motion: reduce)').matches){paused=true;$('pause').textContent='Play'}
 load('/assets/bg/'+$('study').value);requestAnimationFrame(frame);
