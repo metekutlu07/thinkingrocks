@@ -8,3 +8,21 @@
     Content-Security-Policy = "default-src 'self'; style-src 'self' https://use.typekit.net https://p.typekit.net https://fonts.googleapis.com; font-src 'self' https://use.typekit.net https://p.typekit.net https://fonts.gstatic.com data:; img-src 'self' data: https://p.typekit.net https://use.typekit.net https://thumb.wikimedia.org https://villa-albertine.org; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
+
+# Unlisted experimental workspace; retain legacy direct access.
+[[redirects]]
+  from = "/experiments"
+  to = "/laboratories/index.html"
+  status = 200
+[[redirects]]
+  from = "/experiments/"
+  to = "/laboratories/index.html"
+  status = 200
+[[headers]]
+  for = "/experiments*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+[[headers]]
+  for = "/laboratories/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
