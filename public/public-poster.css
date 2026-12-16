@@ -631,3 +631,54 @@ html body.archive-page .tr-atlas-swatches{display:flex;flex-wrap:wrap;gap:3px}
 html body.archive-page .tr-atlas-swatches canvas{width:20px;height:20px;display:block;flex:none}
 html body.archive-page .tr-atlas-note{max-width:85ch;margin:26px 0}
 @media(max-width:700px){html body.archive-page .tr-atlas-layout{grid-template-columns:1fr}html body.archive-page .tr-atlas-toolbar label{display:none}html body.archive-page #atlas-image{max-height:none}html body.archive-page #about .tr-project-heading span{font-size:.64em}}
+
+/* Compact editorial navigation and journal */
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header{
+ min-height:0!important;height:56px!important;padding:0 5vw!important;box-sizing:border-box!important;align-items:center!important;justify-content:space-between!important;border:0!important;box-shadow:none!important;background:#000!important
+}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header::after,
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header::before{content:none!important;display:none!important}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header .tr-wordmark{display:block!important;position:static!important;color:#fff!important;font-size:clamp(16px,1.3vw,20px)!important;font-weight:600!important;white-space:nowrap;margin-right:auto!important;text-decoration:none!important}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header .tr-desktop-nav{padding:0!important;align-items:center!important;border:0!important;box-shadow:none!important}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header .tr-desktop-nav::before,
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header .tr-desktop-nav::after{display:none!important;content:none!important}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #about,
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #research,
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #minerals{inset:56px 0 0!important;padding-top:clamp(12px,2dvh,24px)!important}
+html body.archive-page #public-home .tr-journal-link,html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-journal-link{text-decoration:none!important;border:0!important}
+html body.archive-page #public-home .tr-journal-link:hover{text-decoration:underline!important;text-underline-offset:4px}
+html body.archive-page #public-home .tr-abstract-field{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity 1s ease;image-rendering:pixelated}
+html body.archive-page #public-home.tr-abstract-active .tr-abstract-field{opacity:1}
+html body.archive-page #about .tr-source-links{font-size:14px!important;line-height:1.55!important}
+html body.archive-page #research .tr-diary-heading{font:400 clamp(38px,5.2vw,70px)/1.07 var(--face,system-ui);letter-spacing:-.045em;color:#fff;margin:0 0 14px}
+html body.archive-page #research .tr-research-intro{max-width:70ch;margin:0 0 32px}
+html body.archive-page #research #archive{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 24px;align-items:start}
+html body.archive-page #research .tr-diary-card{min-width:0;border:0;border-top:1px solid #444;padding:0;margin:0;background:transparent}
+html body.archive-page #research .tr-diary-card details{border:0;background:none;margin:0;padding:0}
+html body.archive-page #research .tr-diary-card summary{display:block;cursor:pointer;list-style:none;padding:0;border:0;background:none;color:white}
+html body.archive-page #research .tr-diary-card summary::-webkit-details-marker{display:none}
+html body.archive-page #research .tr-diary-cover{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:0 0 14px;background:#111;overflow:hidden}
+html body.archive-page #research .tr-diary-cover[hidden]{display:none}
+html body.archive-page #research .tr-diary-cover img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+html body.archive-page #research .tr-diary-cover img:only-child{grid-column:1/-1;aspect-ratio:3/2}
+html body.archive-page #research .tr-diary-cover img:nth-child(3){grid-column:1/-1;aspect-ratio:3/1}
+html body.archive-page #research .tr-diary-info{padding:14px 0 8px}
+html body.archive-page #research .tr-diary-meta{font:400 12px/1.5 var(--mono,monospace);color:#aaa;margin:0 0 8px}
+html body.archive-page #research .tr-diary-info h3{font:500 clamp(20px,2vw,29px)/1.2 var(--face,system-ui);color:#fff;margin:0 0 10px;overflow-wrap:anywhere}
+html body.archive-page #research .tr-diary-excerpt{font-size:15px;line-height:1.5;color:#bbb;margin:0}
+html body.archive-page #research .tr-diary-open{grid-column:1/-1}
+html body.archive-page #research .tr-diary-open .tr-diary-cover{display:none}
+html body.archive-page #research .tr-diary-content{max-width:900px;margin:16px 0 24px;line-height:1.65}
+html body.archive-page #research .tr-diary-empty{grid-column:1/-1;color:#aaa;margin:12px 0 28px}
+html body.archive-page #research .tr-diary-atlas{margin:40px 0 0}
+@media(min-width:1000px){html body.archive-page #research .tr-diary-multiple:not(.tr-diary-open){grid-column:span 2}}
+@media(max-width:900px),(hover:none),(pointer:coarse){
+ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header{height:calc(58px + env(safe-area-inset-top))!important;padding-top:env(safe-area-inset-top)!important}
+ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #tr-public-menu{top:env(safe-area-inset-top)!important}
+ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #about,
+ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #research,
+ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #minerals{inset:calc(58px + env(safe-area-inset-top)) 0 0!important}
+ html body.archive-page #research #archive{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:570px){html body.archive-page #research #archive{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html body.archive-page #public-home .tr-abstract-field{display:none!important}}
