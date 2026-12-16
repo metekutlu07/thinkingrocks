@@ -8,7 +8,7 @@ async function verifyFont(family,nodes,label){
   const faces=await document.fonts.load('400 28px "'+family+'"',glyphs);
   const found=faces.some(face=>face.status==='loaded'&&face.family.replace(/["']/g,'').toLowerCase()===family.toLowerCase());
   if(!found)throw Error('No matching web font loaded');
-  status.textContent='Web font loaded';
+  status.textContent='';
  }catch(e){status.textContent='Font unavailable — no fallback shown';nodes.forEach(n=>n.classList.add('font-unavailable'));console.warn(family,e)}
 }
 Promise.all([verifyFont('phoreuscherokee',left,labels[1]),verifyFont('Noto Sans Cherokee',right,labels[0])]);
