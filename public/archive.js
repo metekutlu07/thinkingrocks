@@ -30,7 +30,7 @@ document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu()
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
-import { homepageBasketry } from "./homepage-basketry.js?v=7";
+import { homepageBasketry } from "./homepage-basketry.js?v=8";
 import { opticalLab } from "./optics.js?v=24";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
@@ -39,7 +39,7 @@ const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opti
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
 /* Temporary on-device poster comparison; no global choice is published. */
 const annotatedPreview=new URLSearchParams(location.search).get("annotations")==="1";
-const bgFiles=annotatedPreview?["06.jpg","07.jpg","10.jpg"]:["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
+const bgFiles=annotatedPreview?["04.jpeg","09.jpg","03.jpeg","02.jpeg","12.jpg","06.jpg","07.jpg","10.jpg"]:["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
 const bgLayer=document.querySelector('.tr-hero-background'),bgCounter=document.getElementById('tr-bg-counter');
 const hero=document.getElementById('public-home'),basketry=homepageBasketry(hero,{annotations:annotatedPreview});
 const captions={
@@ -72,7 +72,7 @@ function showMineralCaption(file){
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const surface=document.createElement('canvas'),paint=surface.getContext('2d',{alpha:false});
 let current=null,transition=null,animationFrame=0,bgIndex=annotatedPreview?0:2,bgRequest=0,cycleTimer=0,loading=false;
-const publicSequence=annotatedPreview?[0,1,2]:[2,5,8,0,4,7,10,1,3,6,9];let preloaded=null;
+const publicSequence=annotatedPreview?[0,1,2,3,4,5,6,7]:[2,5,8,0,4,7,10,1,3,6,9];let preloaded=null;
 function primeNext(){const i=publicSequence.indexOf(bgIndex),index=publicSequence[(i+1)%publicSequence.length];if(preloaded?.index===index)return;const img=new Image();img.decoding='async';img.src='/assets/bg/'+bgFiles[index];const ready=img.decode().catch(()=>null);preloaded={index,img,ready};ready.then(()=>{if(img.naturalWidth&&preloaded?.img===img)void basketry.prepare(img,bgFiles[index]==='06.jpg').catch(()=>{})});}
 const testSettings={enabled:true,res:92,tol:45,count:8,visible:3,rotate:true,rotation:4,colour:'bright',motion:'snake',speed:14,length:65,interval:1,opacity:88,glow:0};
 const settingsReady=opticsPreview?Promise.resolve():fetch('/api/background-animation',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(annotatedPreview)basketry.configure({...testSettings,...s,enabled:true,count:Math.max(3,s?.count||8),visible:3,length:Math.max(60,s?.length||65)});else if(s)basketry.configure(s)}).catch(()=>{if(annotatedPreview)basketry.configure(testSettings)});
