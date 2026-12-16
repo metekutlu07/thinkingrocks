@@ -11,4 +11,4 @@ async function verifyFont(family,nodes,label){
   status.textContent='Web font loaded';
  }catch(e){status.textContent='Font unavailable — no fallback shown';nodes.forEach(n=>n.classList.add('font-unavailable'));console.warn(family,e)}
 }
-Promise.all([verifyFont('phoreuscherokee',left,labels[0]),verifyFont('Noto Sans Cherokee',right,labels[1])]);
+Promise.all([verifyFont('phoreuscherokee',left,labels[1]),verifyFont('Noto Sans Cherokee',right,labels[0])]);
