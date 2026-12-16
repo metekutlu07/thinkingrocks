@@ -113,6 +113,17 @@ async function archiveContext(openStore, { sourceIds, findRelated, excludeId }, 
   return [...selected, ...matches.map(item => item.entry)].slice(0, 3)
 }
 
+function cleanBasketry(v) {
+  if (!v || typeof v.enabled !== 'boolean') throw new RangeError('Invalid background settings.')
+  const out={enabled:v.enabled}
+  for (const [k,min,max] of [['speed',2,60],['length',5,100],['interval',0,10],['glow',0,15],['opacity',10,100],['res',32,144],['tol',18,85],['count',1,15],['visible',1,15],['rotation',2,30]]) {
+    if(typeof v[k]!=='number'||!Number.isFinite(v[k])||v[k]<min||v[k]>max)throw new RangeError('Invalid '+k)
+    out[k]=v[k]
+  }
+  if(!['mean','pixel','invert','white','black','bright','glow'].includes(v.colour)||!['static','draw','snake','pulse','discovery'].includes(v.motion)||typeof v.rotate!=='boolean')throw new RangeError('Invalid contour mode')
+  return {...out,colour:v.colour,motion:v.motion,rotate:v.rotate}
+}
+
 export function createHandler({ env, openStore, upstreamFetch = fetch }) {
   return async request => {
     const url = new URL(request.url)
@@ -125,6 +136,9 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
     try {
       if (method === 'POST' && request.headers.get('origin') !== url.origin) {
         return json({ error: 'Request must come from this site.' }, 403)
+      }
+      if (path === '/api/background-animation' && method === 'GET') {
+        return json(await (await openStore()).get('settings/background-animation', {type:'json'}) || {enabled:false})
       }
       if (path === '/api/archive' && method === 'GET') {
         return await readCollection(await openStore(), 'published/', url.searchParams.get('id'))
@@ -143,6 +157,11 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         return json(result, status)
       }
       if (!hasSession(request, secret)) return json({ error: 'Sign in to open the studio.' }, 401)
+      if (path === '/api/background-animation' && method === 'POST') {
+        const settings=cleanBasketry(await body(request))
+        await (await openStore()).setJSON('settings/background-animation',settings)
+        return json(settings)
+      }
       if (path === '/api/session' && method === 'GET') return json(session)
       if (path === '/api/logout' && method === 'POST') {
         return json({}, 200, { 'Set-Cookie': sessionCookie('', 0, request) })
