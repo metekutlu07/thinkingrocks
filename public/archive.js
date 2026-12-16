@@ -40,6 +40,28 @@ if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-l
 const bgFiles=["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
 const bgLayer=document.querySelector('.tr-hero-background'),bgCounter=document.getElementById('tr-bg-counter');
 const hero=document.getElementById('public-home'),basketry=homepageBasketry(hero);
+const specimenNames={
+ '01.jpg':'Fractured mineral grains',
+ '02.jpeg':'Garnetiferous mica schist',
+ '03.jpeg':'Muscovite mica, kink folds',
+ '04.jpeg':'Lithium-rich pegmatite',
+ '05.jpg':'Folded mineral fabric',
+ '06.jpg':'Mineral grains in a fine-grained matrix',
+ '07.jpg':'Mineral crystals in thin section',
+ '08.jpg':'Striated mineral crystal',
+ '09.jpg':'Augite-bearing syenite',
+ '10.jpg':'Twinned mineral crystals',
+ '12.jpg':'Folded muscovite mica schist'
+};
+const specimenCaption=document.createElement('p');
+specimenCaption.className='tr-specimen-caption';
+hero.append(specimenCaption);
+function showSpecimen(file){
+ specimenCaption.textContent=specimenNames[file]+'. Polarized light micrograph.';
+ bgLayer.setAttribute('aria-label',specimenCaption.textContent);
+ specimenCaption.classList.remove('tr-caption-changing');
+}
+
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const surface=document.createElement('canvas'),paint=surface.getContext('2d',{alpha:false});
 let current=null,transition=null,animationFrame=0,bgIndex=2,bgRequest=0,cycleTimer=0,loading=false;
@@ -55,6 +77,7 @@ function composite(from,to,t){paint.globalAlpha=1;paint.fillStyle='#000';paint.f
 function finishTransition(){
  if(!transition)return;cancelAnimationFrame(animationFrame);const x=transition;transition=null;current=x.to;
  const photo=current,request=bgRequest;
+ showSpecimen(photo.url.split('/').pop());
  if(!x.gpu||!optics.settle()){composite(null,photo,1);surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+photo.url+'")';bgLayer.classList.toggle('tr-right-crop',photo.right);optics.image(photo.img,photo.right)}
  else{
   // This layer is behind an opaque WebGL canvas. Updating its fallback is not part of the final frame.
@@ -87,6 +110,7 @@ function previewBackground(index){
  const loaded=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg',to={img,right,url};
   if(opticsPreview){bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');loading=false;try{localStorage.setItem('tr-bg-preview-v2',file)}catch{}return}
   await settingsReady;if(request!==bgRequest)return;
+  specimenCaption.classList.add('tr-caption-changing');
   sizeSurface();
   if(!current){basketry.image(img,right);basketry.element.style.opacity='0'}
   transition={from:current,to,progress:0,gpu:false};transition.gpu=prepareShader(transition);
