@@ -331,8 +331,8 @@ html body.archive-page .tr-hero-title h1 .tr-wordmark-experiment:not(.tr-latin-t
  html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question{text-align:left!important}
  html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question .tr-concept{margin-left:0!important;margin-right:auto!important;text-align:left!important}
 }
-body.archive-page .tr-hero.tr-weave-ready:not(.tr-show-lab) .tr-specimen-caption:not(.tr-caption-changing){opacity:1}
-@media(max-width:700px){@media(max-height:550px) and (orientation:landscape){@media(prefers-reduced-motion:reduce){
+
+
 /* Mobile editorial alignment and live petrographic caption. */
 @media(max-width:900px){
  html body.archive-page .tr-hero:not(.tr-show-lab) .tr-credit{justify-self:start;align-items:flex-start!important;text-align:left!important}
