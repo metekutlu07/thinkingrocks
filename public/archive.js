@@ -30,7 +30,7 @@ document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu()
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
-import { homepageBasketry } from "./homepage-basketry.js?v=18";
+import { homepageBasketry } from "./homepage-basketry.js?v=19";
 import { opticalLab } from "./optics.js?v=24";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
@@ -40,8 +40,8 @@ if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-l
 /* Temporary on-device poster comparison; no global choice is published. */
 const annotatedPreview=new URLSearchParams(location.search).get("annotations")==="1";
 const specimenParam=new URLSearchParams(location.search).get("specimen");
-const specimenPreview=annotatedPreview&&["01","02","03","05","06","07","09","10","12"].includes(specimenParam);
-const bgFiles=specimenPreview?[specimenParam==="01"?"01.jpg":specimenParam==="02"?"02.jpeg":specimenParam==="03"?"03.jpeg":specimenParam==="05"?"05.jpg":specimenParam==="07"?"07.jpg":specimenParam==="09"?"09.jpg":specimenParam==="10"?"10.jpg":specimenParam==="12"?"12.jpg":"06.jpg"]:annotatedPreview?["04.jpeg","09.jpg","03.jpeg","02.jpeg","05.jpg","12.jpg","06.jpg","07.jpg","10.jpg","01.jpg"]:["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
+const specimenPreview=annotatedPreview&&["01","02","03","04","05","06","07","09","10","12"].includes(specimenParam);
+const bgFiles=specimenPreview?[specimenParam==="01"?"01.jpg":specimenParam==="02"?"02.jpeg":specimenParam==="03"?"03.jpeg":specimenParam==="04"?"04.jpeg":specimenParam==="05"?"05.jpg":specimenParam==="07"?"07.jpg":specimenParam==="09"?"09.jpg":specimenParam==="10"?"10.jpg":specimenParam==="12"?"12.jpg":"06.jpg"]:annotatedPreview?["04.jpeg","09.jpg","03.jpeg","02.jpeg","05.jpg","12.jpg","06.jpg","07.jpg","10.jpg","01.jpg"]:["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
 const bgLayer=document.querySelector('.tr-hero-background'),bgCounter=document.getElementById('tr-bg-counter');
 const hero=document.getElementById('public-home'),basketry=homepageBasketry(hero,{annotations:annotatedPreview});
 const captions={
