@@ -1,3 +1,4 @@
+import { specimens, formulas } from '/mineral-map.js?v=1';
 // Public overlay derived from the laboratory's colour segmentation and contour renderer.
 export function homepageBasketry(hero,{annotations=false}={}){
  const c=document.createElement('canvas');c.className='tr-basketry-overlay';c.setAttribute('aria-hidden','true');c.hidden=true;hero.append(c);
@@ -8,117 +9,7 @@ export function homepageBasketry(hero,{annotations=false}={}){
 let active=[],nextSwitch=Infinity,lastReplaced=null,prepared=null,prepToken=0,lastPaint=-Infinity;
 const fadeTime=.8;
 // Points are manually registered to the source photographs, not inferred from hue.
-const specimens={
- // Dunite, New Zealand: caption confirms olivine with accessory phlogopite, chromite and calcite.
- // Individual accessory grains are interpretive; points refer to the un-cropped source photograph.
- '01.jpg':[
-  {name:'Olivine',points:[[.31,.32],[.4,.48],[.15,.26],[.62,.39],[.73,.54],[.87,.22],[.93,.44],[.45,.73],[.51,.82],[.28,.41],[.36,.63],[.11,.61],[.64,.77],[.54,.06],[.55,.14],[.68,.09],[.61,.91],[.91,.83],[.24,.88],[.19,.84],[.75,.71],[.82,.91],[.12,.08],[.14,.42],[.37,.07]]},
-  {name:'Phlogopite',points:[[.065,.88],[.455,.035],[.59,.055]]},
-  {name:'Chromite',points:[[.30,.54],[.18,.74],[.83,.38],[.35,.82],[.87,.65],[.78,.96],[.51,.21]]},
-  {name:'Calcite',points:[[.77,.85],[.014,.69]]}
- ],
- '04.jpeg':[
-  {name:'Quartz',points:[[.075,.25],[.13,.37],[.19,.43],[.075,.53],[.18,.58],[.25,.62],[.12,.70],[.23,.73],[.15,.84],[.27,.85],[.20,.94],[.06,.79],[.08,.04],[.18,.32]]},
-  {name:'Lepidolite',points:[[.325,.43],[.38,.46],[.42,.51],[.48,.55],[.39,.60],[.46,.65],[.52,.68],[.55,.72],[.61,.69],[.65,.73],[.70,.78],[.74,.83],[.76,.86],[.53,.81],[.47,.76],[.33,.52],[.58,.59]]},
-  {name:'Elbaite',points:[[.28,.07],[.34,.12],[.42,.12],[.47,.18],[.32,.22],[.36,.29],[.43,.30],[.57,.18],[.62,.24],[.65,.29],[.69,.36],[.70,.43],[.64,.48],[.59,.41],[.84,.07],[.89,.1],[.94,.13],[.93,.035],[.80,.10]]},
-  {name:'Mica cleavage',points:[[.32,.45],[.36,.52],[.42,.57],[.45,.62],[.49,.68],[.54,.75],[.60,.70],[.66,.77],[.72,.84],[.58,.82],[.50,.72],[.40,.53]]},
-  {name:'Microfracture',points:[[.348,.093],[.417,.158],[.466,.206],[.455,.274],[.169,.445],[.127,.534],[.675,.408],[.592,.405],[.824,.330],[.863,.395]]},
-  {name:'Crystal boundary',points:[[.245,.315],[.285,.345],[.463,.354],[.493,.281],[.503,.169],[.756,.434],[.598,.546],[.301,.792],[.790,.881],[.779,.193],[.131,.11]]}
- ],
- // Augite-bearing syenite, Alfred Pasieka / SPL. Grain assignments are interpretive.
- '09.jpg':[
-  {name:'Augite candidate',points:[[.50,.49],[.53,.48],[.54,.53],[.47,.56],[.46,.51],[.55,.56],[.59,.48],[.51,.59],[.49,.62],[.80,.34],[.78,.37],[.61,.14],[.58,.22],[.42,.19]]},
-  {name:'Crystal rim',points:[[.537,.329],[.518,.356],[.481,.391],[.426,.459],[.38,.535],[.602,.401],[.618,.458],[.642,.504],[.617,.537],[.567,.588]]},
-  {name:'Alkali feldspar candidate',points:[[.21,.13],[.13,.31],[.018,.38],[.84,.165],[.90,.255],[.72,.445],[.55,.65],[.67,.76],[.71,.69],[.85,.94],[.34,.565],[.46,.22]]},
-  {name:'Feldspar candidate',points:[[.28,.306],[.24,.39],[.36,.355],[.39,.26],[.49,.13],[.66,.19],[.71,.23],[.79,.075],[.73,.36],[.81,.80],[.91,.824]]},
-  {name:'Mineral intergrowth',points:[[.25,.337],[.33,.336],[.36,.39],[.28,.44],[.32,.50],[.46,.30],[.53,.23],[.58,.17],[.68,.14],[.76,.49],[.76,.58],[.72,.62],[.08,.14],[.15,.095],[.21,.22],[.43,.44],[.37,.42],[.67,.59],[.74,.56],[.87,.29]]},
-  {name:'Alteration texture',points:[[.89,.50],[.93,.55],[.85,.58],[.88,.64],[.16,.65],[.19,.66],[.22,.71],[.31,.10],[.49,.047],[.52,.88],[.58,.94]]}
- ],
- // Muscovite kink folds (Alex Strekeisen, XPL, field of view 7 mm).
- // Bright differently oriented mica lamellae share one mineral identity.
- '03.jpeg':[
-  {name:'Muscovite',points:[[.40,.07],[.44,.15],[.51,.19],[.42,.34],[.49,.43],[.58,.44],[.35,.49],[.27,.55],[.31,.65],[.38,.73],[.45,.82],[.50,.84],[.53,.71],[.55,.61],[.64,.52],[.79,.15],[.85,.56],[.93,.89],[.06,.12],[.08,.38],[.14,.47],[.16,.62]]},
-  {name:'Folded muscovite',points:[[.17,.42],[.20,.50],[.12,.80],[.14,.86],[.78,.57],[.77,.79],[.81,.20],[.89,.38]]},
-  {name:'Kink fold',points:[[.18,.46],[.115,.81],[.22,.19]]},
-  {name:'Mica cleavage',points:[[.40,.66],[.28,.59],[.55,.36],[.66,.47],[.36,.79],[.09,.45]]},
-  {name:'Fold hinge',points:[[.185,.40],[.128,.78],[.79,.55],[.76,.78],[.84,.20]]},
-  {name:'Quartz candidate',points:[[.19,.25],[.24,.15],[.57,.08],[.63,.13],[.67,.67],[.71,.69],[.78,.71],[.65,.91],[.74,.94],[.97,.64],[.46,.75]]},
-  {name:'Dark mineral grain',points:[[.19,.32],[.80,.34],[.73,.46],[.87,.69],[.37,.94]]}
- ],
- // Garnetiferous mica schist: provisional assignments based on grain shape, cleavage and color.
- '02.jpeg':[
-  {name:'Muscovite',points:[[.12,.09],[.29,.43],[.37,.78],[.30,.90],[.66,.35],[.55,.52],[.51,.65],[.59,.48]]},
-  {name:'Biotite',points:[[.76,.43],[.85,.61],[.92,.68],[.96,.29],[.17,.35]]},
-  {name:'Garnet candidate',points:[[.22,.68],[.74,.75],[.73,.30]]},
-  {name:'Quartz / Feldspar',points:[[.50,.36],[.81,.42],[.63,.60],[.32,.27]]},
-  {name:'Mica',points:[[.35,.20],[.59,.71],[.52,.83],[.33,.56],[.19,.51],[.69,.55]]},
-  {name:'Mica candidate',points:[[.88,.29],[.23,.03],[.61,.17]]},
-  {name:'Mineral grain',points:[[.62,.24],[.57,.09],[.025,.73]]},
-  {name:'Optical extinction',points:[[.75,.68],[.843,.235]]},
-  {name:'Mineral inclusion',points:[[.47,.93],[.60,.895],[.83,.785],[.22,.20]]}
- ],
- // Folded mica schist. Photographer confirms muscovite as the bright platy mineral.
- '12.jpg':[
-  {name:'Fold hinge',points:[[.485,.465],[.465,.485],[.195,.48],[.205,.50],[.35,.59],[.515,.71],[.75,.815],[.79,.81]]},
-  {name:'Folded muscovite',points:[[.39,.30],[.415,.365],[.45,.435],[.465,.53],[.33,.48],[.27,.45],[.205,.425],[.31,.53],[.53,.39],[.57,.38],[.55,.65],[.27,.68],[.30,.76],[.71,.77]]},
-  {name:'Mica cleavage',points:[[.384,.18],[.415,.23],[.31,.39],[.31,.44],[.57,.36],[.87,.155],[.91,.54],[.32,.82],[.45,.78],[.44,.86],[.755,.79],[.81,.92]]},
-  {name:'Schistosity',points:[[.34,.10],[.55,.13],[.61,.14],[.52,.11],[.60,.29],[.66,.31],[.59,.48],[.69,.55],[.68,.74],[.60,.79],[.33,.89],[.17,.92]]},
-  {name:'Muscovite',points:[[.04,.135],[.14,.175],[.28,.07],[.48,.06],[.59,.045],[.65,.085],[.72,.10],[.84,.135],[.96,.21],[.10,.345],[.20,.365],[.28,.35],[.36,.41],[.38,.46],[.50,.36],[.625,.36],[.74,.35],[.86,.36],[.93,.48],[.79,.50],[.65,.60],[.66,.65],[.54,.56],[.46,.60],[.24,.63],[.15,.59],[.08,.72],[.17,.78],[.24,.82],[.33,.85],[.39,.86],[.45,.80],[.51,.755],[.56,.86],[.65,.89],[.75,.77],[.78,.86],[.85,.86],[.96,.86],[.13,.97],[.35,.97],[.59,.95],[.81,.95]]}
- ],
- // Quartz porphyry: provisional mineral identifications registered to the source photograph.
- '06.jpg':[
-  {name:'Quartz',points:[[.27,.46],[.38,.67]]},
-  {name:'Alkali feldspar',points:[[.82,.055]]},
-  {name:'Biotite',points:[[.71,.75],[.79,.74],[.24,.32],[.52,.13],[.23,.84]]},
-  {name:'Altered feldspar',points:[[.20,.09],[.54,.43],[.12,.46],[.34,.83],[.33,.75]]},
-  {name:'Quartz / Feldspar',points:[[.40,.08],[.66,.29],[.29,.57],[.84,.10],[.25,.025],[.70,.91],[.85,.97],[.62,.06],[.06,.62]]},
-  {name:'Mineral intergrowth',points:[[.34,.21],[.78,.22],[.17,.69]]},
-  {name:'Optical extinction',points:[[.18,.19],[.24,.24],[.70,.46],[.93,.48],[.35,.93]]},
-  {name:'Quartz-feldspar groundmass',points:[[.44,.37]]}
- ],
- // Zoned plagioclase phenocrysts. Core-rim variations confirmed by caption, compositions not measured.
- '07.jpg':[
-  {name:'Crystal core',points:[[.665,.813],[.67,.795],[.14,.525],[.46,.65],[.49,.738],[.69,.325]]},
-  {name:'Crystal rim',points:[[.61,.737],[.70,.737],[.754,.808],[.725,.91],[.584,.888],[.128,.84],[.127,.918],[.31,.76],[.096,.67],[.049,.60],[.075,.389],[.568,.29],[.386,.095]]},
-  {name:'Plagioclase growth zone',points:[[.66,.855],[.71,.872],[.613,.852],[.17,.837],[.18,.92],[.302,.069],[.326,.105],[.429,.46],[.464,.477],[.492,.637],[.574,.36],[.742,.294],[.215,.71]]},
-  {name:'Zoned plagioclase',points:[[.666,.76],[.714,.774],[.609,.79],[.23,.675],[.257,.693],[.359,.849],[.47,.54],[.505,.617],[.629,.222],[.679,.232],[.694,.261],[.621,.322],[.31,.065]]},
-  {name:'Plagioclase phenocryst',points:[[.25,.875],[.35,.90],[.393,.95],[.34,.045],[.376,.05],[.423,.49],[.525,.61],[.565,.57],[.578,.34],[.081,.535],[.845,.35],[.863,.31],[.82,.64]]},
-  {name:'Dark crystal zone',points:[[.25,.46],[.237,.565],[.32,.56],[.46,.25],[.52,.31],[.56,.40],[.63,.40],[.48,.8],[.49,.86],[.92,.05]]},
-  {name:'Feldspar microlites candidate',points:[[.14,.23],[.21,.23],[.25,.39],[.74,.50],[.76,.49],[.795,.55],[.815,.49],[.91,.54],[.95,.36],[.90,.69],[.84,.85],[.82,.96],[.57,.96],[.37,.21],[.21,.14]]},
-  {name:'Compositional zoning',points:[[.659,.826],[.69,.824],[.722,.821],[.602,.817],[.18,.872],[.215,.834],[.427,.52],[.519,.57],[.315,.706],[.573,.322]]},
-  {name:'Crystal boundary',points:[[.578,.789],[.758,.854],[.702,.932],[.121,.81],[.43,.958],[.39,.76],[.425,.445],[.807,.44],[.613,.268]]}
- ],
- // Folded quartz-muscovite schist (Alfred Pasieka / SPL).
- // Equant grey quartz grains alternate with brightly birefringent mica flakes.
- '05.jpg':[
-  {name:'Quartz',points:[[.135,.19],[.18,.225],[.284,.247],[.346,.27],[.425,.32],[.492,.34],[.535,.37],[.61,.425],[.635,.46],[.695,.465],[.752,.525],[.09,.38],[.13,.46],[.20,.50],[.29,.53],[.31,.625],[.225,.64],[.121,.77],[.433,.83],[.47,.84],[.75,.85],[.83,.87],[.93,.79]]},
-  {name:'Muscovite',points:[[.06,.105],[.14,.085],[.28,.05],[.34,.075],[.40,.11],[.55,.058],[.65,.063],[.73,.125],[.84,.112],[.93,.067],[.25,.32],[.30,.365],[.36,.41],[.43,.47],[.88,.425],[.96,.47],[.92,.59],[.83,.62],[.67,.66],[.57,.685],[.545,.735],[.42,.70],[.35,.785],[.23,.84],[.16,.90],[.055,.95],[.34,.95],[.57,.96],[.82,.94],[.93,.96]]},
-  {name:'Folded muscovite',points:[[.535,.53],[.56,.54],[.58,.565],[.705,.235],[.735,.265],[.76,.275],[.075,.65],[.07,.72],[.10,.81],[.14,.84],[.19,.79],[.23,.735]]},
-  {name:'Quartz-rich layer',points:[[.45,.31],[.52,.36],[.58,.405],[.66,.47],[.72,.49],[.15,.42],[.25,.49],[.34,.56],[.449,.84],[.78,.86]]},
-  {name:'Fold hinge',points:[[.585,.58],[.745,.29],[.08,.78],[.155,.85],[.23,.77],[.45,.655]]},
-  {name:'Schistosity',points:[[.32,.08],[.416,.15],[.39,.31],[.35,.395],[.92,.50],[.85,.56],[.78,.70],[.30,.82],[.49,.92],[.75,.96]]}
- ],
- // Garnet mica schist, Kindrogan, Scotland (Alfred Pasieka / SPL).
- // Mica and garnet assemblage confirmed; specific grain and mica species are interpretive.
- '11v.jpg':[
-  {name:'Muscovite candidate',points:[[.052,.041],[.12,.102],[.20,.045],[.317,.086],[.352,.135],[.431,.065],[.57,.156],[.65,.21],[.72,.13],[.87,.17],[.95,.31],[.92,.38],[.76,.36],[.66,.47],[.56,.52],[.48,.57],[.40,.63],[.31,.72],[.23,.77],[.12,.86],[.055,.94],[.43,.88],[.62,.81],[.80,.73],[.90,.64],[.83,.93],[.71,.96],[.51,.79],[.16,.41],[.083,.34],[.27,.33],[.34,.27]]},
-  {name:'Mica',points:[[.235,.12],[.16,.205],[.055,.385],[.291,.318],[.474,.237],[.548,.09],[.645,.065],[.571,.18],[.742,.434],[.818,.46],[.926,.35],[.13,.66],[.212,.604],[.292,.56],[.396,.60],[.58,.694],[.657,.667],[.74,.61],[.80,.58],[.62,.90],[.55,.94],[.40,.94],[.23,.94],[.35,.8],[.16,.8]]},
-  {name:'Garnet candidate',points:[[.80,.15],[.949,.15],[.571,.332],[.257,.506],[.271,.553],[.476,.511],[.755,.253],[.974,.23],[.876,.912],[.827,.962],[.033,.755]]},
-  {name:'Quartz candidate',points:[[.18,.282],[.206,.273],[.271,.269],[.385,.316],[.451,.125],[.473,.069],[.432,.294],[.23,.456],[.282,.423],[.307,.46],[.055,.485],[.043,.825],[.168,.663],[.54,.38],[.598,.337],[.681,.686],[.967,.767],[.97,.813],[.718,.828]]},
-  {name:'Mica cleavage',points:[[.12,.221],[.219,.199],[.36,.097],[.638,.12],[.748,.22],[.832,.22],[.788,.392],[.703,.493],[.58,.58],[.451,.69],[.365,.708],[.28,.764],[.167,.863],[.74,.913],[.88,.665],[.913,.937]]},
-  {name:'Schistosity',points:[[.10,.175],[.28,.165],[.38,.211],[.66,.28],[.77,.25],[.92,.48],[.83,.515],[.68,.575],[.57,.62],[.40,.75],[.29,.83],[.16,.945],[.45,.95],[.61,.91],[.745,.78]]}
- ],
- // Granite (Alfred Pasieka / SPL). Mineral assemblage confirmed; grain identities inferred from optical textures.
- '10.jpg':[
-  {name:'Plagioclase',points:[[.135,.49],[.18,.56],[.23,.59],[.28,.65],[.33,.75],[.19,.82],[.10,.74],[.045,.65],[.35,.93],[.25,.84],[.86,.22],[.91,.24]]},
-  {name:'Orthoclase candidate',points:[[.32,.15],[.40,.11],[.44,.22],[.26,.27],[.26,.39],[.75,.10],[.82,.065],[.92,.13],[.94,.39]]},
-  {name:'Feldspar twinning',points:[[.73,.41],[.76,.50],[.66,.47],[.72,.59],[.81,.69],[.84,.85],[.91,.91],[.95,.80],[.84,.25],[.16,.68]]},
-  {name:'Quartz candidate',points:[[.047,.16],[.056,.25],[.142,.075],[.85,.56],[.90,.64],[.77,.77]]},
-  {name:'Biotite candidate',points:[[.635,.26],[.55,.40],[.44,.49],[.52,.62],[.55,.79],[.61,.91],[.50,.90],[.57,.70],[.47,.38]]},
-  {name:'Chlorite candidate',points:[[.725,.195],[.602,.097],[.446,.72],[.48,.77],[.49,.84],[.52,.23],[.59,.18],[.43,.57]]},
-  {name:'Microfracture',points:[[.355,.19],[.48,.13],[.90,.05],[.965,.11],[.88,.59],[.14,.47]]}
- ]
-};
+
 function guidedRegions(img,align,w,h,grid,reg){
  if(!annotations||!img)return [];
  const defs=specimens[img.src.split('/').pop()]||[],k=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k,ox=align&&matchMedia('(orientation: portrait)').matches?w-iw:(w-iw)/2,oy=(h-ih)/2;
@@ -153,7 +44,7 @@ function guidedSelection(img,align,w,h,grid,reg,candidates){
  }
  return [...guided,...candidates.filter(r=>!guided.includes(r))].slice(0,Math.max(guided.length,val('count')));
 }
-const formulas={'Muscovite candidate':'KAl₂(AlSi₃O₁₀)(OH)₂','Plagioclase growth zone':'NaAlSi₃O₈–CaAl₂Si₂O₈','Crystal core':'Early crystal growth','Compositional zoning':'Changing Na/Ca composition','Augite candidate':'(Ca,Na)(Mg,Fe,Al)(Si,Al)₂O₆','Alkali feldspar candidate':'(K,Na)AlSi₃O₈','Feldspar candidate':'Aluminosilicate','Quartz-rich layer':'SiO₂','Schistosity':'Mineral alignment','Plagioclase':'NaAlSi₃O₈–CaAl₂Si₂O₈','Orthoclase candidate':'KAlSi₃O₈','Biotite candidate':'K(Mg,Fe)₃AlSi₃O₁₀(OH)₂','Chlorite candidate':'(Mg,Fe,Al)₆(Si,Al)₄O₁₀(OH)₈','Microfracture':'Crystal fracture','Quartz':'SiO₂','Quartz candidate':'SiO₂','Folded muscovite':'KAl₂(AlSi₃O₁₀)(OH,F)₂','Mica cleavage':'(001) basal plane','Kink fold':'Deformed mica layers','Fold hinge':'Mica foliation','Olivine':'(Mg,Fe)₂SiO₄','Phlogopite':'KMg₃(AlSi₃O₁₀)(OH,F)₂','Chromite':'FeCr₂O₄','Calcite':'CaCO₃','Garnet candidate':'(Fe,Mg,Mn,Ca)₃Al₂(SiO₄)₃','Mica':'Sheet silicate','Mica candidate':'Sheet silicate','Alkali feldspar':'(K,Na)AlSi₃O₈','Altered feldspar':'(K,Na)AlSi₃O₈ · parent','Biotite':'K(Mg,Fe)₃AlSi₃O₁₀(OH,F)₂','Quartz / Feldspar':'Phenocryst','Quartz-feldspar groundmass':'Polymineralic assemblage','Lepidolite':'K(Li,Al)₃(Si,Al)₄O₁₀(F,OH)₂','Elbaite':'Na(Li₁.₅Al₁.₅)Al₆(BO₃)₃Si₆O₁₈(OH)₄','Muscovite':'KAl₂(AlSi₃O₁₀)(OH,F)₂','Folded mica':'KAl₂(AlSi₃O₁₀)(OH)₂','Feldspar twinning':'(K,Na,Ca)(Al,Si)₄O₈','Zoned plagioclase':'NaAlSi₃O₈–CaAl₂Si₂O₈','Plagioclase phenocryst':'NaAlSi₃O₈–CaAl₂Si₂O₈'};
+
 let labelJobs=new Map(),fixedLabels=[],labelSource=null,labelSize='',labelStart=0,nextLabel=0,previousLabel=null;
 function queueLabel(points,r,alpha){
  if(!annotations||!points.length||alpha<.15)return;
