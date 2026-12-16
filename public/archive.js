@@ -30,7 +30,7 @@ document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu()
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
-import { homepageBasketry } from "./homepage-basketry.js?v=6";
+import { homepageBasketry } from "./homepage-basketry.js?v=7";
 import { opticalLab } from "./optics.js?v=24";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
@@ -38,9 +38,10 @@ const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
 /* Temporary on-device poster comparison; no global choice is published. */
-const bgFiles=["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
+const annotatedPreview=new URLSearchParams(location.search).get("annotations")==="1";
+const bgFiles=annotatedPreview?["06.jpg","07.jpg","10.jpg"]:["01.jpg","02.jpeg","03.jpeg","04.jpeg","05.jpg","06.jpg","07.jpg","08.jpg","09.jpg","10.jpg","12.jpg"];
 const bgLayer=document.querySelector('.tr-hero-background'),bgCounter=document.getElementById('tr-bg-counter');
-const hero=document.getElementById('public-home'),basketry=homepageBasketry(hero);
+const hero=document.getElementById('public-home'),basketry=homepageBasketry(hero,{annotations:annotatedPreview});
 const captions={
  "01.jpg":"Fractured mineral grains",
  "02.jpeg":"Garnetiferous mica schist",
@@ -60,7 +61,7 @@ if(!mineralCaption.isConnected)hero.append(mineralCaption);
 function showMineralCaption(file){
  const label=(captions[file]||'Mineral thin section')+' · Polarized light micrograph';
  const name=document.createElement('span'),method=document.createElement('span');
- name.textContent=captions[file]||'Mineral thin section';
+ name.textContent=(annotatedPreview?({'06.jpg':'Quartz porphyry','07.jpg':'Zoned plagioclase phenocrysts','10.jpg':'Granite with quartz and feldspars'})[file]:null)||captions[file]||'Mineral thin section';
  method.textContent='Polarized light micrograph';
  mineralCaption.replaceChildren(name,method);
  bgLayer.setAttribute('aria-label',label);
@@ -70,12 +71,13 @@ function showMineralCaption(file){
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const surface=document.createElement('canvas'),paint=surface.getContext('2d',{alpha:false});
-let current=null,transition=null,animationFrame=0,bgIndex=2,bgRequest=0,cycleTimer=0,loading=false;
-const publicSequence=[2,5,8,0,4,7,10,1,3,6,9];let preloaded=null;
+let current=null,transition=null,animationFrame=0,bgIndex=annotatedPreview?0:2,bgRequest=0,cycleTimer=0,loading=false;
+const publicSequence=annotatedPreview?[0,1,2]:[2,5,8,0,4,7,10,1,3,6,9];let preloaded=null;
 function primeNext(){const i=publicSequence.indexOf(bgIndex),index=publicSequence[(i+1)%publicSequence.length];if(preloaded?.index===index)return;const img=new Image();img.decoding='async';img.src='/assets/bg/'+bgFiles[index];const ready=img.decode().catch(()=>null);preloaded={index,img,ready};ready.then(()=>{if(img.naturalWidth&&preloaded?.img===img)void basketry.prepare(img,bgFiles[index]==='06.jpg').catch(()=>{})});}
-const settingsReady=opticsPreview?Promise.resolve():fetch('/api/background-animation',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(s)basketry.configure(s)}).catch(()=>{});
+const testSettings={enabled:true,res:92,tol:45,count:8,visible:3,rotate:true,rotation:4,colour:'bright',motion:'snake',speed:14,length:65,interval:1,opacity:88,glow:0};
+const settingsReady=opticsPreview?Promise.resolve():fetch('/api/background-animation',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(annotatedPreview)basketry.configure({...testSettings,...s,enabled:true,count:Math.max(3,s?.count||8),visible:3,length:Math.max(60,s?.length||65)});else if(s)basketry.configure(s)}).catch(()=>{if(annotatedPreview)basketry.configure(testSettings)});
 function active(){return !hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page')}
-function schedule(){clearTimeout(cycleTimer);if(!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},13000)}
+function schedule(){clearTimeout(cycleTimer);if(!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},annotatedPreview?18000:13000)}
 function sizeSurface(){const w=Math.max(1,hero.clientWidth),h=Math.max(1,hero.clientHeight),scale=Math.min(1.5,1600/Math.max(w,h));const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));if(surface.width!==cw)surface.width=cw;if(surface.height!==ch)surface.height=ch}
 function cover(photo,alpha=1,ctx=paint){if(!photo)return;const {img,right}=photo,w=ctx.canvas.width,h=ctx.canvas.height,s=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;ctx.globalAlpha=alpha;ctx.drawImage(img,right&&matchMedia('(orientation: portrait)').matches?w-iw:(w-iw)/2,(h-ih)/2,iw,ih);ctx.globalAlpha=1}
 function prepareShader(x){const make=photo=>{const c=document.createElement('canvas');c.width=surface.width;c.height=surface.height;const g=c.getContext('2d',{alpha:false});g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);cover(photo,1,g);return c};return optics.transition(make(x.from),make(x.to),x.from?shaderChoice:1)}
@@ -141,7 +143,7 @@ function previewBackground(index){
 }
 document.getElementById('tr-bg-prev').onclick=()=>previewBackground(bgIndex-1);
 document.getElementById('tr-bg-next').onclick=()=>previewBackground(bgIndex+1);
-document.addEventListener('keydown',e=>{if(opticsPreview&&document.body.classList.contains('archive-page')&&!document.getElementById('public-home').hidden&& !e.target.closest('input,textarea,select') && !document.getElementById('tr-menu-toggle').matches('[aria-expanded=true]')){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();previewBackground(bgIndex+(e.key==='ArrowRight'?1:-1))}}});
+document.addEventListener('keydown',e=>{if((opticsPreview||annotatedPreview)&&document.body.classList.contains('archive-page')&&!document.getElementById('public-home').hidden&& !e.target.closest('input,textarea,select') && !document.getElementById('tr-menu-toggle').matches('[aria-expanded=true]')){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();previewBackground(bgIndex+(e.key==='ArrowRight'?1:-1))}}});
 previewBackground(bgIndex);
 
 referenceGallery(document.querySelector('#reference-gallery'))
