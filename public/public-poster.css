@@ -595,3 +595,39 @@ html body.archive-page #public-home:not(.tr-show-lab) > .tr-mineral-caption{bott
  html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question .tr-concept{font-size:15px!important}
  html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-program{margin-bottom:5px!important}
 }
+
+/* Editorial project and public mineral atlas */
+html body.archive-page .tr-wordmark[hidden]{display:none!important}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header{background:#000!important;justify-content:flex-end!important;padding-bottom:14px!important}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #about,
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #research,
+html body.archive-page .tr-mineral-atlas{position:absolute;inset:clamp(72px,10dvh,100px) 0 0;overflow:auto;overscroll-behavior:contain;background:#000;padding:clamp(18px,3.8dvh,46px) max(5vw,calc((100vw - 1200px)/2)) 64px;border:0}
+html body.archive-page #about{padding-left:max(5vw,calc((100vw - 850px)/2));padding-right:max(5vw,calc((100vw - 850px)/2))}
+html body.archive-page #about .tr-project-heading{font:400 clamp(38px,5.2vw,70px)/1.07 var(--face,system-ui);letter-spacing:-.045em;margin:0 0 clamp(28px,4dvh,46px);color:#fff}
+html body.archive-page #about .tr-project-heading span{display:block;font-size:.57em;line-height:1.2;letter-spacing:-.035em;margin-top:8px;color:#ddd}
+html body.archive-page #about article{display:block;border:0;padding:0;margin:0 0 clamp(25px,3.2dvh,40px)}
+html body.archive-page #about article h3{font:500 clamp(20px,2vw,27px)/1.25 var(--face,system-ui);letter-spacing:-.02em;color:#eee;margin:0 0 8px}
+html body.archive-page #about article p{margin:0 0 10px;color:#d0d0d0;max-width:none;font:400 clamp(16px,1.35vw,19px)/1.67 var(--face,system-ui)}
+html body.archive-page #about .tr-project-credits{border-top:1px solid #333;margin-top:44px;padding-top:24px}
+html body.archive-page #about .tr-project-credits .meta{font:400 12px/1.65 var(--mono,monospace);color:#aaa;margin:0 0 14px;max-width:none}
+html body.archive-page #about .tr-project-credits strong{font-weight:600;color:#ddd}
+html body.archive-page .tr-mineral-atlas h2{font:400 clamp(32px,4vw,60px)/1.1 var(--face,system-ui);letter-spacing:-.045em;margin:0 0 14px;color:#fff}
+html body.archive-page .tr-atlas-intro{max-width:75ch;color:#bbb;line-height:1.6;margin:0 0 24px}
+html body.archive-page .tr-atlas-toolbar{display:flex;align-items:center;gap:12px;margin:0 0 18px}
+html body.archive-page .tr-atlas-toolbar select{max-width:100%;min-width:0;flex:0 1 420px;background:#111;color:#fff;border:1px solid #555;padding:10px;font:inherit}
+html body.archive-page .tr-atlas-toolbar button{padding:9px 14px;background:none;color:white;border:1px solid #555}
+html body.archive-page .tr-atlas-toolbar label{font-size:13px;color:#aaa}
+html body.archive-page .tr-atlas-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(250px,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+html body.archive-page .tr-atlas-figure{margin:0;min-width:0}
+html body.archive-page #atlas-image{display:block;width:100%;height:auto;max-height:none;object-fit:contain;cursor:crosshair;background:#111}
+html body.archive-page .tr-atlas-figure figcaption,html body.archive-page .tr-atlas-note{font-size:13px;color:#aaa;line-height:1.55;margin-top:12px}
+html body.archive-page #atlas-status{font-size:14px;color:white;line-height:1.5;margin:12px 0}
+html body.archive-page .tr-atlas-legend h3{font-size:17px;font-weight:500;margin:0 0 10px}
+html body.archive-page .tr-atlas-tag{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;background:transparent;color:#fff;border:0;border-bottom:1px solid #333;border-radius:0;text-align:left;width:100%;padding:12px 6px;cursor:pointer}
+html body.archive-page .tr-atlas-tag[aria-pressed="true"]{background:#252528}
+html body.archive-page .tr-atlas-tag strong,html body.archive-page .tr-atlas-tag small{display:block;font-size:14px;font-weight:500;line-height:1.4}
+html body.archive-page .tr-atlas-tag small{font-size:12px;color:#bbb;font-weight:400;margin-top:3px;overflow-wrap:anywhere}
+html body.archive-page .tr-atlas-swatches{display:flex;flex-wrap:wrap;gap:3px}
+html body.archive-page .tr-atlas-swatches canvas{width:20px;height:20px;display:block;flex:none}
+html body.archive-page .tr-atlas-note{max-width:85ch;margin:26px 0}
+@media(max-width:700px){html body.archive-page .tr-atlas-layout{grid-template-columns:1fr}html body.archive-page .tr-atlas-toolbar label{display:none}html body.archive-page #atlas-image{max-height:none}html body.archive-page #about .tr-project-heading span{font-size:.64em}}
