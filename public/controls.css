@@ -20,3 +20,7 @@
 /* Never expose fullscreen on touch-only or installed mobile interfaces, even before JS. */
 #fullscreen-section[hidden]{display:none!important}
 @media (hover:none), (pointer:coarse), (display-mode:standalone){#fullscreen-section{display:none!important}}
+
+#entry-gate #languages{display:flex;flex-wrap:wrap;width:min(100%,430px);gap:7px}
+#entry-gate #languages button{min-width:54px;padding:9px 10px}
+#entry-gate [data-lang="chr"]{font-family:"Noto Sans Cherokee",system-ui,sans-serif}

@@ -1,6 +1,8 @@
 let soundscape=null;
 import("/public-soundtrack.js?v=1").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
 const $=id=>document.getElementById(id),dict={en:['Language','Sound','Full screen','On','Off','Enter','Studio','Install web app','In Safari, tap Share, then Add to Home Screen. In other browsers, use the install option in the menu.'],fr:['Langue','Son','Plein écran','Oui','Non','Entrer','Studio','Installer l’application','Dans Safari, touchez Partager, puis Sur l’écran d’accueil.'],tr:['Dil','Ses','Tam ekran','Açık','Kapalı','Giriş','Stüdyo','Web uygulamasını yükle','Safari’de Paylaş, ardından Ana Ekrana Ekle seçeneğini kullanın.'],zh:['语言','声音','全屏','开启','关闭','进入','工作室','安装网页应用','在 Safari 中点击分享，然后选择添加到主屏幕。']},keys=['language','sound','fullscreen','on','off','enter','studio','install'];
+// Cherokee locale is staged; keep unreviewed interface strings in English.
+dict.chr=[...dict.en];dict.en[6]='Ulu Studio';dict.chr[6]='Ulu Studio';
 const ua=navigator.userAgent;
 const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const android=/Android/i.test(ua);
@@ -20,6 +22,7 @@ en:{ios:'Tap Share, then Add to Home Screen, then Add. Open Thinking Rocks from 
 fr:{ios:'Touchez Partager, puis Sur l’écran d’accueil et Ajouter.',chromeIOS:'Dans le menu Partager, choisissez Sur l’écran d’accueil si disponible, sinon ouvrez dans Safari.',mac:'Safari sur macOS Sonoma 14 ou ultérieur : Fichier → Ajouter au Dock. Sur Ventura, utilisez Chrome.',android:'Menu Chrome (⋮) → Ajouter à l’écran d’accueil → Installer.',other:'Utilisez l’option Installer l’application du navigateur.',full:'Le plein écran n’a pas pu être activé.'},
 tr:{ios:'Paylaş → Ana Ekrana Ekle → Ekle.',chromeIOS:'Paylaş menüsünden Ana Ekrana Ekle seçeneğini kullanın veya Safari’de açın.',mac:'macOS Sonoma 14 ve sonrası: Safari → Dosya → Dock’a Ekle. Ventura için Chrome kullanın.',android:'Chrome menüsü (⋮) → Ana ekrana ekle → Yükle.',other:'Tarayıcı menüsündeki uygulama yükleme seçeneğini kullanın.',full:'Tam ekran etkinleştirilemedi.'},
 zh:{ios:'点击分享，然后添加到主屏幕，再点击添加。',chromeIOS:'在分享菜单中选择添加到主屏幕（如可用），否则使用 Safari 打开。',mac:'macOS Sonoma 14 或更新版本：Safari → 文件 → 添加到程序坞。Ventura 请使用 Chrome。',android:'Chrome 菜单（⋮）→ 添加到主屏幕 → 安装。',other:'请使用浏览器菜单中的安装应用选项。',full:'无法启用全屏。'}};
+guides.chr=guides.en;
 function toggle(id,on,label){const b=$(id);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',dict[lang][label]);b.textContent=dict[lang][on?3:4]}
 function syncAppControls(){
  $('install').hidden=inApp()||installed||(chromium&&!android&&!prompt);
@@ -75,7 +78,7 @@ async function showScene(next,push=true){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=39');
+   if(!archiveModule)archiveModule=import('/archive.js?v=40');
    await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
