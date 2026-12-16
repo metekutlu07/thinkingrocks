@@ -30,7 +30,7 @@ document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu()
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
-import { homepageBasketry } from "./homepage-basketry.js?v=8";
+import { homepageBasketry } from "./homepage-basketry.js?v=9";
 import { opticalLab } from "./optics.js?v=24";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
