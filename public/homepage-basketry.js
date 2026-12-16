@@ -4,6 +4,7 @@ export function homepageBasketry(hero){
  const ctx=c.getContext('2d'),small=document.createElement('canvas'),sctx=small.getContext('2d',{willReadFrequently:true}),base=document.createElement('canvas'),bctx=base.getContext('2d');
  let source=null,right=false,settings={enabled:false},colour='invert',motion='snake',regions=[],selected=[],pixels=null,labels=null,W=64,H=45,elapsed=0,last=null,selectionOffset=0,raf=0,suspended=false;
  const val=id=>settings[id];
+ const gridResolution=()=>Math.max(1,Math.round(val('res')/(matchMedia('(max-width: 700px) and (pointer: coarse)').matches?1.5:1)));
 let active=[],nextSwitch=Infinity,lastReplaced=null,prepared=null,prepToken=0,lastPaint=-Infinity;
 const fadeTime=.8;
 const randomItem=a=>a[Math.floor(Math.random()*a.length)];
@@ -80,7 +81,7 @@ function choose(){
 }
 function analyze(){
  if(!source)return;
- W=val('res');H=Math.max(1,Math.round(W*c.height/c.width));
+ W=gridResolution();H=Math.max(1,Math.round(W*c.height/c.width));
  small.width=W;small.height=H;
  // Sample the identical crop used in the full-resolution image.
  sctx.drawImage(base,0,0,W,H);
@@ -176,7 +177,7 @@ function frame(now){
 async function prepare(img,align){
  const token=++prepToken;prepared=null;if(!settings.enabled||!hero.clientWidth||!hero.clientHeight)return;
  const w=hero.clientWidth,h=hero.clientHeight,scale=Math.min(1.5,1200/Math.max(w,h)),cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
- const gw=val('res'),gh=Math.max(1,Math.round(gw*ch/cw)),temp=document.createElement('canvas');temp.width=gw;temp.height=gh;
+ const gw=gridResolution(),gh=Math.max(1,Math.round(gw*ch/cw)),temp=document.createElement('canvas');temp.width=gw;temp.height=gh;
  const g=temp.getContext('2d',{willReadFrequently:true}),k=Math.max(gw/img.naturalWidth,gh/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;
  g.drawImage(img,align&&matchMedia('(orientation: portrait)').matches?gw-iw:(gw-iw)/2,(gh-ih)/2,iw,ih);
  const px=g.getImageData(0,0,gw,gh).data,lab=new Int32Array(gw*gh).fill(-1),reg=[],tol=val('tol');
