@@ -219,3 +219,7 @@ body.archive-page .tr-hero-question .tr-concept{font-size:clamp(16.15px,1.5675vw
  body.archive-page .tr-institution,body.archive-page .tr-program{font-size:17px}
  body.archive-page .tr-hero-question .tr-concept{font-size:13.3px}
 }
+
+/* Lithic weaving overlay, above optics and below poster text. */
+body.archive-page .tr-weave-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block;filter:brightness(.85)}
+body.archive-page .tr-weave-canvas[hidden]{display:none!important}
