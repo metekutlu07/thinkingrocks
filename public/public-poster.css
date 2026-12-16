@@ -331,12 +331,8 @@ html body.archive-page .tr-hero-title h1 .tr-wordmark-experiment:not(.tr-latin-t
  html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question{text-align:left!important}
  html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question .tr-concept{margin-left:0!important;margin-right:auto!important;text-align:left!important}
 }
-body.archive-page .tr-specimen-caption{position:absolute;z-index:9;right:5vw;bottom:max(18px,env(safe-area-inset-bottom));max-width:65%;margin:0;color:#fff;text-align:right;font:400 clamp(11px,1vw,13px)/1.35 var(--face,system-ui);text-shadow:0 1px 5px #000,0 0 8px #000;pointer-events:none;opacity:0;transition:opacity 180ms ease}
 body.archive-page .tr-hero.tr-weave-ready:not(.tr-show-lab) .tr-specimen-caption:not(.tr-caption-changing){opacity:1}
-@media(max-width:700px){body.archive-page .tr-specimen-caption{font-size:10px;max-width:calc(90% - 90px);bottom:max(20px,env(safe-area-inset-bottom))}}
-@media(max-height:550px) and (orientation:landscape){body.archive-page .tr-specimen-caption{bottom:8px;font-size:10px}}
-@media(prefers-reduced-motion:reduce){body.archive-page .tr-specimen-caption{transition:none}}
-
+@media(max-width:700px){@media(max-height:550px) and (orientation:landscape){@media(prefers-reduced-motion:reduce){
 /* Mobile editorial alignment and live petrographic caption. */
 @media(max-width:900px){
  html body.archive-page .tr-hero:not(.tr-show-lab) .tr-credit{justify-self:start;align-items:flex-start!important;text-align:left!important}
@@ -349,3 +345,10 @@ body.archive-page .tr-hero.tr-weave-ready .tr-mineral-caption:not(.tr-caption-ch
 @media(max-height:550px) and (orientation:landscape){body.archive-page .tr-mineral-caption{bottom:8px;font-size:10px}}
 body.archive-page .tr-show-lab .tr-mineral-caption{bottom:70px}
 @media(prefers-reduced-motion:reduce){body.archive-page .tr-mineral-caption{transition:none}}
+
+/* Single, two-line specimen label and lower mobile editorial group. */
+body.archive-page .tr-mineral-caption{font-size:20px;line-height:1.25;max-width:70%}
+body.archive-page .tr-mineral-caption span{display:block}
+@media(max-width:900px){body.archive-page .tr-mineral-caption{font-size:17px;max-width:calc(90% - 65px);bottom:max(20px,env(safe-area-inset-bottom))}}
+@media(max-width:700px) and (orientation:portrait){html body.archive-page .tr-hero:not(.tr-show-lab) .tr-poster{transform:translateY(clamp(12px,3dvh,28px))}}
+@media(max-height:550px) and (orientation:landscape){body.archive-page .tr-mineral-caption{font-size:15px;bottom:8px}}
