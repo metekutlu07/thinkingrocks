@@ -336,3 +336,16 @@ body.archive-page .tr-hero.tr-weave-ready:not(.tr-show-lab) .tr-specimen-caption
 @media(max-width:700px){body.archive-page .tr-specimen-caption{font-size:10px;max-width:calc(90% - 90px);bottom:max(20px,env(safe-area-inset-bottom))}}
 @media(max-height:550px) and (orientation:landscape){body.archive-page .tr-specimen-caption{bottom:8px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){body.archive-page .tr-specimen-caption{transition:none}}
+
+/* Mobile editorial alignment and live petrographic caption. */
+@media(max-width:900px){
+ html body.archive-page .tr-hero:not(.tr-show-lab) .tr-credit{justify-self:start;align-items:flex-start!important;text-align:left!important}
+ html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-title,
+ html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question{text-align:left!important;justify-self:start}
+}
+body.archive-page .tr-mineral-caption{position:absolute;z-index:9;right:5vw;bottom:max(18px,env(safe-area-inset-bottom));margin:0;max-width:65%;color:white;font:400 12px/1.35 var(--face,system-ui);text-align:right;text-shadow:0 1px 5px #000,0 0 12px #000;pointer-events:none;opacity:0;transition:opacity 220ms ease}
+body.archive-page .tr-hero.tr-weave-ready .tr-mineral-caption:not(.tr-caption-changing){opacity:1}
+@media(max-width:900px){body.archive-page .tr-mineral-caption{font-size:10px;max-width:60%;bottom:max(20px,env(safe-area-inset-bottom))}}
+@media(max-height:550px) and (orientation:landscape){body.archive-page .tr-mineral-caption{bottom:8px;font-size:10px}}
+body.archive-page .tr-show-lab .tr-mineral-caption{bottom:70px}
+@media(prefers-reduced-motion:reduce){body.archive-page .tr-mineral-caption{transition:none}}
