@@ -555,8 +555,19 @@ html body.archive-page #public-home:not(.tr-show-lab) > .tr-mineral-caption{bott
  html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-partner{
   font-size:clamp(14px,1.18vw,18px)!important;line-height:1.35!important;
  }
- html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question{grid-column:1!important}
- html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-credit{grid-column:2!important;justify-self:end!important}
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-title h1{
+  margin-bottom:clamp(9px,1.35dvh,17px)!important;
+ }
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question{grid-column:1!important;width:85%!important}
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question .tr-concept{
+  font-size:clamp(18px,1.54vw,25.65px)!important;
+ }
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-concept em{white-space:nowrap}
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-credit{
+  grid-column:2!important;justify-self:end!important;column-gap:clamp(11px,1.36vw,20.4px)!important;
+ }
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-program{margin-bottom:9px!important}
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-partner{font-weight:500!important}
  /* B: living mineral atlas, more breathing room and a separated right-hand proposition. */
  html[data-poster-study="b"] body.archive-page #public-home.tr-hero:not(.tr-show-lab)>.tr-poster{
   grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)!important;
@@ -576,4 +587,11 @@ html body.archive-page #public-home:not(.tr-show-lab) > .tr-mineral-caption{bott
  html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-credit{row-gap:2px!important}
  html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-institution{font-size:16px!important}
  html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-program{font-size:14px!important}
+}
+
+/* Maintain compact height accommodation for final desktop poster. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine) and (max-height:620px){
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-title h1{margin-bottom:6px!important}
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question .tr-concept{font-size:15px!important}
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-program{margin-bottom:5px!important}
 }
