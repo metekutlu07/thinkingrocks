@@ -12,7 +12,7 @@ const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function resetActive(){
  const pool=selected.slice();active=[];lastReplaced=null;
  const n=Math.min(val('visible'),pool.length);
- for(let i=0;i<n;i++){const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0];active.push({r,born:elapsed+i*.35,leaving:null})}
+ for(let i=0;i<n;i++){const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0];active.push({r,born:elapsed-fadeTime-i*.35,leaving:null})}
  nextSwitch=elapsed+switchDelay();
 
 }
@@ -183,5 +183,5 @@ function frame(now){
  function sync(){c.hidden=!settings.enabled||suspended||hero.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches;if(!c.hidden&&!raf){last=null;raf=requestAnimationFrame(frame)}if(c.hidden&&raf){cancelAnimationFrame(raf);raf=0}}
  new ResizeObserver(()=>{if(!hero.hidden)rebuild();sync()}).observe(hero);
  const obs=new MutationObserver(()=>{if(!hero.hidden&&source&&(!pixels||!c.width))rebuild();sync()});obs.observe(hero,{attributes:true,attributeFilter:['hidden']});
- return {configure(s){settings=s||{enabled:false};colour=settings.colour;motion=settings.motion;if(settings.enabled)rebuild();sync()},image(img,align){source=img;right=align;rebuild();sync()},suspend(v){suspended=v;sync()}};
+ return {element:c,configure(s){settings=s||{enabled:false};colour=settings.colour;motion=settings.motion;if(settings.enabled)rebuild();sync()},image(img,align){source=img;right=align;rebuild();sync()},suspend(v){suspended=v;sync()}};
 }

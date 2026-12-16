@@ -4,7 +4,7 @@ export function opticalLab(hero,{autonomous=false}={}){
  const canvas=hero.querySelector('#tr-optical-canvas'),select=hero.querySelector('#tr-optical-mode');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let mode=0,source=null,raf=0,last=0,dirty=true,texture=null,gl=null,program=null,uniforms={},buffer=null;
- let rightAlign=false, cropKey='';
+ let rightAlign=false, cropKey='', live=false;
  let sweep=null;
  function autoSweep(now){
   if(!sweep||now>=sweep.next){
@@ -75,7 +75,7 @@ export function opticalLab(hero,{autonomous=false}={}){
  texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.uniform1i(uniforms.image,0);return true;
  }catch(e){console.warn('Optical shader unavailable',e);gl=null;return false}}
  function upload(){if(!source||!init())return false;try{
- const r=hero.getBoundingClientRect();const portrait=matchMedia('(orientation: portrait)').matches;const sw=source.naturalWidth,sh=source.naturalHeight;const crop=rightAlign&&portrait&&r.width>0&&r.height>0;const cw=crop?Math.min(sw,sh*r.width/r.height):sw;const ch=crop?Math.min(sh,sw*r.height/r.width):sh;const sx=crop?sw-cw:0,sy=(sh-ch)/2;
+ const r=hero.getBoundingClientRect();const portrait=matchMedia('(orientation: portrait)').matches;const sw=source.naturalWidth||source.width,sh=source.naturalHeight||source.height;const crop=rightAlign&&portrait&&r.width>0&&r.height>0;const cw=crop?Math.min(sw,sh*r.width/r.height):sw;const ch=crop?Math.min(sh,sw*r.height/r.width):sh;const sx=crop?sw-cw:0,sy=(sh-ch)/2;
  cropKey=crop?r.width+'x'+r.height:'full';
  const max=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),scale=Math.min(1,max/Math.max(cw,ch));
  let im=source;if(scale<1||crop){im=document.createElement('canvas');im.width=Math.max(1,Math.round(cw*scale));im.height=Math.max(1,Math.round(ch*scale));im.getContext('2d').drawImage(source,sx,sy,cw,ch,0,0,im.width,im.height)}
@@ -86,7 +86,7 @@ export function opticalLab(hero,{autonomous=false}={}){
  function draw(now){raf=0;if(!mode||!visible()||!gl)return;
  const interval=1000/(mode===3||mode===4||mode===6?30:12);
  if(dirty||now-last>=interval){
- const r=hero.getBoundingClientRect();const key=rightAlign&&matchMedia('(orientation: portrait)').matches?r.width+'x'+r.height:'full';if(key!==cropKey&&!upload()){canvas.hidden=true;return;}const scale=Math.min(1.5,1600/Math.max(r.width,r.height,1));const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
+ const r=hero.getBoundingClientRect();const key=rightAlign&&matchMedia('(orientation: portrait)').matches?r.width+'x'+r.height:'full';if((live||key!==cropKey)&&!upload()){canvas.hidden=true;return;}const scale=Math.min(1.5,1600/Math.max(r.width,r.height,1));const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
  if(autonomous&&mode===3&&!reduced.matches){autoSweep(now);opticalResonance(point[0],strength);}
  point[0]+=(target[0]-point[0])*.13;point[1]+=(target[1]-point[1])*.13;strength+=(desired-strength)*.11;
@@ -109,5 +109,5 @@ export function opticalLab(hero,{autonomous=false}={}){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();canvas.hidden=true;gl=null;mode=0;select.value='0';hero.dataset.optical='0'});
  if(autonomous){select.value='3'}else{try{const saved=localStorage.getItem('tr-optics');select.value=/^[0-6]$/.test(saved||'')?saved:'6'}catch{select.value='6'}}
  canvas.hidden=true;setMode();
- return {image(img,alignRight=false){source=img;rightAlign=alignRight;if(mode){canvas.hidden=true;if(upload())start();else{select.value='0';setMode()}}}};
+ return {image(img,alignRight=false,dynamic=false){source=img;rightAlign=alignRight;live=dynamic;if(mode){if(upload()){dirty=true;stop();if(visible())draw(performance.now());}else{select.value='0';setMode()}}}};
 }
