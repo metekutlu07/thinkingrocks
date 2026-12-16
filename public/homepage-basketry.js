@@ -28,7 +28,7 @@ function guidedRegions(img,align,w,h,grid,reg){
    if(x<2||y<2||x>=w-2||y>=h-2)continue;
    const r=reg[grid[y*w+x]];
    if(!r||r.q.length<3||used.has(r.id))continue;
-   r.annotation=def.name;used.add(r.id);out.push(r);break;
+   r.annotation=def.name;used.add(r.id);out.push(r);
   }
  }
  return out;
@@ -38,51 +38,58 @@ function guidedSelection(img,align,w,h,grid,reg,candidates){
  const guided=guidedRegions(img,align,w,h,grid,reg);
  return [...guided,...candidates.filter(r=>!guided.includes(r))].slice(0,Math.max(guided.length,val('count')));
 }
-let labelJobs=new Map(),fixedLabels=[],labelSource=null,labelSize='',labelStart=0;
+const formulas={'Quartz':'SiO₂','Lepidolite':'K(Li,Al)₃(Si,Al)₄O₁₀(F,OH)₂','Elbaite':'Na(Li,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄','Muscovite':'KAl₂(AlSi₃O₁₀)(OH)₂','Folded mica':'KAl₂(AlSi₃O₁₀)(OH)₂','Feldspar twinning':'(K,Na,Ca)(Al,Si)₄O₈','Zoned plagioclase':'NaAlSi₃O₈–CaAl₂Si₂O₈','Plagioclase phenocryst':'NaAlSi₃O₈–CaAl₂Si₂O₈'};
+let labelJobs=new Map(),fixedLabels=[],labelSource=null,labelSize='',labelStart=0,nextLabel=0,previousLabel=null;
 function queueLabel(points,r,alpha){
- if(!annotations||!r.annotation||!points.length||alpha<.08)return;
- if(!labelJobs.has(r.id))labelJobs.set(r.id,{r});
+ if(!annotations||!points.length||alpha<.15)return;
+ const old=labelJobs.get(r.id);
+ if(!old||points.length>old.points.length)labelJobs.set(r.id,{r,points});
 }
 function paintLabels(){
  if(!annotations)return;
- const scale=c.width/Math.max(1,hero.clientWidth),font=Math.max(11,Math.min(14,hero.clientWidth*.028))*scale,margin=24*scale;
- ctx.save();ctx.font=font+'px ui-monospace, SFMono-Regular, Menlo, monospace';ctx.textBaseline='middle';ctx.lineWidth=scale*.75;ctx.shadowBlur=0;
+ const scale=c.width/Math.max(1,hero.clientWidth),font=Math.max(11,Math.min(14,hero.clientWidth*.028))*scale,smallFont=font*.82,margin=16*scale;
+ const family='px ui-monospace, SFMono-Regular, Menlo, monospace';
+ ctx.save();ctx.font=font+family;ctx.textBaseline='middle';ctx.lineWidth=scale*.75;ctx.shadowBlur=0;
  const size=c.width+'x'+c.height;
  if(labelSource!==source||labelSize!==size||elapsed<labelStart){
-  labelSource=source;labelSize=size;fixedLabels=[];labelStart=elapsed;
+  labelSource=source;labelSize=size;fixedLabels=[];labelStart=elapsed;nextLabel=elapsed+.25;previousLabel=null;
  }
- if(!fixedLabels.length){
- const heroRect=hero.getBoundingClientRect();
- const avoid=Array.from(document.querySelectorAll('.tr-poster > div,.tr-va-logo,.tr-mineral-caption,.tr-public-header,.tr-menu-toggle,#tr-menu-toggle')).map(el=>{const b=el.getBoundingClientRect();return {x:(b.left-heroRect.left)*scale,y:(b.top-heroRect.top)*scale,w:b.width*scale,h:b.height*scale}}).filter(b=>b.w&&b.h);
- const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
- const occupied=[];
- for(const r of selected.filter(r=>r.annotation).slice(0,5)){
-  const width=ctx.measureText(r.annotation).width;let found=null;
-  const points=r.paths?.[0]||r.q;
-  for(let i=0;i<points.length;i+=Math.max(1,Math.floor(points.length/18))){
-   const p=points[i],x=(p%W+.5)*c.width/W,y=(Math.floor(p/W)+.5)*c.height/H;
-   for(const [dx,dy] of [[12,-16],[-12,-16],[12,16],[-12,16],[22,0],[-22,0],[12,-42],[-12,42],[12,65],[-12,-65],[35,90],[-35,-90]]){
-    const tx=dx<0?x+dx*scale-width:x+dx*scale,ty=y+dy*scale,box={x:tx-4*scale,y:ty-font/2-4*scale,w:width+8*scale,h:font+8*scale};
-    if(box.x<margin||box.y<margin||box.x+box.w>c.width-margin||box.y+box.h>c.height-margin||[...avoid,...occupied].some(b=>intersects(box,b)))continue;
-    found={x,y,tx,ty,box,dx,width,name:r.annotation};break;
+ fixedLabels=fixedLabels.filter(l=>elapsed<l.end&&active.some(a=>a.r.id===l.id));
+ if(elapsed>=nextLabel&&fixedLabels.length<4){
+  nextLabel=elapsed+.65;
+  const heroRect=hero.getBoundingClientRect();
+  const avoid=Array.from(document.querySelectorAll('.tr-poster > div,.tr-va-logo,.tr-mineral-caption,.tr-public-header,.tr-menu-toggle,#tr-menu-toggle')).map(el=>{const b=el.getBoundingClientRect();return {x:(b.left-heroRect.left)*scale,y:(b.top-heroRect.top)*scale,w:b.width*scale,h:b.height*scale}}).filter(b=>b.w&&b.h);
+  const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  const jobs=[...labelJobs.values()].filter(j=>!fixedLabels.some(l=>l.id===j.r.id)).sort((a,b)=>Number(b.r.id!==previousLabel)-Number(a.r.id!==previousLabel)||Number(!!b.r.annotation)-Number(!!a.r.annotation));
+  for(const {r,points} of jobs){
+   const name=r.annotation||'Crystal boundary',formula=formulas[name]||'';
+   ctx.font=font+family;const nameWidth=ctx.measureText(name).width;
+   ctx.font=smallFont+family;const width=Math.max(nameWidth,ctx.measureText(formula).width);
+   const height=font+(formula?smallFont+3*scale:0);let found=null;
+   for(let i=0;i<points.length;i+=Math.max(1,Math.floor(points.length/18))){
+    const p=points[i],x=(p%W+.5)*c.width/W,y=(Math.floor(p/W)+.5)*c.height/H;
+    for(const [dx,dy] of [[10,-12],[-10,-12],[10,12],[-10,12],[18,0],[-18,0],[12,-24],[-12,24],[12,24],[-12,-24]]){
+     const tx=dx<0?x+dx*scale-width:x+dx*scale,ty=y+dy*scale,box={x:tx-3*scale,y:ty-font/2-3*scale,w:width+6*scale,h:height+6*scale};
+     if(box.x<margin||box.y<margin||box.x+box.w>c.width-margin||box.y+box.h>c.height-margin||[...avoid,...fixedLabels.map(l=>l.box)].some(b=>intersects(box,b)))continue;
+     found={x,y,tx,ty,box,dx,width,name,formula,id:r.id,born:elapsed,end:elapsed+.25+(name.length+formula.length)*.028+2+.28};break;
+    }
+    if(found)break;
    }
-   if(found)break;
+   if(found){fixedLabels.push(found);previousLabel=r.id;break}
   }
-  if(found){occupied.push(found.box);fixedLabels.push(found)}
  }
- }
- for(const [i,l] of fixedLabels.entries()){
-  const age=elapsed-labelStart-.55-i*1.6;if(age<0)continue;
-  const {x,y,tx,ty,dx,width,name}=l,progress=Math.min(1,age/.35);
-  ctx.globalAlpha=.95;ctx.strokeStyle='#fff';ctx.fillStyle='#fff';
-  const end=dx<0?tx+width+3*scale:tx-3*scale;
+ for(const l of fixedLabels){
+  const age=elapsed-l.born,{x,y,tx,ty,dx,width,name,formula}=l,progress=Math.min(1,age/.25);
+  ctx.globalAlpha=.95*Math.min(1,(l.end-elapsed)/.28);ctx.strokeStyle='#fff';ctx.fillStyle='#fff';
+  const end=dx<0?tx+width+2*scale:tx-2*scale;
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(end-x)*progress,y+(ty-y)*progress);ctx.stroke();
-  const n=Math.max(0,Math.floor((age-.35)/.045));ctx.fillText(name.slice(0,n),tx,ty);
+  const n=Math.max(0,Math.floor((age-.25)/.028));ctx.font=font+family;ctx.fillText(name.slice(0,n),tx,ty);
+  if(formula&&n>name.length){ctx.font=smallFont+family;ctx.fillText(formula.slice(0,n-name.length),tx,ty+font*.95+3*scale)}
  }
  ctx.restore();
 }
 const randomItem=a=>a[Math.floor(Math.random()*a.length)];
-const switchDelay=()=>val('rotation')*(.85+Math.random()*.3);
+const switchDelay=()=>annotations?2.8:val('rotation')*(.85+Math.random()*.3);
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function resetActive(){
  const pool=selected.slice();active=[];lastReplaced=null;
@@ -96,8 +103,8 @@ function updateActive(){
   const pool=selected.filter(r=>!active.some(x=>x.r===r));
   if(pool.length){lastReplaced=a.r;active[i]={r:randomItem(pool),born:elapsed,leaving:null}}else a.leaving=null;
  }}
- if(!settings.rotate||active.length>=selected.length||elapsed<nextSwitch)return;
- const eligible=active.filter(a=>a.leaving===null&&elapsed-a.born>=fadeTime&&(!annotations||!a.r.annotation));
+ if((!settings.rotate&&!annotations)||active.length>=selected.length||elapsed<nextSwitch)return;
+ const eligible=active.filter(a=>a.leaving===null&&elapsed-a.born>=fadeTime&&(!annotations||!fixedLabels.some(l=>l.id===a.r.id)));
  if(eligible.length){randomItem(eligible).leaving=elapsed;nextSwitch=elapsed+switchDelay()}
 }
 
