@@ -365,7 +365,13 @@ html body.archive-page #public-home.tr-show-lab > .tr-mineral-caption{bottom:70p
 /* Directional caption motion: enter from below, leave above. */
 html body.archive-page #public-home > .tr-mineral-caption[data-ready=true]{animation:tr-caption-enter 420ms ease-out both}
 html body.archive-page #public-home.tr-weave-ready > .tr-mineral-caption[data-ready=true]:not(.tr-caption-changing){opacity:1}
-html body.archive-page #public-home > .tr-mineral-caption[data-ready=true].tr-caption-changing{animation:tr-caption-exit 350ms ease-in both;opacity:unset!important}
+html body.archive-page #public-home > .tr-mineral-caption[data-ready=true].tr-caption-changing{animation:tr-caption-exit 350ms ease-in both;opacity:0}
 @keyframes tr-caption-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes tr-caption-exit{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-12px)}}
 @media(prefers-reduced-motion:reduce){html body.archive-page #public-home > .tr-mineral-caption[data-ready=true]{animation:none!important;opacity:1!important;transform:none!important}html body.archive-page #public-home > .tr-mineral-caption[data-ready=true].tr-caption-changing{opacity:0!important}}
+
+/* Register the caption to the visible menu stroke and institutional logo. */
+html body.archive-page #public-home:not(.tr-show-lab) > .tr-mineral-caption{bottom:calc(max(18px,env(safe-area-inset-bottom)) - .12em)!important}
+@media(max-width:900px),(hover:none),(pointer:coarse){html body.archive-page #public-home:not(.tr-show-lab) > .tr-mineral-caption{right:calc(max(5vw,env(safe-area-inset-right)) + 4px)!important}}
+@media(max-width:700px){html body.archive-page #public-home:not(.tr-show-lab) > .tr-mineral-caption{bottom:calc(max(20px,env(safe-area-inset-bottom)) - .12em)!important}}
+@media(max-height:550px) and (orientation:landscape){html body.archive-page #public-home:not(.tr-show-lab) > .tr-mineral-caption{bottom:calc(8px - .12em)!important}}
