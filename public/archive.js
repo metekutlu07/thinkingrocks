@@ -28,7 +28,7 @@ import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
 import { opticalLab } from "./optics.js?v=19";
-import { opticalAwakening } from "./optical-awakening.js?v=1";
+import { opticalAwakening } from "./optical-awakening.js?v=2";
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
