@@ -260,7 +260,7 @@ html body.archive-page .tr-public-header{transition:opacity 850ms ease}
 
 /* Desktop editorial composition and persistent top navigation. */
 .tr-desktop-nav{display:none}
-.tr-cherokee-greeting{font-family:"Noto Sans Cherokee",system-ui,sans-serif;font-size:clamp(20px,3vw,38px);margin:8px 0}
+.tr-cherokee-greeting{font-family:phoreuscherokee,"phoreus-cherokee","Noto Sans Cherokee",system-ui,sans-serif;font-size:clamp(20px,3vw,38px);margin:8px 0}
 .tr-cherokee-notice{font-size:12px;max-width:380px;margin:6px 0}
 .tr-cherokee-greeting[hidden],.tr-cherokee-notice[hidden]{display:none!important}
 @media(min-width:901px) and (hover:hover) and (pointer:fine){
@@ -278,12 +278,12 @@ html body.archive-page .tr-public-header{transition:opacity 850ms ease}
  html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question{grid-column:2;grid-row:3;justify-self:end;align-self:end;text-align:right!important;width:min(100%,480px)}
  html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question .tr-concept{margin-left:auto!important;margin-right:0!important;text-align:right!important}
 }
-[data-public-lang="chr"],[data-desktop-lang="chr"]{font-family:"Noto Sans Cherokee",system-ui,sans-serif!important}
+[data-public-lang="chr"],[data-desktop-lang="chr"]{font-family:phoreuscherokee,"phoreus-cherokee","Noto Sans Cherokee",system-ui,sans-serif!important}
 
 /* Responsive navigation: explicitly override legacy header rules. */
 html body.archive-page .tr-public-header .tr-desktop-nav{display:none!important}
 html body.archive-page .tr-public-header #tr-public-menu{display:block!important;margin-left:auto!important}
-.tr-wordmark-experiment{font-family:"Noto Sans Cherokee",var(--face),sans-serif!important;font-weight:500;letter-spacing:-.055em}
+.tr-wordmark-experiment{font-family:phoreuscherokee,"phoreus-cherokee","Noto Sans Cherokee",var(--face),sans-serif!important;font-weight:500;letter-spacing:-.055em}
 @media(min-width:901px) and (hover:hover) and (pointer:fine){
  html body.archive-page .tr-public-header{justify-content:flex-end!important;align-items:flex-start!important;padding-top:max(18px,env(safe-area-inset-top))!important}
  html body.archive-page .tr-public-header .tr-wordmark:not([hidden]){margin-right:auto}
@@ -295,3 +295,5 @@ html body.archive-page .tr-public-header #tr-public-menu{display:block!important
  html body.archive-page .tr-desktop-prefs>summary::marker{content:""}
  html body.archive-page .tr-desktop-prefs>summary::-webkit-details-marker{display:none}
 }
+
+[lang="chr"]{font-family:phoreuscherokee,"phoreus-cherokee","Noto Sans Cherokee",sans-serif}

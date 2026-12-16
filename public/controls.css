@@ -23,4 +23,4 @@
 
 #entry-gate #languages{display:flex;flex-wrap:wrap;width:min(100%,430px);gap:7px}
 #entry-gate #languages button{min-width:54px;padding:9px 10px}
-#entry-gate [data-lang="chr"]{font-family:"Noto Sans Cherokee",system-ui,sans-serif}
+#entry-gate [data-lang="chr"]{font-family:phoreuscherokee,"phoreus-cherokee","Noto Sans Cherokee",system-ui,sans-serif}
