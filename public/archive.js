@@ -58,10 +58,10 @@ const mineralCaption=hero.querySelector('.tr-mineral-caption')||document.createE
 mineralCaption.className='tr-mineral-caption';
 if(!mineralCaption.isConnected)hero.append(mineralCaption);
 function showMineralCaption(file){
- const label=(captions[file]||'Mineral thin section')+'. Polarized light micrograph.';
+ const label=(captions[file]||'Mineral thin section')+' · Polarized light micrograph';
  const name=document.createElement('span'),method=document.createElement('span');
  name.textContent=captions[file]||'Mineral thin section';
- method.textContent='Polarized light micrograph.';
+ method.textContent='Polarized light micrograph';
  mineralCaption.replaceChildren(name,method);
  bgLayer.setAttribute('aria-label',label);
  mineralCaption.classList.remove('tr-caption-changing');
