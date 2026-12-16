@@ -460,3 +460,108 @@ html body.archive-page #public-home:not(.tr-show-lab) > .tr-mineral-caption{bott
  html body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question .tr-concept{font-size:15px!important}
  html body.archive-page .tr-public-header .tr-desktop-nav{padding:18px 19px!important;gap:6px!important}
 }
+
+
+/* Opt-in desktop design studies: original texts and imagery, new editorial arrangements. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ html[data-poster-study] body.archive-page .tr-public-header{
+  padding:clamp(20px,4dvh,42px) 5vw 0!important;align-items:center!important;
+ }
+ html[data-poster-study] body.archive-page .tr-public-header .tr-desktop-nav{
+  width:auto!important;min-width:0!important;flex-direction:row!important;align-items:center!important;
+  justify-content:flex-end!important;padding:0!important;gap:clamp(15px,2.1vw,36px)!important;
+  font:400 clamp(13px,1.08vw,17px)/1.4 var(--face,system-ui)!important;
+ }
+ html[data-poster-study] body.archive-page .tr-desktop-nav::before,
+ html[data-poster-study] body.archive-page .tr-desktop-nav::after{display:none!important;content:none!important}
+ html[data-poster-study] body.archive-page .tr-desktop-prefs>summary{opacity:.85!important}
+ html[data-poster-study] body.archive-page .tr-desktop-pref-panel{right:0!important;top:calc(100% + 12px)!important}
+ html[data-poster-study] body.archive-page .tr-desktop-pref-panel>a{
+  display:block;padding:11px 10px 6px;border-top:1px solid #ffffff36;color:#fff;text-align:right;font:inherit;text-decoration:none;
+ }
+ html[data-poster-study] body.archive-page #public-home.tr-hero:not(.tr-show-lab)>.tr-poster{
+  grid-template-rows:auto minmax(16px,1fr) auto!important;column-gap:5vw!important;row-gap:0!important;
+  padding:clamp(90px,15dvh,154px) 5vw clamp(72px,11dvh,125px)!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-title{
+  width:100%!important;max-width:none!important;grid-column:1/-1!important;grid-row:1!important;align-self:start!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-title h1{
+  width:100%!important;max-width:100%!important;font-size:clamp(42px,8.5vw,142px)!important;
+  margin:0 0 clamp(12px,1.8dvh,22px)!important;line-height:1!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-title h1:has(.tr-latin-title){
+  font-size:clamp(40px,6.1vw,112px)!important;white-space:normal!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-subtitle{
+  font-size:clamp(20px,2vw,33px)!important;font-weight:400!important;line-height:1.2!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-author{
+  font-size:clamp(16px,1.35vw,22px)!important;font-weight:400!important;margin-top:8px!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-credit{
+  grid-row:3!important;display:grid!important;grid-template-columns:clamp(34px,4vw,62px) minmax(0,1fr);
+  column-gap:clamp(13px,1.6vw,24px)!important;row-gap:4px!important;
+  align-content:start!important;align-self:start!important;align-items:start!important;justify-self:start!important;
+  text-align:left!important;margin:0!important;max-width:100%!important;width:max-content!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-credit>.tr-va-logo{
+  position:static!important;grid-column:1!important;grid-row:1/5!important;align-self:start!important;
+  width:100%!important;max-width:62px!important;display:block!important;pointer-events:auto!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-credit>.tr-va-logo img{
+  max-height:56px!important;object-position:top left!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-credit>strong,
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-credit>span{grid-column:2!important;}
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-institution{
+  font-size:clamp(16px,1.35vw,22px)!important;font-weight:500!important;letter-spacing:normal!important;line-height:1.2!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-program{
+  font-size:clamp(14px,1.2vw,19px)!important;margin:0 0 5px!important;line-height:1.25!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-partner{
+  font-size:clamp(12px,1vw,15px)!important;line-height:1.3!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question{
+  grid-row:3!important;align-self:start!important;justify-self:start!important;text-align:left!important;width:100%!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question .tr-concept{
+  margin:0!important;text-align:left!important;font-size:clamp(19px,1.62vw,27px)!important;line-height:1.42!important;
+  max-width:none!important;font-weight:400!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-journal-link{
+  display:inline-flex!important;border:0!important;background:none!important;
+  padding:0 0 3px!important;margin-top:clamp(12px,2dvh,20px)!important;font-size:clamp(13px,1.15vw,17px)!important;
+  text-decoration:underline!important;text-underline-offset:5px!important;gap:9px!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab)>.tr-mineral-caption{
+  font-size:clamp(11px,.95vw,15px)!important;right:5vw!important;max-width:65%!important;
+ }
+ /* A: exhibition poster, dominant display title and lower-left proposition. */
+ html[data-poster-study="a"] body.archive-page #public-home.tr-hero:not(.tr-show-lab)>.tr-poster{
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)!important;
+ }
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-title{width:93%!important}
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question{grid-column:1!important}
+ html[data-poster-study="a"] body.archive-page #public-home:not(.tr-show-lab) .tr-credit{grid-column:2!important;justify-self:end!important}
+ /* B: living mineral atlas, more breathing room and a separated right-hand proposition. */
+ html[data-poster-study="b"] body.archive-page #public-home.tr-hero:not(.tr-show-lab)>.tr-poster{
+  grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)!important;
+ }
+ html[data-poster-study="b"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-title{width:72%!important}
+ html[data-poster-study="b"] body.archive-page #public-home:not(.tr-show-lab) .tr-credit{grid-column:1!important}
+ html[data-poster-study="b"] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question{grid-column:2!important;width:min(100%,480px)!important;justify-self:end!important}
+}
+@media(min-width:901px) and (hover:hover) and (pointer:fine) and (max-height:620px){
+ html[data-poster-study] body.archive-page #public-home.tr-hero:not(.tr-show-lab)>.tr-poster{
+  padding-top:clamp(58px,13dvh,80px)!important;padding-bottom:48px!important;
+ }
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-title h1{font-size:clamp(38px,6.3vw,87px)!important;margin-bottom:8px!important}
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-subtitle{font-size:19px!important}
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-author{font-size:15px!important}
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-hero-question .tr-concept{font-size:15px!important;line-height:1.35!important}
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-credit{row-gap:2px!important}
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-institution{font-size:16px!important}
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-program{font-size:14px!important}
+}
