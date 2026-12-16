@@ -1,11 +1,27 @@
-const names=['idle','thinking','speaking','wave','bored'],status=document.querySelector('#status'),canvas=document.querySelector('#screen'),ctx=canvas.getContext('2d',{alpha:false}),clips=new Map();let current='idle',pending=null,running=false,sequence=false,start=0,last=-1,rate=1,loading=false;
+// Native video playback preserves the original encoded resolution and frame rate.
+const names=['idle','thinking','speaking','wave','bored'],status=document.querySelector('#status'),stage=document.querySelector('#stage'),videos=new Map();
+let current='idle',pending=null,sequence=false,running=false,rate=1,ticket=0;
 const report=t=>status.textContent=t;
-const fps=20,size=320;
-function event(v,name,action){return new Promise((resolve,reject)=>{let timer;const clean=()=>{clearTimeout(timer);v.removeEventListener(name,ok);v.removeEventListener('error',bad)};const ok=()=>{clean();resolve()};const bad=()=>{clean();reject(new Error('Cannot decode '+name))};v.addEventListener(name,ok,{once:true});v.addEventListener('error',bad,{once:true});timer=setTimeout(bad,12000);try{action()}catch(e){clean();reject(e)}})}
-async function decode(name){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';await event(v,'loadeddata',()=>{v.src='/assets/ulu/'+name+'.mp4';v.load()});const scratch=document.createElement('canvas');scratch.width=scratch.height=size;const g=scratch.getContext('2d',{alpha:false});const frames=[];const count=Math.ceil(v.duration*fps);for(let i=0;i<count;i++){const t=Math.min(i/fps,v.duration-.025);if(Math.abs(v.currentTime-t)>.001)await event(v,'seeked',()=>v.currentTime=t);g.drawImage(v,0,0,size,size);frames.push(await createImageBitmap(scratch));if(name==='idle'&&i===0)ctx.drawImage(frames[0],0,0,canvas.width,canvas.height);if(i%10===0)report('Preparing '+name+' · '+Math.round(100*(i+1)/count)+'%')}v.removeAttribute('src');v.load();clips.set(name,frames)}
-async function prepare(){if(loading)return false;if(clips.size===names.length)return true;loading=true;try{for(const n of names)if(!clips.has(n))await decode(n);report('All clips ready');return true}catch(e){report(e.message+' — tap Play all to retry');return false}finally{loading=false}}
-function go(n,now=performance.now()){current=n;pending=null;start=now;last=-1;document.querySelectorAll('#states button').forEach(b=>b.classList.toggle('active',b.dataset.state===n));report('Playing '+n)}
-function draw(now){requestAnimationFrame(draw);if(!running)return;let frames=clips.get(current);if(!frames)return;let i=Math.floor((now-start)*fps*rate/1000);if(i>=frames.length){go(pending||(sequence?names[(names.indexOf(current)+1)%names.length]:current),now);frames=clips.get(current);i=0}if(i!==last){ctx.drawImage(frames[i],0,0,canvas.width,canvas.height);last=i}}requestAnimationFrame(draw);
-async function play(n,all){if(!await prepare())return;sequence=all;running=true;go(n)}
-for(const n of names){const b=document.createElement('button');b.textContent=n;b.dataset.state=n;b.onclick=()=>{sequence=false;if(running&&document.querySelector('#boundary').checked){pending=n;report(current+' → '+n)}else play(n,false)};document.querySelector('#states').append(b)}
-document.querySelector('#all').onclick=()=>play('idle',true);document.querySelector('#start').onclick=()=>play(current,false);document.querySelector('#pause').onclick=()=>{running=false;report('Paused')};document.querySelector('#speed').oninput=e=>{const now=performance.now();start=now-(now-start)*rate/(+e.target.value);rate=+e.target.value};report('Tap Play all. Clips are decoded into frames once before playback.');
+for(const name of names){
+ const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload=name==='idle'?'auto':'metadata';v.src='/assets/ulu/'+name+'.mp4';v.hidden=name!=='idle';v.setAttribute('aria-label','Ulu '+name);stage.append(v);videos.set(name,v);
+ v.addEventListener('ended',()=>{if(current!==name||!running)return;void play(pending||(sequence?names[(names.indexOf(name)+1)%names.length]:name),true)});
+ v.addEventListener('error',()=>{if(current===name){running=false;report('Unable to load '+name+' — select a state to retry')}});
+}
+function highlight(){document.querySelectorAll('#states button').forEach(b=>b.classList.toggle('active',b.dataset.state===current))}
+async function play(name,restart){
+ const id=++ticket,v=videos.get(name),previous=videos.get(current);pending=null;running=true;v.playbackRate=rate;
+ if(restart||v.ended){try{v.currentTime=0}catch{}}
+ // Keep the previous frame visible until the next original video is ready.
+ try{await v.play()}catch(e){if(id===ticket){running=false;report('Tap Start / Resume to play '+name)}return}
+ if(id!==ticket||!running){if(v!==videos.get(current)||!running)v.pause();return}
+ for(const [key,other] of videos){if(key!==name){other.pause();other.hidden=true}}
+ v.hidden=false;current=name;highlight();report('Playing '+name);
+ const next=videos.get(names[(names.indexOf(name)+1)%names.length]);if(sequence)next.preload='auto';
+}
+for(const name of names){const b=document.createElement('button');b.textContent=name;b.dataset.state=name;b.onclick=()=>{sequence=false;if(running&&!videos.get(current).ended&&document.querySelector('#boundary').checked&&name!==current){pending=name;report(current+' → '+name)}else void play(name,true)};document.querySelector('#states').append(b)}
+document.querySelector('#all').onclick=()=>{sequence=true;void play('idle',true)};
+document.querySelector('#start').onclick=()=>void play(current,false);
+document.querySelector('#pause').onclick=()=>{++ticket;running=false;for(const v of videos.values())v.pause();report('Paused')};
+document.querySelector('#speed').oninput=e=>{rate=+e.target.value;for(const v of videos.values())v.playbackRate=rate};
+window.addEventListener('pagehide',()=>{++ticket;running=false;for(const v of videos.values())v.pause()});
+highlight();report('Tap Play all or choose an animation.');
