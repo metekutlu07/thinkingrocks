@@ -352,3 +352,12 @@ body.archive-page .tr-mineral-caption span{display:block}
 @media(max-width:900px){body.archive-page .tr-mineral-caption{font-size:17px;max-width:calc(90% - 65px);bottom:max(20px,env(safe-area-inset-bottom))}}
 @media(max-width:900px) and (orientation:portrait){html body.archive-page #public-home.tr-hero:not(.tr-show-lab) > .tr-poster{transform:translateY(clamp(24px,4.5dvh,38px))!important;padding-top:clamp(65px,12dvh,115px)!important}}
 @media(max-height:550px) and (orientation:landscape){body.archive-page .tr-mineral-caption{font-size:15px;bottom:8px}}
+
+/* Specimen label: visible independently of legacy poster paragraph styles. */
+html body.archive-page #public-home > .tr-mineral-caption{display:block!important;position:absolute!important;z-index:30!important;right:5vw!important;bottom:max(24px,calc(env(safe-area-inset-bottom) + 10px))!important;left:auto!important;top:auto!important;width:max-content;max-width:70%;color:#fff!important;font-size:20px!important;line-height:1.25!important;text-align:right!important;visibility:hidden;opacity:0;pointer-events:none;text-shadow:0 1px 3px #000,0 0 8px #000,0 0 16px #000!important;transition:opacity 220ms ease}
+html body.archive-page #public-home.tr-weave-ready > .tr-mineral-caption[data-ready=true]{visibility:visible!important;opacity:1!important}
+html body.archive-page #public-home > .tr-mineral-caption[data-ready=true].tr-caption-changing{opacity:0!important}
+html body.archive-page #public-home > .tr-mineral-caption span{display:block!important;color:inherit!important}
+@media(max-width:900px){html body.archive-page #public-home > .tr-mineral-caption{font-size:clamp(14px,4vw,17px)!important;max-width:calc(90% - 85px);bottom:max(30px,calc(env(safe-area-inset-bottom) + 12px))!important}}
+html body.archive-page #public-home.tr-show-lab > .tr-mineral-caption{bottom:70px!important}
+@media(max-height:550px) and (orientation:landscape){html body.archive-page #public-home:not(.tr-show-lab) > .tr-mineral-caption{font-size:15px!important;bottom:8px!important}}
