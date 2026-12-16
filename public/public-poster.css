@@ -297,3 +297,14 @@ html body.archive-page .tr-public-header #tr-public-menu{display:block!important
 }
 
 [lang="chr"]{font-family:phoreuscherokee,"phoreus-cherokee","Noto Sans Cherokee",sans-serif}
+
+/* Vertical desktop navigation. One silhouette for the fill and line. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ html body.archive-page .tr-public-header .tr-desktop-nav{flex-direction:column;align-items:flex-end;justify-content:center;gap:12px;padding:42px 27px 43px;min-width:190px;white-space:nowrap;margin-left:auto!important}
+ html body.archive-page .tr-desktop-nav::before{display:none}
+ html body.archive-page .tr-desktop-nav::after{inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 310' preserveAspectRatio='none'%3E%3Cpath d='M36 1H184V9H200V18H211V28H219V282H211V292H200V301H184V309H36V301H20V292H9V282H1V28H9V18H20V9H36Z' fill='%23000' fill-opacity='.48' stroke='%23fff' stroke-opacity='.9' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+ html body.archive-page .tr-desktop-prefs>summary{text-align:right}
+ html body.archive-page .tr-desktop-pref-panel{right:calc(100% + 28px);top:0}
+ html body.archive-page .tr-hero h1{font-size:clamp(2.9rem,7.2vw,7.5rem);max-width:calc(100% - 220px)}
+}
+@media(max-width:900px),(hover:none),(pointer:coarse){html body.archive-page .tr-public-header .tr-desktop-nav{display:none!important}html body.archive-page .tr-public-header #tr-public-menu{display:block!important}}

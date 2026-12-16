@@ -11,7 +11,7 @@ function closePublicMenu(){document.querySelector('.tr-desktop-prefs')?.removeAt
 document.querySelector('[data-public-label="studio"]').addEventListener('click',closePublicMenu);document.querySelector('[data-public-label="labs"]')?.addEventListener('click',closePublicMenu);
 menuToggle.onclick=()=>{if(menuPanel.hidden){menuPanel.hidden=false;menuToggle.setAttribute('aria-expanded','true')}else closePublicMenu()};
 const menuLabels={en:['Home','Project','Appalachian Diaries','Sound','On','Off','Language','English','Explore Appalachian Diaries'],fr:['Accueil','Projet','Carnets des Appalaches','Son','Oui','Non','Langue','Français','Explorer le carnet'],tr:['Ana sayfa','Proje','Apalaş Günlükleri','Ses','Açık','Kapalı','Dil','Türkçe','Günlüğü keşfet'],zh:['首页','项目','阿巴拉契亚日记','声音','开启','关闭','语言','中文','探索研究日志']};
-menuLabels.chr=[...menuLabels.en];menuLabels.chr[7]='ᏣᎳᎩ';
+if(localStorage.getItem('tr-language')==='chr')localStorage.setItem('tr-language','en');
 function refreshPublicMenu(){
  const lang=localStorage.getItem('tr-language')||'en',t=menuLabels[lang]||menuLabels.en,on=localStorage.getItem('tr-sound')==='on';
  for(const [i,key] of ['home','project','archive'].entries())document.querySelector('[data-public-label="'+key+'"]').textContent=t[i];
@@ -29,8 +29,8 @@ document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu()
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
-import { homepageBasketry } from "./homepage-basketry.js?v=2";
-import { opticalLab } from "./optics.js?v=21";
+import { homepageBasketry } from "./homepage-basketry.js?v=3";
+import { opticalLab } from "./optics.js?v=22";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
@@ -43,15 +43,16 @@ const hero=document.getElementById('public-home'),basketry=homepageBasketry(hero
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const surface=document.createElement('canvas'),paint=surface.getContext('2d',{alpha:false});
 let current=null,transition=null,animationFrame=0,bgIndex=2,bgRequest=0,cycleTimer=0,loading=false;
-const publicSequence=[2,5,8,0,4,7,10,1,3,6,9];
+const publicSequence=[2,5,8,0,4,7,10,1,3,6,9];let preloaded=null;
+function primeNext(){const i=publicSequence.indexOf(bgIndex),index=publicSequence[(i+1)%publicSequence.length];if(preloaded?.index===index)return;const img=new Image();img.decoding='async';img.src='/assets/bg/'+bgFiles[index];const ready=img.decode().catch(()=>null);preloaded={index,img,ready};}
 const settingsReady=opticsPreview?Promise.resolve():fetch('/api/background-animation',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(s)basketry.configure(s)}).catch(()=>{});
 function active(){return !hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page')}
-function schedule(){clearTimeout(cycleTimer);if(!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},15000)}
+function schedule(){clearTimeout(cycleTimer);if(!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},13000)}
 function sizeSurface(){const w=Math.max(1,hero.clientWidth),h=Math.max(1,hero.clientHeight),scale=Math.min(1.5,1600/Math.max(w,h));surface.width=Math.max(1,Math.round(w*scale));surface.height=Math.max(1,Math.round(h*scale))}
 function cover(photo,alpha=1,ctx=paint){if(!photo)return;const {img,right}=photo,w=ctx.canvas.width,h=ctx.canvas.height,s=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;ctx.globalAlpha=alpha;ctx.drawImage(img,right&&matchMedia('(orientation: portrait)').matches?w-iw:(w-iw)/2,(h-ih)/2,iw,ih);ctx.globalAlpha=1}
 function prepareShader(x){const make=photo=>{const c=document.createElement('canvas');c.width=surface.width;c.height=surface.height;const g=c.getContext('2d',{alpha:false});g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);cover(photo,1,g);return c};return optics.transition(make(x.from),make(x.to),x.from?shaderChoice:1)}
 function composite(from,to,t){paint.globalAlpha=1;paint.fillStyle='#000';paint.fillRect(0,0,surface.width,surface.height);cover(from);cover(to,t)}
-function finishTransition(){if(!transition)return;cancelAnimationFrame(animationFrame);const x=transition;transition=null;current=x.to;composite(null,current,1);surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+current.url+'")';bgLayer.classList.toggle('tr-right-crop',current.right);optics.image(current.img,current.right);basketry.element.style.opacity='1';x.snapshot?.remove();hero.classList.add('tr-weave-ready');loading=false;schedule()}
+function finishTransition(){if(!transition)return;cancelAnimationFrame(animationFrame);const x=transition;transition=null;current=x.to;composite(null,current,1);surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+current.url+'")';bgLayer.classList.toggle('tr-right-crop',current.right);if(!x.gpu||!optics.settle())optics.image(current.img,current.right);if(x.from){basketry.image(current.img,current.right);basketry.suspend(false)}basketry.element.style.opacity='1';x.snapshot?.remove();hero.classList.add('tr-weave-ready');loading=false;primeNext();schedule()}
 function visibility(){if(!active()){clearTimeout(cycleTimer);finishTransition()}else schedule()}
 new MutationObserver(visibility).observe(hero,{attributes:true,attributeFilter:['hidden']});
 new MutationObserver(visibility).observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -64,23 +65,23 @@ function previewBackground(index){
  bgIndex=(index+bgFiles.length)%bgFiles.length;
  const file=bgFiles[bgIndex],url='/assets/bg/'+file,request=++bgRequest;
  bgCounter.textContent=String(bgIndex+1).padStart(2,'0')+' / '+String(bgFiles.length).padStart(2,'0')+' · '+file.split('.')[0];
- const img=new Image();
- img.onload=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg',to={img,right,url};
+ const cached=preloaded?.index===bgIndex?preloaded:null;const img=cached?cached.img:new Image();img.decoding='async';
+ const loaded=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg',to={img,right,url};
   if(opticsPreview){bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');loading=false;try{localStorage.setItem('tr-bg-preview-v2',file)}catch{}return}
   await settingsReady;if(request!==bgRequest)return;
   // Retain the outgoing motif field until the incoming field is fully visible.
   let snapshot=null;
   if(current&&!basketry.element.hidden){snapshot=document.createElement('canvas');snapshot.className='tr-basketry-overlay';snapshot.width=basketry.element.width;snapshot.height=basketry.element.height;snapshot.getContext('2d').drawImage(basketry.element,0,0);hero.insertBefore(snapshot,basketry.element)}
-  sizeSurface();composite(current,to,0);surface.style.visibility='visible';basketry.image(img,right);basketry.element.style.opacity='0';
+  sizeSurface();composite(current,to,0);surface.style.visibility='visible';if(current){basketry.suspend(true)}else{basketry.image(img,right);basketry.element.style.opacity='0'}
   // The fallback texture is the same composited canvas when WebGL is unavailable.
-  transition={from:current,to,snapshot,progress:0,gpu:false};transition.gpu=prepareShader(transition);const duration=current?1000:1600;
+  transition={from:current,to,snapshot,progress:0,gpu:false};transition.gpu=prepareShader(transition);const duration=current?720:1350;
   if(reduced.matches||!active()){finishTransition();return}
   let began=null;
-  function frame(now){if(!transition||request!==bgRequest)return;if(!active()){finishTransition();return}if(began===null)began=now;const t=Math.min(1,(now-began)/duration),q=transition.from?t:t*t*(3-2*t);transition.progress=q;if(transition.gpu)optics.progress(q);else composite(transition.from,to,q);basketry.element.style.opacity=String(q);if(snapshot)snapshot.style.opacity=String(1-q);if(t<1)animationFrame=requestAnimationFrame(frame);else finishTransition()}
+  function frame(now){if(!transition||request!==bgRequest)return;if(!active()){finishTransition();return}if(began===null)began=now;const t=Math.min(1,(now-began)/duration),q=transition.from?t:t*t*(3-2*t);transition.progress=q;if(transition.gpu)optics.progress(q);else composite(transition.from,to,q);if(!transition.from)basketry.element.style.opacity=String(q);if(snapshot)snapshot.style.opacity=String(1-.7*q);if(t<1)animationFrame=requestAnimationFrame(frame);else finishTransition()}
   animationFrame=requestAnimationFrame(frame)
  };
  img.onerror=()=>{if(request===bgRequest){bgCounter.textContent=file+' unavailable';hero.classList.add('tr-weave-ready');loading=false;schedule()}};
- img.src=url;
+ if(cached){cached.ready.then(()=>{if(img.naturalWidth)loaded();else img.onerror()})}else{img.onload=()=>{img.decode().catch(()=>{}).then(loaded)};img.src=url}
 }
 document.getElementById('tr-bg-prev').onclick=()=>previewBackground(bgIndex-1);
 document.getElementById('tr-bg-next').onclick=()=>previewBackground(bgIndex+1);
