@@ -6,7 +6,29 @@ function publicView(id){closePublicMenu();if(!publicViews.includes(id))id='publi
 document.querySelectorAll('.tr-public-header a[href^="#"],.tr-action[href^="#"],.tr-journal-link[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();publicView(a.hash.slice(1))}));
 document.addEventListener('public-access',()=>publicView('public-home'));const menu=document.getElementById('tr-public-menu'),langButton=document.getElementById('tr-menu-language'),soundButton=document.getElementById('tr-menu-sound'),langOptions=document.getElementById('tr-menu-languages');
 const menuToggle=document.getElementById('tr-menu-toggle'),menuPanel=document.getElementById('tr-menu-panel');
-const desktopNav=document.querySelector('.tr-desktop-nav');const desktopPrefs=document.createElement('details');desktopPrefs.className='tr-desktop-prefs';desktopPrefs.innerHTML='<summary aria-label="Preferences">Settings</summary><div class="tr-desktop-pref-panel"><button type="button" class="tr-desktop-sound"></button><div class="tr-desktop-langs"></div></div>';desktopNav.append(desktopPrefs);const desktopSound=desktopPrefs.querySelector('.tr-desktop-sound');desktopSound.onclick=()=>soundButton.click();document.querySelectorAll('[data-public-lang]').forEach(b=>{const copy=b.cloneNode(true);copy.removeAttribute('data-public-lang');copy.dataset.desktopLang=b.dataset.publicLang;copy.onclick=()=>{b.click();desktopPrefs.open=false};desktopPrefs.querySelector('.tr-desktop-langs').append(copy)});
+const desktopNav=document.querySelector('.tr-desktop-nav');const desktopPrefs=document.createElement('details');desktopPrefs.className='tr-desktop-prefs';desktopPrefs.innerHTML='<summary aria-label="Preferences">Settings</summary><div class="tr-desktop-pref-panel"><button type="button" class="tr-desktop-sound"></button><button type="button" class="tr-desktop-fullscreen" aria-pressed="false">Full Screen: Off</button><div class="tr-desktop-langs"></div></div>';desktopNav.append(desktopPrefs);const desktopSound=desktopPrefs.querySelector('.tr-desktop-sound');desktopSound.onclick=()=>soundButton.click();document.querySelectorAll('[data-public-lang]').forEach(b=>{const copy=b.cloneNode(true);copy.removeAttribute('data-public-lang');copy.dataset.desktopLang=b.dataset.publicLang;copy.onclick=()=>{b.click();desktopPrefs.open=false};desktopPrefs.querySelector('.tr-desktop-langs').append(copy)});
+
+
+const desktopFullscreen=desktopPrefs.querySelector('.tr-desktop-fullscreen');
+const fullscreenLabels={en:['Full Screen','On','Off'],fr:['Plein écran','Oui','Non'],tr:['Tam ekran','Açık','Kapalı'],zh:['全屏','开启','关闭']};
+function fullscreenActive(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+function refreshDesktopFullscreen(){
+ const t=fullscreenLabels[localStorage.getItem('tr-language')||'en']||fullscreenLabels.en;
+ const active=fullscreenActive();desktopFullscreen.textContent=t[0]+': '+t[active?1:2];
+ desktopFullscreen.setAttribute('aria-pressed',String(active));
+ desktopFullscreen.disabled=!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+}
+desktopFullscreen.addEventListener('click',async()=>{
+ try{
+  if(fullscreenActive()){const exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)await exit.call(document)}
+  else{const request=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;if(request)await request.call(document.documentElement)}
+  desktopFullscreen.removeAttribute('title');
+ }catch(e){desktopFullscreen.title='Fullscreen is unavailable in this browser or window.';console.warn('Fullscreen unavailable',e)}
+ refreshDesktopFullscreen();
+});
+document.addEventListener('fullscreenchange',refreshDesktopFullscreen);
+document.addEventListener('webkitfullscreenchange',refreshDesktopFullscreen);
+refreshDesktopFullscreen();
 
 /* Desktop design studies are opt-in, independent of the public homepage. */
 const posterStudy=new URLSearchParams(location.search).get('design');
@@ -35,6 +57,7 @@ menuToggle.onclick=()=>{if(menuPanel.hidden){menuPanel.inert=false;menuPanel.hid
 const menuLabels={en:['Home','Project','Appalachian Diaries','Sound','On','Off','Language','English','Explore Appalachian Diaries'],fr:['Accueil','Projet','Carnets des Appalaches','Son','Oui','Non','Langue','Français','Explorer le carnet'],tr:['Ana sayfa','Proje','Apalaş Günlükleri','Ses','Açık','Kapalı','Dil','Türkçe','Günlüğü keşfet'],zh:['首页','项目','阿巴拉契亚日记','声音','开启','关闭','语言','中文','探索研究日志']};
 if(localStorage.getItem('tr-language')==='chr')localStorage.setItem('tr-language','en');
 function refreshPublicMenu(){
+ refreshDesktopFullscreen();
  const lang=localStorage.getItem('tr-language')||'en',t=menuLabels[lang]||menuLabels.en,on=localStorage.getItem('tr-sound')==='on';
  for(const [i,key] of ['home','project','archive'].entries())document.querySelector('[data-public-label="'+key+'"]').textContent=t[i];
  soundButton.textContent=t[3]+': '+t[on?4:5];soundButton.setAttribute('aria-pressed',String(on));
