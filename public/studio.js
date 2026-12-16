@@ -67,7 +67,7 @@ function renderStudioTurn(turn) {
 }
 
 function blankEntry() {
-  return { title: '', notes: '', images: [], turns: [], model: '', source: 'Studio notebook' }
+  return { title: '', notes: '', images: [], turns: [], model: '', source: 'Studio notebook', entryDate: '', location: '' }
 }
 
 function activate(session) {
@@ -108,6 +108,8 @@ function updateControls() {
     input.disabled = busy
   }
   get('title').readOnly = busy
+  if(get('entry-date'))get('entry-date').readOnly=busy
+  if(get('entry-location'))get('entry-location').readOnly=busy
   get('notes').readOnly = busy
   voice.setBusy(busy)
 }
@@ -164,6 +166,8 @@ function openEntry(entry) {
   narration.clearReply()
   dirty = false
   get('title').value = active.title
+  if(get('entry-date'))get('entry-date').value=active.entryDate||''
+  if(get('entry-location'))get('entry-location').value=active.location||''
   get('notes').value = active.notes
   get('question').value = ''
   get('use-material').checked = Boolean(active.images.length)
@@ -335,6 +339,9 @@ window.addEventListener('beforeunload', event => {
   event.returnValue = true
 })
 
+if(!get('entry-date')){const anchor=get('title');const frag=document.createDocumentFragment();for(const [id,label,type] of [['entry-date','Entry date (optional)','date'],['entry-location','Location (optional)','text']]){const l=document.createElement('label');l.htmlFor=id;l.textContent=label;const input=document.createElement('input');input.id=id;input.type=type;if(type==='text'){input.maxLength=160;input.placeholder='City, region or field site'}frag.append(l,input)}anchor.after(frag)}
+get('entry-date').oninput=()=>{active.entryDate=get('entry-date').value;change()}
+get('entry-location').oninput=()=>{active.location=get('entry-location').value;change()}
 get('title').oninput = () => { active.title = get('title').value; change() }
 get('notes').oninput = () => { active.notes = get('notes').value; change() }
 
