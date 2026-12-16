@@ -1,3 +1,5 @@
-#tr-menu-toggle svg.tr-horizon-icon,.studio-menu>summary svg.tr-horizon-icon{display:block;flex:none;width:41.4px!important;height:41.4px!important;overflow:visible;transform:scaleY(1);transform-origin:center;transition:transform 300ms ease}
+#tr-menu-toggle svg.tr-horizon-icon,.studio-menu>summary svg.tr-horizon-icon{display:block;flex:none;width:58px!important;height:58px!important;overflow:visible;transform:scaleY(1);transform-origin:center;transition:transform 300ms ease}
 #tr-menu-toggle[aria-expanded="true"] svg.tr-horizon-icon,.studio-menu[open]>summary svg.tr-horizon-icon{transform:scaleY(-1)}
 @media(prefers-reduced-motion:reduce){#tr-menu-toggle svg.tr-horizon-icon,.studio-menu>summary svg.tr-horizon-icon{transition:none}}
+
+body.archive-page #tr-menu-toggle,body.archive-page #tr-menu-toggle:is(:hover,:active,:focus,[aria-expanded=true]){width:60px!important;height:60px!important}
