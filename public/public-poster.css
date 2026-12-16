@@ -249,3 +249,5 @@ html body.archive-page .tr-hero:not(.tr-show-lab) .tr-hero-question .tr-concept{
 body.archive-page .tr-margin-glyphs{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;opacity:0;transition:opacity 850ms ease}
 body.archive-page .tr-hero.tr-weave-ready:not(.tr-show-lab) .tr-margin-glyphs{opacity:1}
 @media(prefers-reduced-motion:reduce){body.archive-page .tr-margin-glyphs{transition:none}}
+
+body.archive-page .tr-basketry-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block}body.archive-page .tr-basketry-overlay[hidden],body.archive-page .tr-hero:not(.tr-weave-ready) .tr-basketry-overlay{display:none!important}
