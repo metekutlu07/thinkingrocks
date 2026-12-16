@@ -29,8 +29,8 @@ document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu()
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
-import { homepageBasketry } from "./homepage-basketry.js?v=4";
-import { opticalLab } from "./optics.js?v=23";
+import { homepageBasketry } from "./homepage-basketry.js?v=5";
+import { opticalLab } from "./optics.js?v=24";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
@@ -48,16 +48,34 @@ function primeNext(){const i=publicSequence.indexOf(bgIndex),index=publicSequenc
 const settingsReady=opticsPreview?Promise.resolve():fetch('/api/background-animation',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(s)basketry.configure(s)}).catch(()=>{});
 function active(){return !hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page')}
 function schedule(){clearTimeout(cycleTimer);if(!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},13000)}
-function sizeSurface(){const w=Math.max(1,hero.clientWidth),h=Math.max(1,hero.clientHeight),scale=Math.min(1.5,1600/Math.max(w,h));surface.width=Math.max(1,Math.round(w*scale));surface.height=Math.max(1,Math.round(h*scale))}
+function sizeSurface(){const w=Math.max(1,hero.clientWidth),h=Math.max(1,hero.clientHeight),scale=Math.min(1.5,1600/Math.max(w,h));const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));if(surface.width!==cw)surface.width=cw;if(surface.height!==ch)surface.height=ch}
 function cover(photo,alpha=1,ctx=paint){if(!photo)return;const {img,right}=photo,w=ctx.canvas.width,h=ctx.canvas.height,s=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;ctx.globalAlpha=alpha;ctx.drawImage(img,right&&matchMedia('(orientation: portrait)').matches?w-iw:(w-iw)/2,(h-ih)/2,iw,ih);ctx.globalAlpha=1}
 function prepareShader(x){const make=photo=>{const c=document.createElement('canvas');c.width=surface.width;c.height=surface.height;const g=c.getContext('2d',{alpha:false});g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);cover(photo,1,g);return c};return optics.transition(make(x.from),make(x.to),x.from?shaderChoice:1)}
 function composite(from,to,t){paint.globalAlpha=1;paint.fillStyle='#000';paint.fillRect(0,0,surface.width,surface.height);cover(from);cover(to,t)}
-function finishTransition(){if(!transition)return;cancelAnimationFrame(animationFrame);const x=transition;transition=null;current=x.to;if(!x.gpu)composite(null,current,1);surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+current.url+'")';bgLayer.classList.toggle('tr-right-crop',current.right);if(!x.gpu||!optics.settle())optics.image(current.img,current.right);if(x.from){const photo=current,snapshot=x.snapshot;requestAnimationFrame(()=>{setTimeout(()=>{if(current!==photo){snapshot?.remove();return}if(!basketry.activatePrepared(photo.img,photo.right)){basketry.prepare(photo.img,photo.right).then(()=>{if(current!==photo)return;if(!basketry.activatePrepared(photo.img,photo.right))basketry.image(photo.img,photo.right);basketry.suspend(false);basketry.element.style.opacity='1';snapshot?.remove();primeNext()}).catch(()=>{if(current===photo){basketry.image(photo.img,photo.right);basketry.suspend(false);basketry.element.style.opacity='1';snapshot?.remove();primeNext()}});return}basketry.suspend(false);basketry.element.style.opacity='1';snapshot?.remove();primeNext()},40)})}else{basketry.element.style.opacity='1';x.snapshot?.remove();primeNext()}hero.classList.add('tr-weave-ready');loading=false;schedule()}
+function finishTransition(){
+ if(!transition)return;cancelAnimationFrame(animationFrame);const x=transition;transition=null;current=x.to;
+ const photo=current,request=bgRequest;
+ if(!x.gpu||!optics.settle()){composite(null,photo,1);surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+photo.url+'")';bgLayer.classList.toggle('tr-right-crop',photo.right);optics.image(photo.img,photo.right)}
+ else{
+  // This layer is behind an opaque WebGL canvas. Updating its fallback is not part of the final frame.
+  setTimeout(()=>{if(current!==photo||bgRequest!==request)return;bgLayer.style.backgroundImage='url("'+photo.url+'")';bgLayer.classList.toggle('tr-right-crop',photo.right)},550)
+ }
+ hero.classList.add('tr-weave-ready');loading=false;schedule();
+ if(!x.from){basketry.element.style.opacity='1';primeNext();return}
+ basketry.element.style.opacity='0';
+ // The old pattern is already transparent. Give the optical frame time to present.
+ requestAnimationFrame(()=>setTimeout(async()=>{
+  if(current!==photo||bgRequest!==request)return;
+  try{if(!basketry.activatePrepared(photo.img,photo.right)){await basketry.prepare(photo.img,photo.right);if(current!==photo||bgRequest!==request)return;basketry.activatePrepared(photo.img,photo.right)}}catch(e){console.warn('Mineral overlay preparation',e)}
+  if(current!==photo||bgRequest!==request)return;
+  let start=null;const fade=now=>{if(current!==photo||bgRequest!==request)return;if(start===null)start=now;const t=Math.min(1,(now-start)/280);basketry.element.style.opacity=String(t*t*(3-2*t));if(t<1)requestAnimationFrame(fade);else primeNext()};requestAnimationFrame(fade)
+ },80))
+}
 function visibility(){if(!active()){clearTimeout(cycleTimer);finishTransition()}else schedule()}
 new MutationObserver(visibility).observe(hero,{attributes:true,attributeFilter:['hidden']});
 new MutationObserver(visibility).observe(document.body,{attributes:true,attributeFilter:['class']});
 document.addEventListener('visibilitychange',visibility);
-new ResizeObserver(()=>{if(!transition)return;finishTransition()}).observe(hero);
+
 if(opticsPreview)try{const saved=localStorage.getItem('tr-bg-preview-v2');const found=bgFiles.indexOf(saved);if(found>=0)bgIndex=found}catch{}
 if(!opticsPreview){surface.className='tr-transition-surface';surface.setAttribute('aria-hidden','true');hero.prepend(surface);sizeSurface();composite(null,null,0);optics.image(surface,false,false)}
 function previewBackground(index){
@@ -69,15 +87,23 @@ function previewBackground(index){
  const loaded=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg',to={img,right,url};
   if(opticsPreview){bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');loading=false;try{localStorage.setItem('tr-bg-preview-v2',file)}catch{}return}
   await settingsReady;if(request!==bgRequest)return;
-  // Retain the outgoing motif field until the incoming field is fully visible.
-  let snapshot=null;
-  if(current&&!basketry.element.hidden){snapshot=document.createElement('canvas');snapshot.className='tr-basketry-overlay';snapshot.width=basketry.element.width;snapshot.height=basketry.element.height;snapshot.getContext('2d').drawImage(basketry.element,0,0);hero.insertBefore(snapshot,basketry.element)}
-  sizeSurface();composite(current,to,0);surface.style.visibility='visible';if(current){basketry.suspend(true)}else{basketry.image(img,right);basketry.element.style.opacity='0'}
-  // The fallback texture is the same composited canvas when WebGL is unavailable.
-  transition={from:current,to,snapshot,progress:0,gpu:false};transition.gpu=prepareShader(transition);const duration=current?720:1350;
-  if(reduced.matches||!active()){finishTransition();return}
+  sizeSurface();
+  if(!current){basketry.image(img,right);basketry.element.style.opacity='0'}
+  transition={from:current,to,progress:0,gpu:false};transition.gpu=prepareShader(transition);
+  surface.style.visibility=transition.gpu?'hidden':'visible';if(!transition.gpu)composite(current,to,0);
+  const duration=current?720:1350;
+  if(reduced.matches||!active()){if(transition.gpu)optics.progress(1);finishTransition();return}
   let began=null;
-  function frame(now){if(!transition||request!==bgRequest)return;if(!active()){finishTransition();return}if(began===null)began=now;const t=Math.min(1,(now-began)/duration),q=transition.from?t:t*t*(3-2*t);transition.progress=q;if(transition.gpu)optics.progress(q);else composite(transition.from,to,q);if(!transition.from)basketry.element.style.opacity=String(q);if(snapshot)snapshot.style.opacity=String(1-.7*q);if(t<1)animationFrame=requestAnimationFrame(frame);else finishTransition()}
+  function frame(now){
+   if(!transition||request!==bgRequest)return;if(!active()){finishTransition();return}
+   if(began===null)began=now;const t=Math.min(1,(now-began)/duration);
+   // Smooth endpoint velocity, avoiding an abrupt stop in displacement.
+   const q=t*t*(3-2*t);transition.progress=q;
+   if(transition.gpu)optics.progress(q);else composite(transition.from,to,q);
+   basketry.element.style.opacity=String(transition.from?1-q:q);
+   if(t<1)animationFrame=requestAnimationFrame(frame);
+   else animationFrame=requestAnimationFrame(()=>{if(transition&&request===bgRequest)finishTransition()});
+  }
   animationFrame=requestAnimationFrame(frame)
  };
  img.onerror=()=>{if(request===bgRequest){bgCounter.textContent=file+' unavailable';hero.classList.add('tr-weave-ready');loading=false;schedule()}};

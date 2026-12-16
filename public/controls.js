@@ -78,7 +78,7 @@ async function showScene(next,push=true){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=43');
+   if(!archiveModule)archiveModule=import('/archive.js?v=44');
    await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();

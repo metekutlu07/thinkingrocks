@@ -4,7 +4,7 @@ export function homepageBasketry(hero){
  const ctx=c.getContext('2d'),small=document.createElement('canvas'),sctx=small.getContext('2d',{willReadFrequently:true}),base=document.createElement('canvas'),bctx=base.getContext('2d');
  let source=null,right=false,settings={enabled:false},colour='invert',motion='snake',regions=[],selected=[],pixels=null,labels=null,W=64,H=45,elapsed=0,last=null,selectionOffset=0,raf=0,suspended=false;
  const val=id=>settings[id];
-let active=[],nextSwitch=Infinity,lastReplaced=null,prepared=null,prepToken=0;
+let active=[],nextSwitch=Infinity,lastReplaced=null,prepared=null,prepToken=0,lastPaint=-Infinity;
 const fadeTime=.8;
 const randomItem=a=>a[Math.floor(Math.random()*a.length)];
 const switchDelay=()=>val('rotation')*(.85+Math.random()*.3);
@@ -37,18 +37,18 @@ function neighbors(a){
  if(y>0)n.push(a-W);if(y<H-1)n.push(a+W);
  return n;
 }
-function trace(r){
+function trace(r,w=W,h=H,grid=labels){
  const edges=[],starts=new Map();
  const add=(x,y,X,Y,cell)=>{
   const e={x,y,X,Y,cell,used:false},key=x+','+y;
   edges.push(e);if(!starts.has(key))starts.set(key,[]);starts.get(key).push(e);
  };
  for(const a of r.q){
-  const x=a%W,y=Math.floor(a/W);
-  if(y===0||labels[a-W]!==r.id)add(x,y,x+1,y,a);
-  if(x===W-1||labels[a+1]!==r.id)add(x+1,y,x+1,y+1,a);
-  if(y===H-1||labels[a+W]!==r.id)add(x+1,y+1,x,y+1,a);
-  if(x===0||labels[a-1]!==r.id)add(x,y+1,x,y,a);
+  const x=a%w,y=Math.floor(a/w);
+  if(y===0||grid[a-w]!==r.id)add(x,y,x+1,y,a);
+  if(x===w-1||grid[a+1]!==r.id)add(x+1,y,x+1,y+1,a);
+  if(y===h-1||grid[a+w]!==r.id)add(x+1,y+1,x,y+1,a);
+  if(x===0||grid[a-1]!==r.id)add(x,y+1,x,y,a);
  }
  const paths=[];
  for(const edge of edges){
@@ -169,7 +169,7 @@ function frame(now){
  if(last===null)last=now;
  if(!suspended&&!hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page'))elapsed+=Math.min(.1,(now-last)/1000);
  last=now;
- if(!document.hidden&&!hero.hidden&&document.body.classList.contains('archive-page')&&settings.enabled&&!suspended){updateActive();render()}
+ if(!document.hidden&&!hero.hidden&&document.body.classList.contains('archive-page')&&settings.enabled&&!suspended&&now-lastPaint>=32){lastPaint=now;updateActive();render()}
  raf=requestAnimationFrame(frame);
 }
 
@@ -193,13 +193,15 @@ async function prepare(img,align){
   }
   reg.push({id,q,mean:[sr,sg,sb].map(v=>Math.round(v/q.length))});
  }
- if(token===prepToken)prepared={img,align,cw,ch,gw,gh,px,lab,reg};
+ const candidates=reg.filter(r=>r.q.length>=7&&r.q.length<gw*gh*.24&&Math.max(...r.mean)-Math.min(...r.mean)>18).sort((a,b)=>b.q.length-a.q.length).slice(0,val('count'));
+ for(const r of candidates){if(token!==prepToken)return;if(performance.now()-slice>4){await new Promise(resolve=>setTimeout(resolve,0));slice=performance.now();if(token!==prepToken)return}r.paths=trace(r,gw,gh,lab);}
+ if(token===prepToken)prepared={img,align,cw,ch,gw,gh,px,lab,reg,selected:candidates};
 }
 function activatePrepared(img,align){
- const p=prepared; if(!p||p.img!==img||p.align!==align)return false;
+ if(!settings.enabled){source=img;right=align;return true}const p=prepared; if(!p||p.img!==img||p.align!==align)return false;
  const w=hero.clientWidth,h=hero.clientHeight,s=Math.min(1.5,1200/Math.max(w,h));
  if(p.cw!==Math.max(1,Math.round(w*s))||p.ch!==Math.max(1,Math.round(h*s)))return false;
- prepared=null;source=img;right=align;c.width=p.cw;c.height=p.ch;W=p.gw;H=p.gh;pixels=p.px;labels=p.lab;regions=p.reg;selectionOffset=0;choose();return true;
+ prepared=null;source=img;right=align;if(c.width!==p.cw)c.width=p.cw;if(c.height!==p.ch)c.height=p.ch;W=p.gw;H=p.gh;pixels=p.px;labels=p.lab;regions=p.reg;selectionOffset=0;selected=p.selected;elapsed=0;resetActive();return true;
 }
  function rebuild(){
   if(!settings.enabled||!source||!hero.clientWidth||!hero.clientHeight)return;
@@ -209,7 +211,7 @@ function activatePrepared(img,align){
   analyze();
  }
  function sync(){c.hidden=!settings.enabled||suspended||hero.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches;if(!c.hidden&&!raf){last=null;raf=requestAnimationFrame(frame)}if(c.hidden&&raf){cancelAnimationFrame(raf);raf=0}}
- new ResizeObserver(()=>{if(!hero.hidden)rebuild();sync()}).observe(hero);
+ let resizeTimer=0;new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!hero.hidden&&source){const w=hero.clientWidth,h=hero.clientHeight,s=Math.min(1.5,1200/Math.max(w,h));if(c.width!==Math.max(1,Math.round(w*s))||c.height!==Math.max(1,Math.round(h*s)))rebuild()}sync()},180)}).observe(hero);
  const obs=new MutationObserver(()=>{if(!hero.hidden&&source&&(!pixels||!c.width))rebuild();sync()});obs.observe(hero,{attributes:true,attributeFilter:['hidden']});
  return {element:c,prepare,activatePrepared,configure(s){prepToken++;prepared=null;settings=s||{enabled:false};colour=settings.colour;motion=settings.motion;if(settings.enabled)rebuild();sync()},image(img,align){source=img;right=align;rebuild();sync()},suspend(v){suspended=v;sync()}};
 }
