@@ -32,6 +32,7 @@ const voice = createVoiceControls({
   toolbar: get('voice-toolbar'), announce: text => { get('voice-status').textContent = text }
 })
 
+let preferDevicePlayback = false
 const narration = createNarration({
   panel: get('narration'), form: get('narration-form'), script: get('narration-script'),
   full: get('narration-full'), shorten: get('narration-draft'), example: get('narration-example'), language: get('narration-locale'),
@@ -40,7 +41,7 @@ const narration = createNarration({
   spoken: get('spoken-reply'), spokenStatus: get('spoken-reply-status'), voicePicker: get('reply-voice'),
   stopDeviceVoice: () => voice.stopSpeaking(),
   onReplySettled: () => { voiceExpected = false; syncUlu(); refreshReplay() },
-  onReplyFailed: answer => { if(voice.canSpeak){ get('spoken-reply-status').textContent += ' Using device voice instead.'; voice.speak(answer) } }
+  onReplyFailed: answer => { if(voice.canSpeak){ preferDevicePlayback = true; get('spoken-reply-status').textContent += ' Trying device voice instead. Tap Play reply again for direct device playback.'; voice.speak(answer) } }
 })
 
 get('voice-mic').addEventListener('click', () => {
@@ -63,8 +64,8 @@ function playAnswer(answer){
   if(!answer || narration.generating || voice.recording)return
   voice.stopSpeaking()
   narration.clearReply()
-  if(!narration.speakText(answer,get('voice-locale').value)){
-    if(voice.canSpeak)voice.speak(answer)
+  if(preferDevicePlayback || !narration.speakText(answer,get('voice-locale').value)){
+    if(voice.canSpeak){if(preferDevicePlayback)get('spoken-reply-status').textContent='Using device voice. Reload the studio to retry Ethan.';voice.speak(answer)}
     else get('spoken-reply-status').textContent='No speech playback service is currently available.'
   }
   refreshReplay()
@@ -500,7 +501,7 @@ get('chat').onsubmit = async event => {
   const row = renderTurn(turn)
   voice.stopSpeaking()
   narration.pause()
-  const replyVoiceLocale = autoVoice.checked ? narration.prepareReply(voice.spokenLocale || get('voice-locale').value) : ''
+  const replyVoiceLocale = autoVoice.checked && !preferDevicePlayback ? narration.prepareReply(voice.spokenLocale || get('voice-locale').value) : ''
   if(autoVoice.checked&&!replyVoiceLocale)voice.prepareReply()
   get('spoken-reply-status').textContent=''
 
@@ -555,7 +556,7 @@ get('chat').onsubmit = async event => {
     uluPending = false
     voiceExpected = Boolean(replyVoiceLocale && get('voice-autoplay').checked && !get('notebook-view').hidden)
     syncUlu()
-    if (!get('notebook-view').hidden && autoVoice.checked && !narration.speakLatest(replyVoiceLocale)) {
+    if (!get('notebook-view').hidden && autoVoice.checked && (preferDevicePlayback || !narration.speakLatest(replyVoiceLocale))) {
       voiceExpected = false
       syncUlu()
       if(voice.canSpeak)voice.speakReply(turn.answer)
