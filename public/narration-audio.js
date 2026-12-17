@@ -63,9 +63,17 @@ function readWave(bytes) {
   let data
   for (let offset = 12; offset + 8 <= view.byteLength;) {
     const name = fourCC(view, offset)
-    const length = view.getUint32(offset + 4, true)
+    let length = view.getUint32(offset + 4, true)
     const start = offset + 8
-    if (length > view.byteLength - start) throw new Error('The provider returned an incomplete audio clip.')
+    // Streaming encoders sometimes leave an unknown-length data chunk in the final download.
+    // Recover only the actual received PCM frames, never read beyond the buffer.
+    if (length > view.byteLength - start) {
+      if (name !== 'data' || !format || format.length < 16) throw new Error('The provider returned an incomplete audio clip.')
+      const spec = new DataView(format.buffer, format.byteOffset, format.byteLength)
+      const stride = spec.getUint16(12, true)
+      if (spec.getUint16(0,true) !== 1 || !stride) throw new Error('The provider returned an incomplete audio clip.')
+      length = Math.floor((view.byteLength - start) / stride) * stride
+    }
     if (name === 'fmt ') format = bytes.subarray(start, start + length)
     if (name === 'data') data = bytes.subarray(start, start + length)
     offset = start + length + (length % 2)
