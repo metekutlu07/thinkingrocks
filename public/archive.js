@@ -154,12 +154,15 @@ function finishTransition(){
   let start=null;const fade=now=>{if(current!==photo||bgRequest!==request)return;if(start===null)start=now;const t=Math.min(1,(now-start)/280);basketry.element.style.opacity=String(t*t*(3-2*t));if(t<1)requestAnimationFrame(fade);else primeNext()};requestAnimationFrame(fade)
  },80))
 }
-let abstractTimer=0,abstractEnd=0,wasActive=active();
+let abstractTimer=0,abstractEnd=0,abstractTail=0,abstractRaf=0,abstractLast=0,wasActive=active();
 const abstractField=document.createElement('canvas');abstractField.className='tr-abstract-field';abstractField.setAttribute('aria-hidden','true');abstractField.width=320;abstractField.height=200;
-const ag=abstractField.getContext('2d'), pixels=ag.createImageData(320,200);
-for(let y=0;y<200;y++)for(let x=0;x<320;x++){const i=(y*320+x)*4,u=x/320,v=y/200,n=(Math.random()-.5)*24,p=Math.max(0,1-Math.hypot((u-.35)*.8,(v-.15)*.85)),r=Math.max(0,1-Math.hypot((u-.95)*1.2,(v-.95)*1.1));pixels.data[i]=28+65*p+35*r+n;pixels.data[i+1]=12+32*p+9*(1-u)+n;pixels.data[i+2]=36+57*p-35*r+n;pixels.data[i+3]=255}ag.putImageData(pixels,0,0);hero.append(abstractField);
-function stopAbstract(){clearTimeout(abstractTimer);clearTimeout(abstractEnd);hero.classList.remove('tr-abstract-active')}
-function scheduleAbstract(){stopAbstract();if(!active()||opticsPreview||specimenPreview||reduced.matches||!current?.url.endsWith('/06.jpg'))return;abstractTimer=setTimeout(()=>{if(!active()||!current?.url.endsWith('/06.jpg'))return;hero.classList.add('tr-abstract-active');abstractEnd=setTimeout(()=>hero.classList.remove('tr-abstract-active'),3800)},6500)}
+const ag=abstractField.getContext('2d'), pixels=ag.createImageData(320,200), abstractBase=new Uint8ClampedArray(pixels.data.length);
+for(let y=0;y<200;y++)for(let x=0;x<320;x++){const i=(y*320+x)*4,u=x/320,v=y/200,p=Math.max(0,1-Math.hypot((u-.35)*.8,(v-.15)*.85)),r=Math.max(0,1-Math.hypot((u-.95)*1.2,(v-.95)*1.1));abstractBase[i]=28+65*p+35*r;abstractBase[i+1]=12+32*p+9*(1-u);abstractBase[i+2]=36+57*p-35*r;pixels.data[i+3]=255}
+function paintAbstract(now){const drift=2.3*Math.sin(now/2800);for(let i=0;i<pixels.data.length;i+=4){const n=(Math.random()-.5)*29;pixels.data[i]=abstractBase[i]+n+drift;pixels.data[i+1]=abstractBase[i+1]+n;pixels.data[i+2]=abstractBase[i+2]+n-drift}ag.putImageData(pixels,0,0)}
+function animateAbstract(now){if(now-abstractLast>=32){paintAbstract(now);abstractLast=now}abstractRaf=requestAnimationFrame(animateAbstract)}
+hero.append(abstractField);
+function stopAbstract(){clearTimeout(abstractTimer);clearTimeout(abstractEnd);clearTimeout(abstractTail);cancelAnimationFrame(abstractRaf);abstractRaf=0;hero.classList.remove('tr-abstract-active')}
+function scheduleAbstract(){stopAbstract();if(!active()||opticsPreview||specimenPreview||reduced.matches||!current?.url.endsWith('/06.jpg'))return;abstractTimer=setTimeout(()=>{if(!active()||!current?.url.endsWith('/06.jpg'))return;paintAbstract(performance.now());abstractLast=0;abstractRaf=requestAnimationFrame(animateAbstract);hero.classList.add('tr-abstract-active');abstractEnd=setTimeout(()=>{hero.classList.remove('tr-abstract-active');abstractTail=setTimeout(()=>{cancelAnimationFrame(abstractRaf);abstractRaf=0},1200)},7100)},3500)}
 function visibility(){const now=active();if(!now){clearTimeout(cycleTimer);finishTransition();stopAbstract()}else{if(!wasActive&&current&&!transition){sizeSurface();optics.image(current.img,current.right);scheduleAbstract()}schedule()}wasActive=now}
 new MutationObserver(visibility).observe(hero,{attributes:true,attributeFilter:['hidden']});
 new MutationObserver(visibility).observe(document.body,{attributes:true,attributeFilter:['class']});
