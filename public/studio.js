@@ -1,5 +1,5 @@
 import { createUlu } from './ulu.js?v=8'
-import { createNarration } from './narration.js?v=voicefix2'
+import { createNarration } from './narration.js?v=voicefix4'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=voicefix2'
 import { referenceGallery } from './collection.js'
