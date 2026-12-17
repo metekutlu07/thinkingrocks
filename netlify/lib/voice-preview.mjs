@@ -89,10 +89,11 @@ async function makeAudio({ body, url, key, fetcher, signal }) {
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
     const code = payload?.code ?? payload?.error?.code
+    const safeCode = typeof code === 'string' && /^[A-Za-z0-9._-]{1,100}$/.test(code) ? ' (' + code + ')' : ''
     const detail = code === 'AllocationQuota.FreeTierOnly'
       ? 'The separate speech-model quota is exhausted or unavailable.'
       : 'Check qwen3-tts-flash access and its separate free quota in Model Studio.'
-    return { error: 'Alibaba voice returned HTTP ' + response.status + '. ' + detail, status: 502 }
+    return { error: 'Alibaba voice returned HTTP ' + response.status + safeCode + '. ' + detail, status: 502 }
   }
   const audio = await readWav(payload?.output?.audio?.url, fetcher, signal)
   return audio ? { audio: audio.toString('base64') } : { error: 'The provider did not return a playable audio clip.', status: 502 }
