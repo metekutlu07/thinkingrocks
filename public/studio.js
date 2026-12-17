@@ -1,7 +1,7 @@
 import { createUlu } from './ulu.js?v=8'
-import { createNarration } from './narration.js?v=encounter1'
+import { createNarration } from './narration.js?v=voicefix2'
 import { streamReply } from './reply-stream.js'
-import { createVoiceControls } from './voice.js?v=ulu-name2'
+import { createVoiceControls } from './voice.js?v=voicefix2'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 
@@ -26,7 +26,7 @@ function syncUlu() {
 }
 for (const event of ['playing','pause','ended','error','emptied']) spokenAudio.addEventListener(event, () => { if(event === 'playing' && !spokenAudio.hidden || event === 'error' || event === 'ended') voiceExpected = false; syncUlu() })
 const voice = createVoiceControls({
-  onState: ({speaking}) => { deviceSpeaking = speaking; syncUlu() },
+  onState: ({speaking}) => { deviceSpeaking = speaking; syncUlu(); queueMicrotask(()=>refreshReplay()) },
   mic: get('voice-mic'), play: get('voice-play'), stop: get('voice-stop'), autoplay: get('voice-autoplay'),
   locale: get('voice-locale'), question: get('question'), send: get('send-question'),
   toolbar: get('voice-toolbar'), announce: text => { get('voice-status').textContent = text }
@@ -39,7 +39,8 @@ const narration = createNarration({
   count: get('narration-count'), auto: get('narration-auto'), cancel: get('narration-cancel'),
   spoken: get('spoken-reply'), spokenStatus: get('spoken-reply-status'), voicePicker: get('reply-voice'),
   stopDeviceVoice: () => voice.stopSpeaking(),
-  onReplySettled: () => { voiceExpected = false; syncUlu() }
+  onReplySettled: () => { voiceExpected = false; syncUlu(); refreshReplay() },
+  onReplyFailed: answer => { if(voice.canSpeak){ get('spoken-reply-status').textContent += ' Using device voice instead.'; voice.speak(answer) } }
 })
 
 get('voice-mic').addEventListener('click', () => {
@@ -48,15 +49,47 @@ get('voice-mic').addEventListener('click', () => {
 })
 
 const replay = get('ulu-replay')
-function refreshReplay(){replay.hidden=spokenAudio.hidden || !spokenAudio.getAttribute('src');replay.textContent=spokenAudio.paused||spokenAudio.ended?'▶':'Ⅱ';replay.setAttribute('aria-label',spokenAudio.paused||spokenAudio.ended?'Replay Ulu’s reply':'Pause Ulu’s reply')}
+const autoVoice = get('voice-autoplay')
+function latestAnswer(){return active.turns.at(-1)?.answer || ''}
+function refreshReplay(){
+  const playing=Boolean(deviceSpeaking||(!spokenAudio.hidden&&!spokenAudio.paused&&!spokenAudio.ended))
+  replay.hidden=!latestAnswer()
+  replay.textContent=playing?'Pause':narration.generating?'Preparing…':'Play reply'
+  replay.disabled=Boolean(narration.generating&&!playing)
+  replay.setAttribute('aria-label',playing?'Pause Ulu’s reply':'Play Ulu’s reply')
+  replay.title=playing?'Pause Ulu’s reply':'Play Ulu’s reply'
+}
+function playAnswer(answer){
+  if(!answer || narration.generating || voice.recording)return
+  voice.stopSpeaking()
+  narration.clearReply()
+  if(!narration.speakText(answer,get('voice-locale').value)){
+    if(voice.canSpeak)voice.speak(answer)
+    else get('spoken-reply-status').textContent='No speech playback service is currently available.'
+  }
+  refreshReplay()
+}
 for(const event of ['loadedmetadata','playing','pause','ended','emptied','error'])spokenAudio.addEventListener(event,refreshReplay)
-replay.onclick=()=>{if(!spokenAudio.paused&&!spokenAudio.ended){spokenAudio.pause();return}if(spokenAudio.ended)spokenAudio.currentTime=0;spokenAudio.play().catch(()=>chatStatus('Tap replay to listen.'))}
-get('voice-autoplay').addEventListener('change',()=>{if(!get('voice-autoplay').checked){narration.pause();voiceExpected=false;syncUlu()}})
+replay.onclick=()=>{
+  if(voice.recording)return
+  if(deviceSpeaking){voice.stopSpeaking();refreshReplay();return}
+  if(!spokenAudio.hidden&&!spokenAudio.paused&&!spokenAudio.ended){spokenAudio.pause();return}
+  if(!spokenAudio.hidden&&spokenAudio.getAttribute('src')&&!spokenAudio.error){if(spokenAudio.ended)spokenAudio.currentTime=0;spokenAudio.play().catch(()=>{playAnswer(latestAnswer())});return}
+  playAnswer(latestAnswer())
+}
+function syncAutoplayLabel(){autoVoice.parentElement.title=autoVoice.checked?'Automatic spoken replies: on':'Automatic spoken replies: off';autoVoice.setAttribute('aria-label',autoVoice.checked?'Automatic spoken replies on':'Automatic spoken replies off')}
+syncAutoplayLabel()
+autoVoice.addEventListener('change',()=>{
+  syncAutoplayLabel()
+  if(!autoVoice.checked){narration.pause();voice.stopSpeaking();voiceExpected=false;syncUlu()}
+  else if(latestAnswer()&&!busy&&!voice.recording)playAnswer(latestAnswer())
+  refreshReplay()
+})
 function addPlayback(article, turn) {
-  if (!voice.canSpeak || !turn.answer) return
+  if (!turn.answer) return
   const button = element('button', 'Read reply aloud', 'read-answer')
   button.type = 'button'
-  button.onclick = () => { narration.pause(); voice.speak(turn.answer) }
+  button.onclick = () => playAnswer(turn.answer)
   article.append(button)
 }
 
@@ -112,6 +145,7 @@ function updateControls() {
   if(get('entry-location'))get('entry-location').readOnly=busy
   get('notes').readOnly = busy
   voice.setBusy(busy)
+  refreshReplay()
 }
 
 function setBusy(value) {
@@ -164,6 +198,7 @@ function openEntry(entry) {
   voice.setLatest(active.turns.at(-1)?.answer)
   narration.setLatest(active.turns.at(-1)?.answer)
   narration.clearReply()
+  refreshReplay()
   dirty = false
   get('title').value = active.title
   if(get('entry-date'))get('entry-date').value=active.entryDate||''
@@ -465,7 +500,9 @@ get('chat').onsubmit = async event => {
   const row = renderTurn(turn)
   voice.stopSpeaking()
   narration.pause()
-  const replyVoiceLocale = get('voice-autoplay').checked ? narration.prepareReply(voice.spokenLocale || get('voice-locale').value) : ''
+  const replyVoiceLocale = autoVoice.checked ? narration.prepareReply(voice.spokenLocale || get('voice-locale').value) : ''
+  if(autoVoice.checked&&!replyVoiceLocale)voice.prepareReply()
+  get('spoken-reply-status').textContent=''
 
   setBusy(true)
   get('conversation').append(row.article)
@@ -518,10 +555,13 @@ get('chat').onsubmit = async event => {
     uluPending = false
     voiceExpected = Boolean(replyVoiceLocale && get('voice-autoplay').checked && !get('notebook-view').hidden)
     syncUlu()
-    if (!get('notebook-view').hidden && get('voice-autoplay').checked && !narration.speakLatest(replyVoiceLocale)) {
+    if (!get('notebook-view').hidden && autoVoice.checked && !narration.speakLatest(replyVoiceLocale)) {
       voiceExpected = false
       syncUlu()
+      if(voice.canSpeak)voice.speakReply(turn.answer)
+      else get('spoken-reply-status').textContent='Spoken reply unavailable. Try Play reply.'
     }
+    refreshReplay()
     try { await saveDialogue() } catch(error) { get('save-dialogue').hidden=false;chatStatus('Dialogue not saved: '+error.message) }
   } catch (error) {
     row.article.remove()
