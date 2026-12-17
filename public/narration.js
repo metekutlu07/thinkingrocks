@@ -11,7 +11,7 @@ const examples = {
   'zh-CN': '看这两个矿物颗粒之间的细窄边界。我会在正交偏光下对同一位置再拍一张。如果颜色变了而边界仍然可见，我们就有了一个有用的对照。'
 }
 
-export function createNarration({ panel, form, script, full, shorten, example, language, voice, clips, status, count, auto, cancel, spoken, spokenStatus, voicePicker, stopDeviceVoice, onReplySettled = () => {} }) {
+export function createNarration({ panel, form, script, full, shorten, example, language, voice, clips, status, count, auto, cancel, spoken, spokenStatus, voicePicker, stopDeviceVoice, onReplySettled = () => {}, onReplyFailed = () => {} }) {
   const button = form.querySelector('button[type=submit]')
   let enabled = false
   let latest = ''
@@ -178,6 +178,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       await playClip(clip, name, isSpokenReply)
     } catch (error) {
       note.textContent = controller.signal.aborted ? 'Audio generation canceled.' : error.message
+      if(isSpokenReply && !controller.signal.aborted) onReplyFailed(passage)
     } finally {
       running = null
       busy = false
@@ -218,6 +219,12 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       return selected
     },
     setLatest(answer) { latest = answer || ''; controls() },
+    speakText(answer, selected) {
+      if (!selected || !enabled || !answer || busy || !spokenLanguages.has(selected)) return false
+      void generate(spokenText(answer), 'Full reply', selected)
+      return true
+    },
+    get generating(){ return busy },
     speakLatest(selected) {
       if (!selected || !enabled || !latest || busy) return false
       void generate(spokenText(latest), 'Full reply', selected)
