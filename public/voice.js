@@ -56,15 +56,20 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   let spokenLocale = ''
   let primer = null
   let primed = false
+  let recorded = null
+  const mime = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(type => browser.MediaRecorder?.isTypeSupported?.(type))
+  const canRecord = Boolean(mime && browser.navigator?.mediaDevices?.getUserMedia && browser.fetch && browser.FileReader)
+  const isMobile = browser.matchMedia?.('(pointer:coarse)').matches ?? false
+  let preferRecording = canRecord && (!Recognition || !isMobile)
 
   function sync() {
-    const active = Boolean(dictation)
+    const active = Boolean(dictation || recorded)
     toolbar.dataset.listening = String(active)
-    mic.disabled = !Recognition || (!active && busy) || phase === 'finishing'
+    mic.disabled = (!Recognition && !canRecord) || (!active && busy) || phase === 'finishing' || phase === 'starting' && Boolean(recorded)
     mic.setAttribute('aria-pressed', String(active))
-    micLabel.textContent = active ? 'Done speaking' : 'Speak'
+    micLabel.textContent = phase === 'finishing' && recorded ? 'Transcribing…' : active ? 'Done speaking' : 'Speak'
     locale.disabled = busy || phase !== 'idle'
-    autoplay.disabled = !canSpeak
+    autoplay.disabled = false
     send.disabled = busy || phase !== 'idle'
     question.readOnly = phase !== 'idle'
     play.hidden = !canSpeak || !latest || Boolean(playback?.started)
@@ -92,6 +97,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   function finishDictation(job, message, abort = false) {
     if (dictation !== job) return
     dictation = null
+    browser.clearTimeout(job.startTimer)
     browser.clearTimeout(job.retryTimer)
     browser.clearTimeout(job.finishTimer)
     phase = 'idle'
@@ -106,6 +112,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
 
   function cancelDictation() {
     if (dictation) finishDictation(dictation, '', true)
+    if (recorded) cancelRecorded()
   }
 
   function readyMessage(job) {
@@ -116,7 +123,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
 
   function beginRecognition(job) {
     if (dictation !== job) return
-    const activeRecognition = new Recognition()
+    let activeRecognition
+    try { activeRecognition = new Recognition() } catch { recognitionFailed(job, 'Browser speech recognition could not start.'); return }
     job.recognition = activeRecognition
     job.parts = []
     phase = 'starting'
@@ -130,6 +138,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     try { if ('phrases' in activeRecognition && browser.SpeechRecognitionPhrase) activeRecognition.phrases = [new browser.SpeechRecognitionPhrase('Ulu', 10)] } catch { /* Optional contextual biasing. */ }
     activeRecognition.onstart = () => {
       if (!isCurrent()) return
+      browser.clearTimeout(job.startTimer)
       phase = 'listening'
       announce('Listening. Tap Done speaking when you’re ready.')
       sync()
@@ -154,10 +163,11 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     }
     activeRecognition.onerror = event => {
       if (!isCurrent() || job.stopping || event.error === 'no-speech') return
-      finishDictation(job, recognitionErrors[event.error] || 'The microphone stopped. Tap Speak to continue.', true)
+      recognitionFailed(job, recognitionErrors[event.error] || 'The microphone stopped.', event.error === 'not-allowed' || event.error === 'audio-capture')
     }
     activeRecognition.onend = () => {
       if (!isCurrent()) return
+      browser.clearTimeout(job.startTimer)
       const finalized = normalizeUluDictation(job.parts.filter(part => part?.final).map(part => part.text).join(' ').trim())
       const segment = finalized || updateDraft(job)
       if (segment) job.segments.push(segment)
@@ -170,7 +180,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       }
       job.emptyRestarts = segment ? 0 : job.emptyRestarts + 1
       if (job.emptyRestarts > 2) {
-        finishDictation(job, 'The microphone paused. Tap Speak to continue.')
+        recognitionFailed(job, 'The browser microphone session ended.')
         return
       }
       phase = 'starting'
@@ -180,12 +190,83 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     }
     try {
       activeRecognition.start()
+      job.startTimer = browser.setTimeout(() => { if (isCurrent() && phase === 'starting') recognitionFailed(job, 'The browser speech service did not start.') }, 8500)
     } catch {
-      finishDictation(job, 'The microphone didn’t start. Tap Speak to try again.', true)
+      recognitionFailed(job, 'The microphone didn’t start.')
+    }
+  }
+
+  function recognitionFailed(job, message, permissions = false) {
+    if (canRecord && !permissions) { preferRecording = true; message += ' Tap Speak again to record with Qwen transcription.' }
+    finishDictation(job, message, true)
+  }
+
+  function cancelRecorded() {
+    const job=recorded
+    if(!job)return
+    recorded=null
+    browser.clearTimeout(job.timer)
+    job.controller.abort()
+    if(job.recorder?.state==='recording')try{job.recorder.stop()}catch{}
+    job.stream?.getTracks().forEach(track=>track.stop())
+    phase='idle'
+    sync()
+  }
+
+  async function beginRecorded() {
+    if (recorded || busy) return
+    stopSpeaking()
+    const job={initial:question.value.trimEnd(),language:locale.value,parts:[],controller:new AbortController()}
+    recorded=job
+    phase='starting'
+    sync()
+    announce('Allow microphone access. Your recording will be transcribed by Qwen.')
+    try {
+      const stream=await browser.navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})
+      if(recorded!==job){stream.getTracks().forEach(track=>track.stop());return}
+      job.stream=stream
+      const recorder=job.recorder=new browser.MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:32000})
+      recorder.ondataavailable=event=>{if(event.data.size)job.parts.push(event.data)}
+      recorder.onerror=()=>{if(recorded===job){cancelRecorded();announce('Recording failed. Check your microphone and try Speak again.')}}
+      recorder.onstop=async()=>{
+        stream.getTracks().forEach(track=>track.stop())
+        browser.clearTimeout(job.timer)
+        if(recorded!==job)return
+        phase='finishing';sync();announce('Transcribing with Qwen…')
+        try {
+          const blob=new Blob(job.parts,{type:mime.split(';')[0]})
+          if(blob.size<500)throw new Error('No speech captured. Try Speak again.')
+          if(blob.size>1200000)throw new Error('Recording is too long. Try a shorter question.')
+          const audio=await new Promise((resolve,reject)=>{const reader=new browser.FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read the recording.'));reader.readAsDataURL(blob)})
+          if(recorded!==job)return
+          const response=await browser.fetch('/api/voice-transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio,locale:job.language}),signal:job.controller.signal})
+          const payload=await response.json().catch(()=>({}))
+          if(!response.ok)throw new Error(payload.error||'Qwen transcription failed. Try again or type your question.')
+          if(recorded!==job)return
+          const transcript=normalizeUluDictation((payload.text||'').trim())
+          if(!transcript)throw new Error('No speech recognized. Try again.')
+          question.value=[job.initial,transcript].filter(Boolean).join(' ').slice(0,question.maxLength)
+          spokenLocale=job.language
+          cancelRecorded()
+          announce('Voice question ready. Review it, then send.')
+        }catch(error){if(recorded===job){cancelRecorded();if(Recognition)preferRecording=false;announce((error.message||'Transcription failed.')+(Recognition?' Tap Speak to try browser dictation.':''))}}
+      }
+      recorder.start()
+      phase='listening';sync();onSound(true)
+      announce('Recording · tap Done speaking to transcribe (up to 60 seconds).')
+      job.timer=browser.setTimeout(()=>{if(recorded===job&&recorder.state==='recording'){phase='finishing';sync();recorder.stop()}},60000)
+    } catch (error) {
+      if(recorded!==job)return
+      cancelRecorded()
+      if(error.name==='NotAllowedError'||error.name==='SecurityError')announce('Microphone access denied. Allow it in Chrome and macOS Privacy & Security, then try again.')
+      else if(error.name==='NotFoundError'||error.name==='NotReadableError')announce('No usable microphone. Check the selected input device and other apps using it.')
+      else {preferRecording=false;announce('Recording could not start. Tap Speak to try browser dictation.')}
     }
   }
 
   function toggleDictation() {
+    if(recorded){if(phase==='listening'&&recorded.recorder?.state==='recording'){phase='finishing';sync();onSound(false);recorded.recorder.stop()}return}
+    if(!dictation && preferRecording){void beginRecorded();return}
     if (dictation) {
       const job = dictation
       if (job.stopping) return
@@ -282,8 +363,9 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
         next()
       }
       utterance.onerror = failed
-      job.startTimer = browser.setTimeout(failed, 3000)
+      job.startTimer = browser.setTimeout(failed, 7000)
       try {
+        synth.resume?.()
         synth.speak(utterance)
       } catch {
         failed()
@@ -298,8 +380,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   play.addEventListener('click', () => { if (latest) speak(latest) })
   stop.addEventListener('click', () => stopSpeaking(true))
   autoplay.addEventListener('change', () => { if (!autoplay.checked) stopSpeaking(true) })
-  if (!Recognition) announce('Dictation is unavailable in this browser. You can type your question.')
-  if (!canSpeak) autoplay.title = 'Speech playback is unavailable in this browser.'
+  if (!Recognition && !canRecord) announce('Dictation is unavailable in this browser. You can type your question.')
+  if (!canSpeak) autoplay.title = 'Hosted speech playback only.'
   sync()
   return {
     canSpeak,
