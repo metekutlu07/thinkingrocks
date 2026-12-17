@@ -166,6 +166,22 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
       if (path === '/api/logout' && method === 'POST') {
         return json({}, 200, { 'Set-Cookie': sessionCookie('', 0, request) })
       }
+      if (method === 'POST' && path === '/api/voice-transcribe') {
+        if (!env.QWEN_API_KEY || !env.QWEN_BASE_URL) return json({error:'Qwen transcription has not been configured.'},503)
+        const {audio,locale} = await body(request)
+        if (typeof audio !== 'string' || audio.length > 1650000 || !/^data:audio\/(webm|ogg);base64,[A-Za-z0-9+/]+={0,2}$/.test(audio) || !['en-US','fr-FR','tr-TR','zh-CN'].includes(locale)) return json({error:'Invalid recording. Please record a shorter question.'},400)
+        const endpoint = new URL(env.QWEN_BASE_URL)
+        if(endpoint.protocol!=='https:' || endpoint.username || endpoint.password || endpoint.port || (endpoint.hostname!=='dashscope-intl.aliyuncs.com' && !/^[a-z0-9-]+\.ap-southeast-1\.maas\.aliyuncs\.com$/.test(endpoint.hostname)))return json({error:'The configured Qwen region does not support this transcription setup.'},503)
+        const result = await upstreamFetch(endpoint.origin+'/compatible-mode/v1/chat/completions',{
+          method:'POST',redirect:'error',headers:{Authorization:'Bearer '+env.QWEN_API_KEY,'Content-Type':'application/json'},
+          signal:AbortSignal.any([request.signal,AbortSignal.timeout(25000)]),
+          body:JSON.stringify({model:'qwen3-asr-flash',messages:[{role:'user',content:[{type:'input_audio',input_audio:{data:audio}}]}],stream:false,asr_options:{enable_itn:true}})
+        })
+        const payload=await result.json().catch(()=>null)
+        const transcript=payload?.choices?.[0]?.message?.content
+        if(!result.ok || typeof transcript!=='string')return json({error:'Qwen transcription is unavailable (HTTP '+result.status+'). Check speech model access or use typed questions.'},502)
+        return json({text:transcript.trim().slice(0,4000)})
+      }
       if (method === 'POST' && (path === '/api/voice-script' || path === '/api/voice-clip')) {
         const { status, ...result } = await voicePreview({
           path, body: await body(request), env, model, fetcher: upstreamFetch, signal: request.signal
