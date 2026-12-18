@@ -13,7 +13,7 @@ const root=document.documentElement,req=root.requestFullscreen||root.webkitReque
 let wantFull=false;
 let lang=localStorage.getItem('tr-language')||'en',sound=false,prompt=null,installed=false;
 if(!dict[lang])lang='en';
-if(!new URLSearchParams(location.search).get('scene'))localStorage.setItem('tr-sound','off');else sound=localStorage.getItem('tr-sound')==='on';
+sound=localStorage.getItem('tr-sound')==='on';
 const inApp=()=>standalone.matches||navigator.standalone===true||document.referrer.startsWith('android-app://');
 const fullActive=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 const fullAvailable=()=>!ios&&!android&&matchMedia('(hover: hover) and (pointer: fine)').matches&&!inApp()&&!!req&&!!exit&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
@@ -57,17 +57,18 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(
 render();
 
 document.addEventListener('public-preferences',()=>{lang=localStorage.getItem('tr-language')||'en';sound=localStorage.getItem('tr-sound')==='on';render()});
-let scene='controls',studioModule=null,archiveModule=null,changing=false;
+let scene=null,studioModule=null,archiveModule=null,changing=false;
 function applyFullscreen(){
  if(inApp())return;
  if(wantFull&&!fullAvailable()){console.info('Document fullscreen is unavailable in this browser; standalone mode remains available.');return}
  try{const p=wantFull&&!fullActive()?req.call(root):!wantFull&&fullActive()?exit.call(document):null;p?.catch?.(error=>console.warn('Fullscreen request rejected',error));}catch(error){console.warn('Fullscreen request rejected',error)}
 }
-async function showScene(next,push=true){
+async function showScene(next,push=true,destination){
  if(changing||next===scene)return;
  if(scene==='studio'&&!document.dispatchEvent(new CustomEvent('studio-leave',{cancelable:true})))return;
  changing=true;
  try{
+  if(push)history.pushState({scene:next},'',destination||(next==='controls'?'/controls':next==='studio'?'/?scene=studio':'/'));
   if(scene==='controls'&&next!=='controls')applyFullscreen();
   if(next==='studio'){
    document.body.className='studio-page studio-locked';
@@ -78,22 +79,24 @@ async function showScene(next,push=true){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=71');
+   if(!archiveModule)archiveModule=import('/archive.js?v=72');
    await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
   }
   scene=next;window.scrollTo(0,0);
-  if(push)history.pushState({scene},'',next==='controls'?'/':next==='studio'?'/?scene=studio':'/?scene=archive');
+
  }catch(e){console.error(e);document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;scene='controls';}
  finally{changing=false}
 }
+const sceneForLocation=()=>new URLSearchParams(location.search).get('scene')==='studio'?'studio':location.pathname.replace(/\/$/,'')==='/controls'?'controls':'archive';
+const publicPaths=new Set(['/','/project','/appalachian-diaries','/mineral-atlas','/archive/','/archive']);
 document.addEventListener('click',e=>{
- const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
  const url=new URL(a.href,location.href);if(url.origin!==location.origin||url.hash)return;
- const next=url.pathname==='/studio/'?'studio':url.pathname==='/archive/'?'archive':url.pathname==='/'?'controls':null;
- if(next){e.preventDefault();if(next==='archive'){soundscape?.prepareSoundscape();}void showScene(next)}
+ const next=url.pathname.replace(/\/$/,'')==='/controls'?'controls':publicPaths.has(url.pathname)?'archive':null;
+ if(next&&next!==scene){e.preventDefault();if(next==='archive')soundscape?.prepareSoundscape();void showScene(next,true,url.pathname+url.search)}
 });
-window.addEventListener('popstate',()=>{void showScene(new URLSearchParams(location.search).get('scene')||'controls',false)});
+window.addEventListener('popstate',()=>{void showScene(sceneForLocation(),false)});
 document.addEventListener('studio-signed-out',()=>{document.dispatchEvent(new Event('studio-access'))});
-const initial=new URLSearchParams(location.search).get('scene');if(['studio','archive'].includes(initial))void showScene(initial,false);
+void showScene(sceneForLocation(),false);

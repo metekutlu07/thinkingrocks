@@ -26,3 +26,64 @@
   for = "/laboratories/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
+# Clean public routes, all served by the same scene shell. Legacy archive URLs remain valid.
+[[redirects]]
+  from = "/project"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/project/"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/appalachian-diaries"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/appalachian-diaries/"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/mineral-atlas"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/mineral-atlas/"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/controls"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/controls/"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/archive"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/archive/"
+  to = "/index.html"
+  status = 200
+  force = true
