@@ -4,7 +4,7 @@
 
 
 /* One instrument frame, with shared dividers rather than nested boxes. */
-#minerals .tr-instrument-grid{grid-template-columns:clamp(150px,12%,240px) minmax(0,1fr) minmax(280px,25%)}
+#minerals .tr-instrument-grid{grid-template-columns:clamp(174px,12%,240px) minmax(0,1fr) minmax(280px,25%)}
 #minerals .tr-instrument-stage{display:grid;grid-template-rows:36px minmax(0,1fr);overflow:visible}
 #minerals .tr-instrument-viewport{position:relative;min-width:0;min-height:0;overflow:hidden}
 #minerals .tr-instrument-toolbar{position:relative;inset:auto;transform:none;width:100%;max-width:none;min-width:0;border-bottom:1px solid #555;z-index:3}
@@ -33,7 +33,7 @@
 #minerals #atlas-palette{gap:1px 3px}
 #minerals #atlas-palette>i{image-rendering:pixelated}
 @media(min-width:701px) and (max-width:1000px){
- #minerals .tr-instrument-grid{grid-template-columns:145px minmax(0,1fr) 250px}
+ #minerals .tr-instrument-grid{grid-template-columns:165px minmax(0,1fr) 250px}
  #minerals .tr-instrument-left{padding:8px}
  #minerals .tr-pixel-sample{grid-template-columns:26px minmax(0,1fr)}
  #minerals #atlas-swatch{width:26px;height:26px}
@@ -55,7 +55,7 @@
  #minerals .tr-instrument-hint{left:28px;right:8px;bottom:5px;font-size:8px}
 }
 @media(max-width:700px) and (orientation:landscape){
- #minerals .tr-instrument-grid{grid-template-columns:120px minmax(0,1fr) 210px}
+ #minerals .tr-instrument-grid{grid-template-columns:135px minmax(0,1fr) 210px}
  #minerals .tr-pixel-sample{grid-template-columns:22px minmax(0,1fr)}
  #minerals #atlas-swatch{width:22px;height:22px}
  #minerals .tr-pixel-sample>div{font-size:7px}
