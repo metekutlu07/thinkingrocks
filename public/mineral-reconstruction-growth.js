@@ -1,0 +1,197 @@
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=1';
+// Each cell belongs to exactly one optical colour family. These classes are
+// visual segmentation, not chemical identification.
+const families=['Pink','Green','Yellow','Red','Orange','Cyan','Blue','Violet','Brown','Neutral','Dark'];
+function classify(r,g,b){
+ const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,v=max/255,s=max?d/max:0;
+ if(v<.10||(v<.22&&s<.30))return 10;
+ if(s<.17||d<15)return 9;
+ let h=d===0?0:max===r?60*((g-b)/d+6)%360:max===g?60*((b-r)/d+2):60*((r-g)/d+4);
+ if(h>=335||h<15){if(v>.62&&s<.68||h>=335&&h<350&&v>.50)return 0;return 3}
+ if(h<45){if(v<.64||s<.35)return 8;return 4}
+ if(h<75){if(v<.48&&s<.65)return 8;return 2}
+ if(h<165)return 1;
+ if(h<200)return 5;
+ if(h<255)return 6;
+ if(h<295)return 7;
+ return 0;
+}
+const makeCanvas=()=>document.createElement('canvas');
+// Label contiguous colour islands and construct a geodesic arrival-time field.
+// A tiny island within two raster cells of a larger island belongs to its
+// nearest chunk for picking; it remains a separate late-growing fragment.
+function identifyChunks(labels,w,h){
+ const n=labels.length,ids=new Int32Array(n).fill(-1),components=[],arrival=new Float32Array(n),depth=new Int16Array(n).fill(-1),distance=new Int16Array(n).fill(-1);
+ const neighbors=(i,visit,diagonal=true)=>{const x=i%w,y=(i/w)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy||!diagonal&&dx&&dy)continue;const a=x+dx,b=y+dy;if(a>=0&&a<w&&b>=0&&b<h)visit(b*w+a)}};
+ for(let i=0;i<n;i++){
+  if(ids[i]>=0)continue;const id=components.length,family=labels[i],cells=[i];ids[i]=id;
+  let sx=0,sy=0;
+  for(let q=0;q<cells.length;q++){const k=cells[q];sx+=k%w;sy+=(k/w)|0;neighbors(k,j=>{if(ids[j]<0&&labels[j]===family){ids[j]=id;cells.push(j)}})}
+  components.push({id,family,cells,cx:sx/cells.length,cy:sy/cells.length,parent:id});
+ }
+ // Distance to the component boundary, then choose its deepest interior
+ // pixel (nearest its centroid on ties). Unlike centroid alone, this stays
+ // inside concave, elongated or ring-shaped pieces.
+ for(const c of components){
+  const frontier=[];
+  for(const i of c.cells){
+   let count=0;neighbors(i,j=>{if(ids[j]===c.id)count++},false);
+   if(count<4){depth[i]=0;frontier.push(i)}
+  }
+  for(let q=0;q<frontier.length;q++){const i=frontier[q];neighbors(i,j=>{if(ids[j]===c.id&&depth[j]<0){depth[j]=depth[i]+1;frontier.push(j)}},false)}
+  let seed=c.cells[0],best=-1,tie=Infinity;
+  for(const i of c.cells){const d=depth[i],t=(i%w-c.cx)**2+(((i/w)|0)-c.cy)**2;if(d>best||d===best&&t<tie){seed=i;best=d;tie=t}}
+  c.seed=seed;
+  const path=[seed];distance[seed]=0;let max=0;
+  for(let q=0;q<path.length;q++){const i=path[q];neighbors(i,j=>{if(ids[j]===c.id&&distance[j]<0){distance[j]=distance[i]+1;max=Math.max(max,distance[j]);path.push(j)}})}
+  const size=c.cells.length,delay=size<=4?.72:size<=12?.42:size<=35?.15:0;
+  for(const i of c.cells)arrival[i]=delay+(1-delay)*distance[i]/Math.max(1,max);
+ }
+ for(const c of components){
+  if(c.cells.length>9)continue;
+  let nearest=-1,best=Infinity,biggest=0;
+  for(const i of c.cells){const x=i%w,y=(i/w)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+   const d=dx*dx+dy*dy;if(d===0||d>5)continue;const a=x+dx,b=y+dy;if(a<0||a>=w||b<0||b>=h)continue;
+   const candidate=components[ids[b*w+a]];
+   if(candidate.id===c.id||candidate.family!==c.family||candidate.cells.length<10)continue;
+   if(d<best||d===best&&candidate.cells.length>biggest){nearest=candidate.id;best=d;biggest=candidate.cells.length}
+  }}
+  if(nearest>=0)c.parent=nearest;
+ }
+ const chunks=new Map(),chunkIds=new Int32Array(n);
+ for(const c of components){const k=c.parent;if(!chunks.has(k))chunks.set(k,{id:k,family:c.family,cells:[],edges:[]});const chunk=chunks.get(k);for(const i of c.cells){chunkIds[i]=k;chunk.cells.push(i)}}
+ for(const c of chunks.values()){for(const i of c.cells){const x=i%w,y=(i/w)|0;if(y===0||chunkIds[i-w]!==c.id)c.edges.push([x,y,x+1,y]);if(y===h-1||chunkIds[i+w]!==c.id)c.edges.push([x,y+1,x+1,y+1]);if(x===0||chunkIds[i-1]!==c.id)c.edges.push([x,y,x,y+1]);if(x===w-1||chunkIds[i+1]!==c.id)c.edges.push([x+1,y,x+1,y+1])}}
+ return {arrival,chunkIds,chunks};
+}
+
+function createStudy(root){
+ const list=root.querySelector('#atlas-families'),phase=root.querySelector('#atlas-phase'),replay=root.querySelector('#atlas-replay'),allButton=root.querySelector('#atlas-all-colors');
+ const map=makeCanvas(),cells=makeCanvas();
+ const mc=map.getContext('2d'),cc=cells.getContext('2d');
+ const toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
+ let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const message=t=>{if(phase.textContent!==t)phase.textContent=t};
+ function reset(){resetChunks();cluster=null;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();allButton.textContent='Select all';allButton.setAttribute('aria-pressed','false');message('Preparing colour classification…')}
+ function replayAnimation(){if(!labels)return;resetChunks();filtering=false;chosen.clear();showMosaic=true;toggle.setAttribute('aria-pressed','true');playing=!reduced.matches;started=performance.now();lastFrame=-1;phaseName='';if(!playing)message('Full colour reconstruction');syncButtons();queue()}
+ replay.onclick=replayAnimation;
+ toggle.onclick=()=>{resetChunks();playing=false;filtering=false;chosen.clear();showMosaic=!showMosaic;toggle.setAttribute('aria-pressed',String(showMosaic));syncButtons();message(showMosaic?'Complete block mosaic':'Original micrograph');queue()};
+ function syncButtons(){buttons.forEach(({button,id})=>button.setAttribute('aria-pressed',String(filtering&&chosen.has(id))));const all=filtering&&active.length>0&&chosen.size===active.length;allButton.setAttribute('aria-pressed',String(all));allButton.textContent=all?'Clear all':'Select all'}
+ function updateSelection(){resetChunks();playing=false;filtering=true;lastFrame=-1;showMosaic=true;toggle.setAttribute('aria-pressed','true');message(chosen.size===0?'No colours selected':chosen.size===active.length?'All colour families selected':chosen.size===1?families[[...chosen][0]]+' · solid block surface':chosen.size+' colour families selected');syncButtons();queue()}
+ allButton.onclick=()=>{if(!labels)return;if(chosen.size===active.length&&filtering)chosen.clear();else{chosen.clear();active.forEach(({id})=>chosen.add(id))}updateSelection()};
+ function resetChunks(){chunkMode=false;chunkFiltering=false;chunkPicks.clear();hovered=-1;pickButton.setAttribute('aria-pressed','false');chunkStatus.textContent='Click Chunks to inspect individual connected regions.';lastFrame=-1}
+ function describeChunk(){if(!cluster)return;const c=cluster.chunks.get(hovered);const total=chunkPicks.size;chunkStatus.textContent=(total?total+' selected · ':'')+(c?families[c.family]+' chunk '+(c.id+1)+' · '+c.cells.length+' blocks':'Click a chunk in the image to select it.')}
+ pickButton.onclick=()=>{if(!cluster)return;if(chunkMode){resetChunks();message('Complete growth mosaic')}else{playing=false;filtering=false;chosen.clear();showMosaic=true;toggle.setAttribute('aria-pressed','true');syncButtons();chunkMode=true;chunkFiltering=false;chunkPicks.clear();pickButton.setAttribute('aria-pressed','true');message('Inspect connected chunks');describeChunk()}queue()};
+ function pointId(u,v){return cluster&&u!=null&&v!=null?cluster.chunkIds[Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w)))]:-1}
+ function hover(u,v){if(!chunkMode)return;const id=pointId(u,v);if(hovered!==id){hovered=id;describeChunk();queue()}}
+ function pick(u,v){if(!chunkMode||!cluster)return;const id=pointId(u,v);if(id<0)return;chunkFiltering=true;if(chunkPicks.has(id))chunkPicks.delete(id);else chunkPicks.add(id);lastFrame=-1;describeChunk();queue()}
+ function drawHover(ctx,x,y,iw,ih){if(!chunkMode||hovered<0)return;const c=cluster.chunks.get(hovered);if(!c)return;ctx.save();ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=1;ctx.beginPath();for(const [a,b,d,e] of c.edges){ctx.moveTo(x+a*iw/w,y+b*ih/h);ctx.lineTo(x+d*iw/w,y+e*ih/h)}ctx.stroke();ctx.restore()}
+ function prepare(source,groups){
+  // Match the outline instrument's 128-column grid, including its aspect ratio.
+  w=128;h=Math.max(1,Math.round(w*source.height/source.width));
+  map.width=cells.width=w;map.height=cells.height=h;
+  const raw=source.getContext('2d').getImageData(0,0,source.width,source.height).data,n=w*h;
+  labels=new Uint8Array(n);ranks=new Uint8Array(n);tileData=cc.createImageData(w,h);
+  const local=new Uint8Array(n*3);
+  const stats=families.map(()=>({count:0,sum:[0,0,0],names:new Map()}));
+  // Robust block median and colour-family voting across 49 sub-samples.
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=y*w+x,rs=[],gs=[],bs=[],votes=new Float32Array(families.length);
+   for(let b=0;b<7;b++)for(let a=0;a<7;a++){
+    const sx=Math.min(source.width-1,Math.floor((x+(a+.5)/7)*source.width/w)),sy=Math.min(source.height-1,Math.floor((y+(b+.5)/7)*source.height/h)),j=(sy*source.width+sx)*4,r=raw[j],g=raw[j+1],b2=raw[j+2];
+    rs.push(r);gs.push(g);bs.push(b2);const id=classify(r,g,b2),chroma=Math.max(r,g,b2)-Math.min(r,g,b2);
+    votes[id]+=id===10?.72:1+chroma/255*.40;
+   }
+   rs.sort((a,b)=>a-b);gs.sort((a,b)=>a-b);bs.sort((a,b)=>a-b);
+   const r=rs[24],g=gs[24],b=bs[24];local.set([r,g,b],i*3);
+   const medianClass=classify(r,g,b);votes[medianClass]+=5;
+   let id=medianClass;for(let k=0;k<votes.length;k++)if(votes[k]>votes[id])id=k;
+   labels[i]=id;ranks[i]=((Math.imul(i+1,2654435761)>>>16)&255);
+  }
+  // Weighted local mode reduces optical speckle without leaving unassigned cells.
+  for(let pass=0;pass<3;pass++){
+   const next=labels.slice();
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x,old=labels[i],votes=new Float32Array(families.length);let total=0;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+     if(!dx&&!dy)continue;const a=x+dx,b=y+dy;if(a<0||a>=w||b<0||b>=h)continue;
+     const k=b*w+a,t=Math.max(Math.abs(dx),Math.abs(dy))===1?2:1;
+     const difference=Math.hypot(local[i*3]-local[k*3],local[i*3+1]-local[k*3+1],local[i*3+2]-local[k*3+2]);
+     const weight=t*(difference>110?.60:1);votes[labels[k]]+=weight;total+=weight;
+    }
+    let best=old;for(let k=0;k<votes.length;k++)if(votes[k]>votes[best])best=k;
+    if(best!==old&&votes[best]>total*.56&&votes[best]>votes[old]*1.45)next[i]=best;
+   }
+   labels=next;
+  }
+  // Remove small enclosed holes/islands by replacing them with their dominant
+  // adjacent family. All replacements are simultaneous and preserve full coverage.
+  for(let pass=0;pass<2;pass++){
+   const seen=new Uint8Array(n),next=labels.slice();
+   for(let seed=0;seed<n;seed++){
+    if(seen[seed])continue;const id=labels[seed],region=[seed],border=new Uint16Array(families.length);let boundary=0;seen[seed]=1;
+    for(let q=0;q<region.length;q++){
+     const i=region[q],x=i%w,y=Math.floor(i/w);
+     for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+      if(a<0||a>=w||b<0||b>=h)continue;const k=b*w+a;
+      if(labels[k]===id){if(!seen[k]){seen[k]=1;region.push(k)}}else{border[labels[k]]++;boundary++}
+     }
+    }
+    if(region.length>12||!boundary)continue;
+    let best=0;for(let k=1;k<border.length;k++)if(border[k]>border[best])best=k;
+    if(border[best]>=boundary*.58)for(const i of region)next[i]=best;
+   }
+   labels=next;
+  }
+  cluster=identifyChunks(labels,w,h);const clusterCounts=families.map(()=>0);for(const c of cluster.chunks.values())clusterCounts[c.family]++;
+  for(let i=0;i<n;i++){const t=stats[labels[i]];t.count++;for(let c=0;c<3;c++)t.sum[c]+=local[i*3+c]}
+  // Solid pixel fills: retain subtle block variation, but do not expose dark
+  // texture holes within a selected region. Every block is opaque.
+  const averages=stats.map(s=>s.sum.map(v=>s.count?v/s.count:0));
+  const filled=mc.createImageData(w,h);
+  for(let i=0;i<n;i++){
+   const id=labels[i],a=averages[id],j=i*4;
+   for(let c=0;c<3;c++)filled.data[j+c]=Math.round(a[c]*.70+local[i*3+c]*.30);
+   filled.data[j+3]=255;
+  }
+  tileData=filled;mc.putImageData(filled,0,0);
+  groups.forEach(group=>group.points.forEach(([u,v])=>{const x=Math.max(0,Math.min(w-1,Math.floor(u*w))),y=Math.max(0,Math.min(h-1,Math.floor(v*h))),t=stats[labels[y*w+x]];t.names.set(group.name,(t.names.get(group.name)||0)+1)}));
+  active=stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
+  list.replaceChildren();buttons=[];
+  active.forEach(({s,id})=>{
+   const button=document.createElement('button');button.type='button';button.className='tr-mineral-legend-button';button.setAttribute('aria-pressed','false');
+   const sw=document.createElement('i');sw.className='tr-family-swatch';sw.style.backgroundColor='rgb('+s.sum.map(v=>Math.round(v/s.count)).join(',')+')';
+   const info=document.createElement('span'),row=document.createElement('span'),name=document.createElement('strong'),pct=document.createElement('small'),hint=document.createElement('small');row.className='tr-family-heading';name.textContent=families[id];pct.textContent=(100*s.count/n).toFixed(1)+'%';row.append(name,pct);
+   const names=[...s.names.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);hint.textContent=clusterCounts[id]+' chunks'+(names.length?' · '+names.join(', '):'');info.append(row,hint);button.append(sw,info);
+   button.onclick=()=>{if(!filtering)chosen.clear();if(chosen.has(id))chosen.delete(id);else chosen.add(id);updateSelection()};list.append(button);buttons.push({button,id});
+  });
+  replayAnimation();
+ }
+ function draw(ctx,source,x,y,iw,ih){
+  if(!labels){ctx.drawImage(source,x,y,iw,ih);return}
+  let stage=-1,fraction=0;
+  if(playing){
+   const progress=performance.now()-started;
+   if(progress>=300+active.length*760){playing=false;message('Complete block mosaic');syncButtons()}
+   else if(progress<300){message('Preparing reconstruction…')}
+   else{const t=(progress-300)/760;stage=Math.floor(t);fraction=t-stage;message('Growing '+families[active[stage].id].toLowerCase()+' chunks')}
+  }
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  if(!playing&&!filtering&&!chunkFiltering){ctx.drawImage(showMosaic?map:source,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih);return}
+  ctx.fillStyle='#000';ctx.fillRect(x,y,iw,ih);
+  if(!playing){ctx.drawImage(source,x,y,iw,ih);ctx.fillStyle='rgba(0,0,0,.87)';ctx.fillRect(x,y,iw,ih)}
+  if(stage>=0||filtering||chunkFiltering){
+   const bucket=chunkFiltering?2000:filtering?1000:stage*64+Math.floor(fraction*64);
+   if(lastFrame!==bucket){
+    lastFrame=bucket;const shown=new Set(active.slice(0,stage).map(a=>a.id)),current=stage>=0?active[stage].id:-1;
+    const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
+    for(let i=0;i<labels.length;i++)frame.data[i*4+3]=chunkFiltering?(chunkPicks.has(cluster.chunkIds[i])?255:0):filtering?(chosen.has(labels[i])?255:0):(shown.has(labels[i])||labels[i]===current&&cluster.arrival[i]<=fraction?255:0);
+    cc.putImageData(frame,0,0);
+   }
+   ctx.drawImage(cells,x,y,iw,ih);
+  }
+  ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
+ }
+ return {connect:fn=>queue=fn,reset,prepare,draw,hover,pick,suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+}
+const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
