@@ -253,7 +253,7 @@ body.archive-page .tr-hero.tr-weave-ready:not(.tr-show-lab) .tr-margin-glyphs{op
 body.archive-page .tr-basketry-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block}body.archive-page .tr-basketry-overlay[hidden]{display:none!important}
 
 /* Continuous processed background; interface remains a separate synchronized reveal. */
-body.archive-page .tr-transition-surface{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;filter:brightness(.85)}
+body.archive-page .tr-transition-surface{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;filter:brightness(.85)}
 body.archive-page .tr-hero:not(.tr-show-lab):not(.tr-weave-ready)::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E")}
 html body.archive-page .tr-hero:not(.tr-show-lab).tr-weave-ready .tr-poster,html body.archive-page .tr-hero:not(.tr-show-lab).tr-weave-ready .tr-va-logo{opacity:1!important;visibility:visible}
 html body.archive-page .tr-public-header{transition:opacity 850ms ease}
@@ -647,8 +647,6 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #minerals{inset:56px 0 0!important;padding-top:clamp(12px,2dvh,24px)!important}
 html body.archive-page #public-home .tr-journal-link,html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) .tr-journal-link{text-decoration:none!important;border:0!important}
 html body.archive-page #public-home .tr-journal-link:hover{text-decoration:underline!important;text-underline-offset:4px}
-html body.archive-page #public-home .tr-abstract-field{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.1s ease;image-rendering:pixelated}
-html body.archive-page #public-home.tr-abstract-active .tr-abstract-field{opacity:1}
 html body.archive-page #about .tr-source-links{font-size:14px!important;line-height:1.55!important}
 html body.archive-page #research .tr-diary-heading{font:400 clamp(38px,5.2vw,70px)/1.07 var(--face,system-ui);letter-spacing:-.045em;color:#fff;margin:0 0 14px}
 html body.archive-page #research .tr-research-intro{max-width:70ch;margin:0 0 32px}
@@ -681,7 +679,6 @@ html body.archive-page #research .tr-diary-atlas{margin:40px 0 0}
  html body.archive-page #research #archive{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:570px){html body.archive-page #research #archive{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){html body.archive-page #public-home .tr-abstract-field{display:none!important}}
 
 /* Jury lists use the same editorial type as the article. */
 html body.archive-page #about article h4{font:600 clamp(17px,1.3vw,20px)/1.35 var(--face,system-ui);color:#fff;margin:22px 0 9px}
