@@ -20,6 +20,20 @@ const makeCanvas=()=>document.createElement('canvas');
 // Label contiguous colour islands and construct a geodesic arrival-time field.
 // A tiny island within two raster cells of a larger island belongs to its
 // nearest chunk for picking; it remains a separate late-growing fragment.
+// Stable, colour-seeded multiscale noise: neighbouring blocks form uneven
+// growth branches, with independent grain breaking up the advancing edge.
+function growthNoise(x,y,seed){
+ let v=Math.imul(x+1,0x9e3779b1)^Math.imul(y+1,0x85ebca77)^Math.imul(seed+1,0xc2b2ae3d);
+ v=Math.imul(v^(v>>>16),0x7feb352d);v=Math.imul(v^(v>>>15),0x846ca68b);
+ return ((v^(v>>>16))>>>0)/4294967296;
+}
+function growthField(x,y,scale,seed){
+ const a=Math.floor(x/scale),b=Math.floor(y/scale),u=x/scale-a,v=y/scale-b;
+ const sx=u*u*(3-2*u),sy=v*v*(3-2*v);
+ const p=growthNoise(a,b,seed)*(1-sx)+growthNoise(a+1,b,seed)*sx;
+ const q=growthNoise(a,b+1,seed)*(1-sx)+growthNoise(a+1,b+1,seed)*sx;
+ return p*(1-sy)+q*sy;
+}
 function identifyChunks(labels,w,h){
  const n=labels.length,ids=new Int32Array(n).fill(-1),components=[],arrival=new Float32Array(n),depth=new Int16Array(n).fill(-1),distance=new Int16Array(n).fill(-1);
  const neighbors=(i,visit,diagonal=true)=>{const x=i%w,y=(i/w)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy||!diagonal&&dx&&dy)continue;const a=x+dx,b=y+dy;if(a>=0&&a<w&&b>=0&&b<h)visit(b*w+a)}};
@@ -45,7 +59,16 @@ function identifyChunks(labels,w,h){
   const path=[seed];distance[seed]=0;let max=0;
   for(let q=0;q<path.length;q++){const i=path[q];neighbors(i,j=>{if(ids[j]===c.id&&distance[j]<0){distance[j]=distance[i]+1;max=Math.max(max,distance[j]);path.push(j)}})}
   const size=c.cells.length,delay=size<=4?.72:size<=12?.42:size<=35?.15:0;
-  for(const i of c.cells)arrival[i]=delay+(1-delay)*distance[i]/Math.max(1,max);
+  const noiseSeed=c.family*1009+seed, strength=.42+.10*growthNoise(c.family,0,31);
+  for(const i of c.cells){
+   if(i===seed){arrival[i]=delay;continue}
+   const x=i%w,y=(i/w)|0,radial=distance[i]/Math.max(1,max);
+   const noise=.42*growthField(x,y,7,noiseSeed)+.23*growthField(x,y,3,noiseSeed+17)+.35*growthNoise(x,y,noiseSeed+71);
+   // Keep the interior seed, but introduce early isolated blocks and late
+   // pockets. A fixed field keeps the photographic mask exactly in sync.
+   const noisy=Math.max(.015,Math.min(.995,radial+strength*(2*noise-1)));
+   arrival[i]=delay+(1-delay)*noisy;
+  }
  }
  for(const c of components){
   if(c.cells.length>9)continue;
@@ -192,7 +215,7 @@ function createStudy(root){
   if(!labels){ctx.drawImage(source,x,y,iw,ih);return}
   let time=-1;
   if(playing){
-   time=(performance.now()-started-300)/760;
+   time=(performance.now()-started-150)/380;
    if(time>=active.length+(textured?1:0)){
     playing=false;showMosaic=!textured;toggle.setAttribute('aria-pressed',String(showMosaic));message(textured?'Original micrograph':'Complete block mosaic');syncButtons();
    }else if(time<0)message('Preparing reconstruction…');
