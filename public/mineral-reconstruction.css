@@ -1,0 +1,11 @@
+html body.archive-page .tr-experiment-header{display:flex;justify-content:space-between;align-items:center}
+.tr-experiment-back{color:#fff;text-decoration:none;font-size:13px}
+#minerals #atlas-replay{font:11px ui-monospace,monospace;text-transform:uppercase;color:#fff;background:#000;border:1px solid #666;padding:5px 9px;cursor:pointer;margin-bottom:4px}
+#minerals #atlas-replay:hover{background:#fff;color:#000}
+#minerals .tr-color-families{gap:3px;margin-bottom:16px}
+#minerals .tr-color-families .tr-mineral-legend-button{grid-template-columns:24px minmax(0,1fr);padding:4px 6px}
+#minerals .tr-color-families .tr-family-swatch{display:block;width:20px;height:20px;border:1px solid #777}
+#minerals .tr-color-families .tr-family-heading{display:flex;justify-content:space-between;gap:4px}
+#minerals .tr-color-families small{overflow-wrap:anywhere}
+#minerals .tr-color-families .tr-family-active{border-color:#fff;background:#333}
+@media(max-width:700px) and (orientation:portrait){#minerals .tr-color-families .tr-mineral-legend-button{padding:5px}}
