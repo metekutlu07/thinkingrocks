@@ -9,3 +9,5 @@ html body.archive-page .tr-experiment-header{display:flex;justify-content:space-
 #minerals .tr-color-families small{overflow-wrap:anywhere}
 #minerals .tr-color-families .tr-family-active{border-color:#fff;background:#333}
 @media(max-width:700px) and (orientation:portrait){#minerals .tr-color-families .tr-mineral-legend-button{padding:5px}}
+
+#minerals .tr-color-select-all{display:block;width:100%;margin:7px 0 3px;padding:7px 9px;border:1px solid #666;background:#000;color:#fff;text-align:left;font:11px ui-monospace,monospace;text-transform:uppercase;cursor:pointer}#minerals .tr-color-select-all:hover,#minerals .tr-color-select-all[aria-pressed=true]{background:#eee;color:#000}

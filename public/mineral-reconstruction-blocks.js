@@ -18,22 +18,24 @@ function classify(r,g,b){
 }
 const makeCanvas=()=>document.createElement('canvas');
 function createStudy(root){
- const list=root.querySelector('#atlas-families'),phase=root.querySelector('#atlas-phase'),replay=root.querySelector('#atlas-replay');
- const map=makeCanvas(),mosaic=makeCanvas(),cells=makeCanvas();
- const pc=mosaic.getContext('2d'),mc=map.getContext('2d'),cc=cells.getContext('2d');
+ const list=root.querySelector('#atlas-families'),phase=root.querySelector('#atlas-phase'),replay=root.querySelector('#atlas-replay'),allButton=root.querySelector('#atlas-all-colors');
+ const map=makeCanvas(),cells=makeCanvas();
+ const mc=map.getContext('2d'),cc=cells.getContext('2d');
  const toggle=root.querySelector('#atlas-mosaic');
- let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,isolated=-1,lastFrame=-1,showMosaic=true,phaseName='';
+ let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
- function reset(){playing=false;labels=null;isolated=-1;showMosaic=true;list.replaceChildren();message('Preparing colour classification…')}
- function replayAnimation(){if(!labels)return;isolated=-1;showMosaic=true;toggle.setAttribute('aria-pressed','true');playing=!reduced.matches;started=performance.now();lastFrame=-1;phaseName='';if(!playing)message('Full colour reconstruction');syncButtons();queue()}
+ function reset(){playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();allButton.textContent='Select all';allButton.setAttribute('aria-pressed','false');message('Preparing colour classification…')}
+ function replayAnimation(){if(!labels)return;filtering=false;chosen.clear();showMosaic=true;toggle.setAttribute('aria-pressed','true');playing=!reduced.matches;started=performance.now();lastFrame=-1;phaseName='';if(!playing)message('Full colour reconstruction');syncButtons();queue()}
  replay.onclick=replayAnimation;
- toggle.onclick=()=>{playing=false;isolated=-1;showMosaic=!showMosaic;toggle.setAttribute('aria-pressed',String(showMosaic));syncButtons();message(showMosaic?'Complete block mosaic':'Original micrograph');queue()};
- function syncButtons(){buttons.forEach(({button,id})=>button.setAttribute('aria-pressed',String(id===isolated)))}
+ toggle.onclick=()=>{playing=false;filtering=false;chosen.clear();showMosaic=!showMosaic;toggle.setAttribute('aria-pressed',String(showMosaic));syncButtons();message(showMosaic?'Complete block mosaic':'Original micrograph');queue()};
+ function syncButtons(){buttons.forEach(({button,id})=>button.setAttribute('aria-pressed',String(filtering&&chosen.has(id))));const all=filtering&&active.length>0&&chosen.size===active.length;allButton.setAttribute('aria-pressed',String(all));allButton.textContent=all?'Clear all':'Select all'}
+ function updateSelection(){playing=false;filtering=true;lastFrame=-1;showMosaic=true;toggle.setAttribute('aria-pressed','true');message(chosen.size===0?'No colours selected':chosen.size===active.length?'All colour families selected':chosen.size===1?families[[...chosen][0]]+' · solid block surface':chosen.size+' colour families selected');syncButtons();queue()}
+ allButton.onclick=()=>{if(!labels)return;if(chosen.size===active.length&&filtering)chosen.clear();else{chosen.clear();active.forEach(({id})=>chosen.add(id))}updateSelection()};
  function prepare(source,groups){
   // Match the outline instrument's 128-column grid, including its aspect ratio.
   w=128;h=Math.max(1,Math.round(w*source.height/source.width));
-  map.width=mosaic.width=cells.width=w;map.height=mosaic.height=cells.height=h;
+  map.width=cells.width=w;map.height=cells.height=h;
   const raw=source.getContext('2d').getImageData(0,0,source.width,source.height).data,n=w*h;
   labels=new Uint8Array(n);ranks=new Uint8Array(n);tileData=cc.createImageData(w,h);
   const local=new Uint8Array(n*3);
@@ -98,8 +100,6 @@ function createStudy(root){
    filled.data[j+3]=255;
   }
   tileData=filled;mc.putImageData(filled,0,0);
-  pc.clearRect(0,0,w,h);
-  for(let i=0;i<n;i++)if(ranks[i]<35){const j=i*4;pc.fillStyle='rgb('+filled.data[j]+','+filled.data[j+1]+','+filled.data[j+2]+')';pc.fillRect(i%w,Math.floor(i/w),1,1)}
   groups.forEach(group=>group.points.forEach(([u,v])=>{const x=Math.max(0,Math.min(w-1,Math.floor(u*w))),y=Math.max(0,Math.min(h-1,Math.floor(v*h))),t=stats[labels[y*w+x]];t.names.set(group.name,(t.names.get(group.name)||0)+1)}));
   active=stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
   list.replaceChildren();buttons=[];
@@ -108,7 +108,7 @@ function createStudy(root){
    const sw=document.createElement('i');sw.className='tr-family-swatch';sw.style.backgroundColor='rgb('+s.sum.map(v=>Math.round(v/s.count)).join(',')+')';
    const info=document.createElement('span'),row=document.createElement('span'),name=document.createElement('strong'),pct=document.createElement('small'),hint=document.createElement('small');row.className='tr-family-heading';name.textContent=families[id];pct.textContent=(100*s.count/n).toFixed(1)+'%';row.append(name,pct);
    const names=[...s.names.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);hint.textContent=names.length?'Registered: '+names.join(', '):'No registered mineral association';info.append(row,hint);button.append(sw,info);
-   button.onclick=()=>{playing=false;isolated=isolated===id?-1:id;lastFrame=-1;showMosaic=true;toggle.setAttribute('aria-pressed','true');message(isolated<0?'Complete block mosaic':families[id]+' · solid block surface');syncButtons();queue()};list.append(button);buttons.push({button,id});
+   button.onclick=()=>{if(!filtering)chosen.clear();if(chosen.has(id))chosen.delete(id);else chosen.add(id);updateSelection()};list.append(button);buttons.push({button,id});
   });
   replayAnimation();
  }
@@ -117,27 +117,26 @@ function createStudy(root){
   let stage=-1,fraction=0;
   if(playing){
    const progress=performance.now()-started;
-   if(progress>=650+active.length*245){playing=false;message('Complete block mosaic');syncButtons()}
-   else if(progress<650){message('Sampling larger colour blocks…')}
-   else{const t=(progress-650)/245;stage=Math.floor(t);fraction=t-stage;message('Reconstructing '+families[active[stage].id].toLowerCase()+' regions')}
+   if(progress>=300+active.length*290){playing=false;message('Complete block mosaic');syncButtons()}
+   else if(progress<300){message('Preparing reconstruction…')}
+   else{const t=(progress-300)/290;stage=Math.floor(t);fraction=t-stage;message('Reconstructing '+families[active[stage].id].toLowerCase()+' regions')}
   }
   ctx.save();ctx.imageSmoothingEnabled=false;
-  if(!playing&&isolated<0){ctx.drawImage(showMosaic?map:source,x,y,iw,ih);ctx.restore();return}
+  if(!playing&&!filtering){ctx.drawImage(showMosaic?map:source,x,y,iw,ih);ctx.restore();return}
   ctx.fillStyle='#000';ctx.fillRect(x,y,iw,ih);
-  if(playing)ctx.drawImage(mosaic,x,y,iw,ih);
-  else{ctx.drawImage(source,x,y,iw,ih);ctx.fillStyle='rgba(0,0,0,.87)';ctx.fillRect(x,y,iw,ih)}
-  if(stage>=0||isolated>=0){
-   const bucket=isolated>=0?1000+isolated:stage*32+Math.floor(fraction*32);
+  if(!playing){ctx.drawImage(source,x,y,iw,ih);ctx.fillStyle='rgba(0,0,0,.87)';ctx.fillRect(x,y,iw,ih)}
+  if(stage>=0||filtering){
+   const bucket=filtering?1000:stage;
    if(lastFrame!==bucket){
     lastFrame=bucket;const shown=new Set(active.slice(0,stage).map(a=>a.id)),current=stage>=0?active[stage].id:-1;
     const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
-    for(let i=0;i<labels.length;i++)frame.data[i*4+3]=isolated>=0?(labels[i]===isolated?255:0):(shown.has(labels[i])||labels[i]===current&&ranks[i]<=fraction*255?255:0);
+    for(let i=0;i<labels.length;i++)frame.data[i*4+3]=filtering?(chosen.has(labels[i])?255:0):(shown.has(labels[i])||labels[i]===current?255:0);
     cc.putImageData(frame,0,0);
    }
    ctx.drawImage(cells,x,y,iw,ih);
   }
   ctx.restore();if(playing)queue();
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,suppressRegistered:()=>playing||showMosaic||isolated>=0};
+ return {connect:fn=>queue=fn,reset,prepare,draw,suppressRegistered:()=>playing||showMosaic||filtering};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));

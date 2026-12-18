@@ -18,16 +18,18 @@ function classify(r,g,b){
 }
 const makeCanvas=()=>document.createElement('canvas');
 function createStudy(root){
- const list=root.querySelector('#atlas-families'),phase=root.querySelector('#atlas-phase'),replay=root.querySelector('#atlas-replay');
+ const list=root.querySelector('#atlas-families'),phase=root.querySelector('#atlas-phase'),replay=root.querySelector('#atlas-replay'),allButton=root.querySelector('#atlas-all-colors');
  const map=makeCanvas(),mask=makeCanvas(),mosaic=makeCanvas(),surface=makeCanvas();
  const mc=map.getContext('2d',{willReadFrequently:true}),mm=mask.getContext('2d'),pc=mosaic.getContext('2d'),sc=surface.getContext('2d');
- let queue=()=>{},w=0,h=0,labels=null,ranks=null,maskData=null,active=[],buttons=[],started=0,playing=false,isolated=-1,lastFrame=-1,phaseName='';
+ let queue=()=>{},w=0,h=0,labels=null,ranks=null,maskData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,phaseName='';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
- function reset(){playing=false;labels=null;isolated=-1;list.replaceChildren();message('Preparing colour classification…')}
- function replayAnimation(){if(!labels)return;isolated=-1;playing=!reduced.matches;started=performance.now();lastFrame=-1;phaseName='';if(!playing)message('Full colour reconstruction');syncButtons();queue()}
+ function reset(){playing=false;labels=null;filtering=false;chosen.clear();list.replaceChildren();allButton.textContent='Select all';allButton.setAttribute('aria-pressed','false');message('Preparing colour classification…')}
+ function replayAnimation(){if(!labels)return;filtering=false;chosen.clear();playing=!reduced.matches;started=performance.now();lastFrame=-1;phaseName='';if(!playing)message('Full colour reconstruction');syncButtons();queue()}
  replay.onclick=replayAnimation;
- function syncButtons(){buttons.forEach(({button,id})=>button.setAttribute('aria-pressed',String(id===isolated)))}
+ function syncButtons(){buttons.forEach(({button,id})=>button.setAttribute('aria-pressed',String(filtering&&chosen.has(id))));const all=filtering&&active.length>0&&chosen.size===active.length;allButton.setAttribute('aria-pressed',String(all));allButton.textContent=all?'Clear all':'Select all'}
+ function updateSelection(){playing=false;filtering=true;lastFrame=-1;message(chosen.size===0?'No colours selected':chosen.size===active.length?'All colour families selected':chosen.size===1?families[[...chosen][0]]+' · full surface mask':chosen.size+' colour families selected');syncButtons();queue()}
+ allButton.onclick=()=>{if(!labels)return;if(chosen.size===active.length&&filtering)chosen.clear();else{chosen.clear();active.forEach(({id})=>chosen.add(id))}updateSelection()};
  function prepare(source,groups){
   // Partition the entire image into a fine, evenly spaced raster of colour cells.
   const scale=320/Math.max(source.width,source.height);w=Math.max(1,Math.round(source.width*scale));h=Math.max(1,Math.round(source.height*scale));
@@ -47,7 +49,7 @@ function createStudy(root){
    const sw=document.createElement('i');sw.className='tr-family-swatch';sw.style.backgroundColor='rgb('+s.sum.map(v=>Math.round(v/s.count)).join(',')+')';
    const info=document.createElement('span'),row=document.createElement('span'),name=document.createElement('strong'),pct=document.createElement('small'),hint=document.createElement('small');row.className='tr-family-heading';name.textContent=families[id];pct.textContent=(100*s.count/n).toFixed(1)+'%';row.append(name,pct);
    const names=[...s.names.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);hint.textContent=names.length?'Registered: '+names.join(', '):'No registered mineral association';info.append(row,hint);button.append(sw,info);
-   button.onclick=()=>{playing=false;isolated=isolated===id?-1:id;lastFrame=-1;message(isolated<0?'Full colour reconstruction':families[id]+' · full surface mask');syncButtons();queue()};list.append(button);buttons.push({button,id});
+   button.onclick=()=>{if(!filtering)chosen.clear();if(chosen.has(id))chosen.delete(id);else chosen.add(id);updateSelection()};list.append(button);buttons.push({button,id});
   });
   replayAnimation();
  }
@@ -55,17 +57,17 @@ function createStudy(root){
   if(!labels){ctx.drawImage(source,x,y,iw,ih);return}
   let progress=0,stage=-1,fraction=0;
   if(playing){progress=(performance.now()-started);if(progress>=650+active.length*245){playing=false;message('Full colour reconstruction');syncButtons()}else if(progress<650){message('Sampling optical colours…')}else{const t=(progress-650)/245;stage=Math.floor(t);fraction=t-stage;const label='Reconstructing '+families[active[stage].id].toLowerCase()+' regions';message(label)}}
-  if(!playing&&isolated<0){ctx.drawImage(source,x,y,iw,ih);return}
+  if(!playing&&!filtering){ctx.drawImage(source,x,y,iw,ih);return}
   // No colour crossfade: raster cells are either present or absent.
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(x,y,iw,ih);
   if(playing)ctx.drawImage(mosaic,x,y,iw,ih);else{ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.fillStyle='rgba(0,0,0,.85)';ctx.fillRect(x,y,iw,ih)}
-  if(stage>=0||isolated>=0){
+  if(stage>=0||filtering){
    const sw=Math.min(source.width,Math.max(1,Math.ceil(iw*(devicePixelRatio||1)))),sh=Math.max(1,Math.round(sw*source.height/source.width));
    if(surface.width!==sw||surface.height!==sh){surface.width=sw;surface.height=sh;lastFrame=-1}
-   const bucket=isolated>=0?1000+isolated:stage*32+Math.floor(fraction*32);
+   const bucket=filtering?1000:stage*32+Math.floor(fraction*32);
    if(lastFrame!==bucket){
     lastFrame=bucket;const shown=new Set(active.slice(0,stage).map(a=>a.id)),current=stage>=0?active[stage].id:-1;
-    for(let i=0;i<labels.length;i++)maskData.data[i*4+3]=isolated>=0?(labels[i]===isolated?255:0):(shown.has(labels[i])||labels[i]===current&&ranks[i]<=fraction*255?255:0);
+    for(let i=0;i<labels.length;i++)maskData.data[i*4+3]=filtering?(chosen.has(labels[i])?255:0):(shown.has(labels[i])||labels[i]===current&&ranks[i]<=fraction*255?255:0);
     mm.putImageData(maskData,0,0);sc.globalCompositeOperation='source-over';sc.clearRect(0,0,sw,sh);sc.imageSmoothingEnabled=false;sc.drawImage(mask,0,0,sw,sh);sc.globalCompositeOperation='source-in';sc.imageSmoothingEnabled=true;sc.drawImage(source,0,0,sw,sh);sc.globalCompositeOperation='source-over';
    }
    ctx.imageSmoothingEnabled=true;ctx.drawImage(surface,x,y,iw,ih);
