@@ -32,7 +32,11 @@ function classifyFine(r,g,b){
 }
 // Each next colour begins at the actual median arrival of the preceding
 // family. Texture uses the identical schedule, shifted by half a growth unit.
-const TEXTURE_LAG=.5;
+const TEXTURE_LAG=.5, INSTANT_LAYER_MS=200;
+function instantLayerTimes(labels,active){
+ const order=new Uint8Array(families.length);active.forEach(({id},i)=>order[id]=i);
+ return Uint8Array.from(labels,id=>order[id]);
+}
 function scheduleGrowth(labels,active,localArrival){
  const byFamily=families.map(()=>[]);
  for(let i=0;i<labels.length;i++)byFamily[labels[i]].push(localArrival[i]);
@@ -126,13 +130,16 @@ function createStudy(root){
  const map=makeCanvas(),cells=makeCanvas(),textureMask=makeCanvas(),textureSurface=makeCanvas();
  const mc=map.getContext('2d'),cc=cells.getContext('2d'),tm=textureMask.getContext('2d'),ts=textureSurface.getContext('2d');
  const fineButton=root.querySelector('#atlas-fine'),largeButton=root.querySelector('#atlas-large'),multiButton=root.querySelector('#atlas-multiple'),modeHint=root.querySelector('#atlas-mode-hint');
+ const speedButton=root.querySelector('#atlas-speed'),instantButton=root.querySelector('#atlas-instant');
  const textureButton=root.querySelector('#atlas-texture'),toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
- let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null;
+ let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,fastGrowth=false,instantLayers=false,instantArrival=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
- function reset(){resetChunks();sourceRef=groupsRef=null;cluster=null;schedule=null;arrivalTime=null;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();allButton.textContent='Select all';allButton.setAttribute('aria-pressed','false');message('Preparing colour classification…')}
- function replayAnimation(){if(!labels)return;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now();lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
+ function reset(){resetChunks();sourceRef=groupsRef=null;cluster=null;schedule=null;arrivalTime=instantArrival=null;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();allButton.textContent='Select all';allButton.setAttribute('aria-pressed','false');message('Preparing colour classification…')}
+ function replayAnimation(){if(!labels)return;arrivalTime=fineMode&&instantLayers?instantArrival:schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now();lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
  replay.onclick=replayAnimation;
+ speedButton.onclick=()=>{fastGrowth=!fastGrowth;speedButton.setAttribute('aria-pressed',String(fastGrowth));replayAnimation()};
+ instantButton.onclick=()=>{instantLayers=!instantLayers;instantButton.setAttribute('aria-pressed',String(instantLayers));replayAnimation()};
  textureButton.onclick=()=>{textured=!textured;textureButton.setAttribute('aria-pressed',String(textured));replayAnimation()};
  toggle.onclick=()=>{resetChunks();playing=false;filtering=false;chosen.clear();showMosaic=!showMosaic;toggle.setAttribute('aria-pressed',String(showMosaic));syncButtons();message(showMosaic?(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'):'Original micrograph');queue()};
  function syncButtons(){buttons.forEach(({button,id})=>button.setAttribute('aria-pressed',String(filtering&&chosen.has(id))));const all=filtering&&active.length>0&&chosen.size===active.length;allButton.setAttribute('aria-pressed',String(all));allButton.textContent=all?'Clear all':'Select all'}
@@ -153,7 +160,7 @@ function createStudy(root){
   if(fineMode===fine)return;
   const selection=filtering?{ids:[...chosen],all:chosen.size===active.length}:null;
   fineMode=fine;fineButton.setAttribute('aria-pressed',String(fine));largeButton.setAttribute('aria-pressed',String(!fine));
-  pickButton.hidden=chunkStatus.hidden=fine;resetChunks();
+  pickButton.hidden=chunkStatus.hidden=fine;speedButton.hidden=fine;instantButton.hidden=!fine;resetChunks();
   modeHint.textContent=fine?'Fine optical colour masks, using the original high-detail raster.':'Irregular mineral growth, with overlapping colour and texture waves.';
   if(sourceRef)prepare(sourceRef,groupsRef,selection);
  }
@@ -257,7 +264,7 @@ function createStudy(root){
   const n=w*h;
   groups.forEach(group=>group.points.forEach(([u,v])=>{const x=Math.max(0,Math.min(w-1,Math.floor(u*w))),y=Math.max(0,Math.min(h-1,Math.floor(v*h))),t=stats[labels[y*w+x]];t.names.set(group.name,(t.names.get(group.name)||0)+1)}));
   active=stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
-  schedule=scheduleGrowth(labels,active,localArrival);arrivalTime=schedule.times;
+  schedule=scheduleGrowth(labels,active,localArrival);arrivalTime=schedule.times;instantArrival=fineMode?instantLayerTimes(labels,active):null;
   list.replaceChildren();buttons=[];
   active.forEach(({s,id})=>{
    const button=document.createElement('button');button.type='button';button.className='tr-mineral-legend-button';button.setAttribute('aria-pressed','false');
@@ -276,7 +283,7 @@ function createStudy(root){
   if(time<0&&!selection)return;
   const sw=Math.min(source.width,Math.max(1,Math.ceil(iw*Math.min(devicePixelRatio||1,2)))),sh=Math.max(1,Math.round(sw*source.height/source.width));
   if(textureSurface.width!==sw||textureSurface.height!==sh){textureSurface.width=sw;textureSurface.height=sh;textureFrame=-1}
-  const bucket=selection?1000:Math.floor(time*64);
+  const bucket=selection?1000:fineMode&&instantLayers?Math.floor(time):Math.floor(time*64);
   if(textureFrame!==bucket){
    textureFrame=bucket;
    const mask=tm.createImageData(w,h);
@@ -291,11 +298,15 @@ function createStudy(root){
  function draw(ctx,source,x,y,iw,ih){
   if(!labels){ctx.drawImage(source,x,y,iw,ih);return}
   let time=-1;
+  const instant=fineMode&&instantLayers;
   if(playing){
-   time=(performance.now()-started-150)/schedule.unit;
-   if(time>=schedule.end+(textured?TEXTURE_LAG:0)){
+   const elapsed=(performance.now()-started)*(!fineMode&&fastGrowth?2:1)-150;
+   time=elapsed/(instant?INSTANT_LAYER_MS:schedule.unit);
+   const end=instant?active.length:schedule.end+(textured?TEXTURE_LAG:0);
+   if(time>=end){
     playing=false;showMosaic=!textured;toggle.setAttribute('aria-pressed',String(showMosaic));message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();
    }else if(time<0)message('Preparing reconstruction…');
+   else if(instant)message('Layer '+(Math.floor(time)+1)+' / '+active.length+' · '+families[active[Math.floor(time)].id]);
    else{
     const wave=t=>active.filter(({id})=>schedule.starts[id]<=t&&t<=schedule.ends[id]).map(({id})=>families[id].toLowerCase()).join(' / ');
     const growing=wave(time),texturing=textured?wave(time-TEXTURE_LAG):'';
@@ -307,8 +318,9 @@ function createStudy(root){
   ctx.fillStyle='#000';ctx.fillRect(x,y,iw,ih);
   if(!playing){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.imageSmoothingEnabled=false;ctx.fillStyle='rgba(0,0,0,.87)';ctx.fillRect(x,y,iw,ih)}
   if(fineMode&&filtering&&!playing){drawTexture(ctx,source,x,y,iw,ih,0,true)}
+  else if(playing&&instant&&textured){drawTexture(ctx,source,x,y,iw,ih,time)}
   else if(time>=0||filtering||chunkFiltering){
-   const bucket=chunkFiltering?2000:filtering?1000:Math.min(active.length*64,Math.floor(time*64));
+   const bucket=chunkFiltering?2000:filtering?1000:instant?Math.floor(time):Math.min(active.length*64,Math.floor(time*64));
    if(lastFrame!==bucket){
     lastFrame=bucket;
     const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
@@ -317,7 +329,7 @@ function createStudy(root){
    }
    ctx.drawImage(cells,x,y,iw,ih);
   }
-  if(playing&&textured)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
+  if(playing&&textured&&!instant)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
   ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
  }
  return {connect:fn=>queue=fn,reset,prepare,draw,hover,pick,suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
