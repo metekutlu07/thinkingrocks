@@ -1,7 +1,7 @@
 import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=1";
 installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
-import { installMineralAtlas } from '/mineral-atlas.js?v=2';
+import { installMineralAtlas } from '/mineral-atlas.js?v=3';
 const publicRoutes={'public-home':'/','about':'/project','research':'/appalachian-diaries','minerals':'/mineral-atlas'};
 const publicViews=Object.keys(publicRoutes);
 const viewForPath=path=>publicViews.find(id=>publicRoutes[id]===(path.replace(/\/$/,'')||'/'));
