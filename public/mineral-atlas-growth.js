@@ -12,6 +12,8 @@ const catalogue=[
  ['11v.jpg','Garnet mica schist, Kindrogan, Scotland','Mica-rich metamorphic rock containing garnet.','Alfred Pasieka / Science Photo Library · 1.2 mm field of view'],
  ['12.jpg','Folded muscovite mica schist','Strong folds and bright interference colours of muscovite.','×2.9 at 10 cm']
 ];
+// Catalogue field widths in mm. Print-derived values are approximate.
+const scales={'06.jpg':{width:60/11,approx:true},'03.jpeg':{width:7},'05.jpg':{width:3},'09.jpg':{width:1.2},'11v.jpg':{width:1.2},'12.jpg':{width:100/2.9,approx:true}};
 function detail(file,name){
  if(file==='07.jpg'&&name==='Crystal rim')return 'Growth boundary';
  if(/^(05|12)\.jpg$/.test(file)&&['Muscovite','Folded muscovite'].includes(name))return 'KAl₂(AlSi₃O₁₀)(OH)₂';
@@ -36,6 +38,9 @@ export function installMineralAtlas(root,experiment=null){
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
  const def=()=>specimens[catalogue[index][0]]||[];
  const color=(x,y)=>{const i=(clamp(Math.round(y),0,sample.height-1)*sample.width+clamp(Math.round(x),0,sample.width-1))*4;return [pixels[i],pixels[i+1],pixels[i+2]]};
+ const scale=()=>scales[catalogue[index][0]];
+ const mm=n=>Number(n.toFixed(n<1?3:2)).toString();
+ const position=(x,y)=>scale()?mm(x/sample.width*scale().width)+' / '+mm(y/sample.width*scale().width)+' mm':Math.round(x/sample.width*100)+' / '+Math.round(y/sample.height*100)+'%';
  const halfRegion=()=>Math.min(58,Math.max(22,rect.iw*70/1536));
  const rgb=c=>'rgb('+c.join(',')+')';
  function nearest(x,y){let d=.065,found=-1;def().forEach((group,i)=>group.points.forEach(([u,v])=>{const t=Math.hypot(u-x/sample.width,v-y/sample.height);if(t<d){d=t;found=i}}));return found}
@@ -44,8 +49,9 @@ export function installMineralAtlas(root,experiment=null){
   const dpr=Math.min(devicePixelRatio||1,2),w=b.width,h=b.height;
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  const a=photo?Math.min(Math.max(1,w-76)/sample.width,Math.max(1,h-(h<350?92:124))/sample.height):0,iw=Math.max(0,sample.width*a),ih=Math.max(0,sample.height*a);
-  return {w,h,x:(w-iw)/2,y:(h-ih)/2,iw,ih};
+  const left=mobile.matches?36:45,right=14,top=26,bottom=29;
+  const a=photo?Math.min(Math.max(1,w-left-right)/sample.width,Math.max(1,h-top-bottom)/sample.height):0,iw=Math.max(0,sample.width*a),ih=Math.max(0,sample.height*a);
+  return {w,h,x:left+(w-left-right-iw)/2,y:top+(h-top-bottom-ih)/2,iw,ih,left,top,right,bottom};
  }
  // Retain the former Atlas's colour-connected, interpretive region outlines.
  function outline(i){
@@ -68,29 +74,36 @@ export function installMineralAtlas(root,experiment=null){
   rect=fit();if(!rect)return;const {w,h,x,y,iw,ih}=rect;
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
   if(photo&&pixels&&iw>0&&ih>0)(experiment?experiment.draw(ctx,sample,x,y,iw,ih):ctx.drawImage(sample,x,y,iw,ih));
-  // Instrument grid overlays the micrograph rather than sitting behind it.
-  ctx.strokeStyle='rgba(255,255,255,.32)';ctx.lineWidth=.7;ctx.beginPath();
-  const gap=48;for(let i=gap/2;i<w;i+=gap)for(let j=gap/2;j<h;j+=gap){ctx.moveTo(i-3,j);ctx.lineTo(i+3,j);ctx.moveTo(i,j-3);ctx.lineTo(i,j+3)}ctx.stroke();
   if(!photo||!pixels||iw<=0||ih<=0)return;
-  ctx.strokeStyle='#999';ctx.strokeRect(x,y,iw,ih);
-  ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#fff';ctx.strokeStyle='#aaa';ctx.textAlign='center';ctx.textBaseline='bottom';
-  const stepX=Math.max(1,Math.round(sample.width/7/100)*100),stepY=Math.max(1,Math.round(sample.height/6/100)*100);
-  ctx.beginPath();
-  for(let n=0;n<=sample.width;n+=stepX){const a=x+n/sample.width*iw;ctx.moveTo(a,y);ctx.lineTo(a,y-6);ctx.moveTo(a,y+ih);ctx.lineTo(a,y+ih+6);ctx.fillText(String(n),a,y-8)}
+  // Anchor the cross lattice to integer multiples of the active raster cells.
+  const grid=experiment?.gridSize?.()||{w:128,h:Math.max(1,Math.round(128*sample.height/sample.width))};
+  const cellW=iw/grid.w,cellH=ih/grid.h,gapX=cellW*Math.max(1,Math.round(46/cellW)),gapY=cellH*Math.max(1,Math.round(46/cellH));
+  ctx.strokeStyle='rgba(255,255,255,.32)';ctx.lineWidth=.7;ctx.beginPath();
+  const firstX=x+Math.ceil((rect.left-x)/gapX)*gapX,firstY=y+Math.ceil((rect.top-y)/gapY)*gapY;
+  for(let i=firstX;i<w-rect.right;i+=gapX)for(let j=firstY;j<h-rect.bottom;j+=gapY){ctx.moveTo(i-3,j);ctx.lineTo(i+3,j);ctx.moveTo(i,j-3);ctx.lineTo(i,j+3)}ctx.stroke();
+  // Frame-edge rulers, projected from the photograph, not its screen size.
+  const calibration=scale(),totalX=calibration?.width||1,totalY=calibration?totalX*sample.height/sample.width:1;
+  const niceStep=(total,target)=>{const a=total/target,p=10**Math.floor(Math.log10(a));return [1,2,2.5,5,10].find(n=>n*p>=a)*p};
+  const tick=(total,target,fn)=>{const step=niceStep(total,target);for(let n=0;n<=total+step*.001;n+=step)fn(n,n/total)};
+  ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#fff';ctx.strokeStyle='#777';ctx.lineWidth=.8;
+  ctx.beginPath();ctx.moveTo(0,rect.top-1);ctx.lineTo(w,rect.top-1);ctx.moveTo(rect.left-1,rect.top);ctx.lineTo(rect.left-1,h-rect.bottom);ctx.stroke();
+  ctx.beginPath();ctx.textAlign='center';ctx.textBaseline='bottom';
+  tick(totalX,Math.max(2,Math.floor(iw/70)),(n,t)=>{const a=x+t*iw;ctx.moveTo(a,rect.top-1);ctx.lineTo(a,rect.top-7);ctx.fillText(calibration?mm(n):Math.round(t*100)+'%',a,rect.top-9)});
   ctx.textAlign='right';ctx.textBaseline='middle';
-  for(let n=0;n<=sample.height;n+=stepY){const b=y+n/sample.height*ih;ctx.moveTo(x,b);ctx.lineTo(x-6,b);ctx.moveTo(x+iw,b);ctx.lineTo(x+iw+6,b);ctx.fillText(String(n),x-8,b)}
-  ctx.stroke();ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(sample.width+' × '+sample.height+' px',w/2,y+ih+10);
+  tick(totalY,Math.max(2,Math.floor(ih/65)),(n,t)=>{const b=y+t*ih;ctx.moveTo(rect.left-1,b);ctx.lineTo(rect.left-7,b);ctx.fillText(calibration?mm(n):Math.round(t*100)+'%',rect.left-9,b)});
+  ctx.stroke();ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(calibration?(calibration.approx?'≈ mm':'mm'):'%',4,4);
+  ctx.strokeStyle='#666';ctx.strokeRect(x,y,iw,ih);
   if(!experiment?.suppressRegistered?.()&&pinned>=0){ctx.fillStyle='rgba(255,255,255,.82)';for(const [u,v,s,t] of outline(pinned))ctx.fillRect(x+u*iw,y+v*ih,Math.max(1,s*iw),Math.max(1,t*ih))}
   if(!experiment?.suppressRegistered?.()&&markers&&markerGroup>=0){ctx.lineWidth=1;for(const [u,v] of def()[markerGroup].points){const a=x+u*iw,b=y+v*ih;ctx.strokeStyle='#fff';ctx.fillStyle=rgb(color(u*sample.width,v*sample.height));ctx.fillRect(a-3,b-3,6,6);ctx.strokeRect(a-4,b-4,8,8)}}
   const a=x+px/sample.width*iw,b=y+py/sample.height*ih,half=halfRegion(),corner=half*22/70;
   ctx.save();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=.8;ctx.setLineDash([3,3]);ctx.beginPath();
-  if(b-half>0){ctx.moveTo(a,0);ctx.lineTo(a,b-half)}if(b+half<h){ctx.moveTo(a,b+half);ctx.lineTo(a,h)}
-  if(a-half>0){ctx.moveTo(0,b);ctx.lineTo(a-half,b)}if(a+half<w){ctx.moveTo(a+half,b);ctx.lineTo(w,b)}ctx.stroke();ctx.setLineDash([]);
+  if(b-half>rect.top){ctx.moveTo(a,rect.top);ctx.lineTo(a,b-half)}if(b+half<h-rect.bottom){ctx.moveTo(a,b+half);ctx.lineTo(a,h-rect.bottom)}
+  if(a-half>rect.left){ctx.moveTo(rect.left,b);ctx.lineTo(a-half,b)}if(a+half<w){ctx.moveTo(a+half,b);ctx.lineTo(w,b)}ctx.stroke();ctx.setLineDash([]);
   // Four open corners, and an independent cross with an empty centre.
   ctx.strokeStyle='#fff';ctx.lineWidth=1.35;ctx.beginPath();
   for(const dx of [-1,1])for(const dy of [-1,1]){const xx=a+dx*half,yy=b+dy*half;ctx.moveTo(xx-dx*corner,yy);ctx.lineTo(xx,yy);ctx.lineTo(xx,yy-dy*corner)}
   for(const d of [-1,1]){ctx.moveTo(a+d*3,b);ctx.lineTo(a+d*10,b);ctx.moveTo(a,b+d*3);ctx.lineTo(a,b+d*10)}ctx.stroke();
-  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(Math.round(px)+' / '+Math.round(py),clamp(a+half+5,4,w-76),clamp(b+half+5,4,h-16));ctx.restore();
+  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(position(px,py),clamp(a+half+5,rect.left,w-100),clamp(b+half+5,rect.top,h-rect.bottom-12));ctx.restore();
  }
  function drawPalette(){
   if(!rect||rect.iw<=0)return;
@@ -98,9 +111,15 @@ export function installMineralAtlas(root,experiment=null){
   if(palette.children.length!==cols*rows){
    const fragment=document.createDocumentFragment();for(let i=0;i<cols*rows;i++)fragment.append(document.createElement('i'));palette.replaceChildren(fragment);
   }
-  for(let col=0;col<cols;col++)for(let row=0;row<rows;row++){const x=px+(col/(cols-1)-.5)*region,y=py+(row/(rows-1)-.5)*region;palette.children[col*rows+row].style.backgroundColor=rgb(color(x,y))}
-  value('#atlas-sample-meta',cols+' × '+rows+' · '+region+' × '+region+' px');
-  const c=color(px,py);sc.fillStyle=rgb(c);sc.fillRect(0,0,swatch.width,swatch.height);value('#atlas-hex','#'+c.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase());value('#atlas-rgb','RGB '+c.join(' / '));value('#atlas-xy','XY '+Math.round(px)+' / '+Math.round(py));
+  for(let col=0;col<cols;col++)for(let row=0;row<rows;row++){
+   // Four lanes, folded into four bands on portrait screens as in Jade Atlas.
+   // Stagger the sampling points within each lane for a more fluid colour field.
+   const lane=col%4,band=mobile.matches?Math.floor(col/4):0,n=mobile.matches?band*rows+row:row,totalRows=mobile.matches?80:100;
+   const shift=.22*Math.sin(n*1.73+lane*2.7),sx=px+((lane+.5+shift)/4-.5)*region,sy=py+((n+.5)/totalRows-.5)*region;
+   palette.children[col*rows+row].style.backgroundColor=rgb(color(sx,sy));
+  }
+  value('#atlas-sample-meta',cols+' × '+rows+(scale()?' · '+mm(region/sample.width*scale().width)+' mm':''));
+  const c=color(px,py);sc.fillStyle=rgb(c);sc.fillRect(0,0,swatch.width,swatch.height);value('#atlas-hex','#'+c.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase());value('#atlas-rgb','RGB '+c.join(' / '));value('#atlas-xy','XY '+position(px,py));
  }
  function buildLegend(){
   tags.replaceChildren();
@@ -131,7 +150,7 @@ export function installMineralAtlas(root,experiment=null){
   index=(n+catalogue.length)%catalogue.length;loaded=true;select.textContent=catalogue[index][1];[...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(index===i)));photo=null;pixels=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.reset();lastPointer=null;contours.clear();for(const id of ['#atlas-hex','#atlas-rgb','#atlas-xy','#atlas-dimensions'])value(id,'—');canvas.classList.remove('is-sampling');palette.replaceChildren();tags.replaceChildren();sc.fillStyle='#000';sc.fillRect(0,0,swatch.width,swatch.height);material();status.textContent='Loading micrograph…';drawStage();
   const item=catalogue[index],token=++request,img=new Image();value('#atlas-number','Mineral sample / '+String(index+1).padStart(3,'0'));value('#atlas-name',item[1]);value('#atlas-description',item[2]);value('#atlas-credit',item[3]||'Polarized-light micrograph');
   img.onload=()=>{if(token!==request)return;photo=img;const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));sample.width=Math.max(1,Math.round(img.naturalWidth*k));sample.height=Math.max(1,Math.round(img.naturalHeight*k));sctx.drawImage(img,0,0,sample.width,sample.height);pixels=sctx.getImageData(0,0,sample.width,sample.height).data;
-  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();experiment?.prepare(sample,def());value('#atlas-dimensions',sample.width+' × '+sample.height+' px'+(k<1?' · analysis preview':''));status.textContent='';render()};
+  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();experiment?.prepare(sample,def());value('#atlas-dimensions',scale()?'Field of view: '+(scale().approx?'≈ ':'')+mm(scale().width)+' × '+mm(scale().width*sample.height/sample.width)+' mm'+(scale().approx?' (print-derived)':''):'Physical scale not documented');status.textContent='';render()};
   img.onerror=()=>{if(token===request)status.textContent='Micrograph unavailable. Select another specimen.'};img.src='/assets/bg/'+item[0];
  }
  function closeMenu(focus=false){menu.hidden=true;select.setAttribute('aria-expanded','false');if(focus)select.focus()}
