@@ -44,7 +44,19 @@ function representativeSwatches(raw,width,height,classifier){
  }
  return candidates.map((a,id)=>{
   if(!a.length)return null;
-  a.sort((p,q)=>p.score-q.score);return a[Math.floor((a.length-1)*(id===10?.75:.88))].rgb;
+  a.sort((p,q)=>p.score-q.score);
+  if(id>=9)return a[Math.floor((a.length-1)*(id===10?.75:.88))].rgb;
+  // Among vivid samples, favour the central hue of the named family,
+  // so a warm red-pink boundary sample does not label a magenta region.
+  const target=[325,120,58,0,30,185,225,275,30][id];
+  let best=a[Math.floor((a.length-1)*.88)],cost=Infinity;
+  for(let k=Math.floor((a.length-1)*.75);k<a.length;k++){
+   const p=a[k],[r,g,b]=p.rgb,max=Math.max(r,g,b),d=max-Math.min(r,g,b);
+   const hue=!d?target:max===r?60*((g-b)/d+6)%360:max===g?60*((b-r)/d+2):60*((r-g)/d+4);
+   const diff=Math.abs(hue-target),angular=Math.min(diff,360-diff),c=angular+.035*(255-p.score);
+   if(c<cost){best=p;cost=c}
+  }
+  return best.rgb;
  });
 }
 function scheduleGrowth(labels,active,localArrival){
