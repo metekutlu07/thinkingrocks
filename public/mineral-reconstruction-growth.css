@@ -1,7 +1,4 @@
 #minerals #atlas-texture{font:11px ui-monospace,monospace;text-transform:uppercase;color:#fff;background:#000;border:1px solid #666;padding:5px 7px;cursor:pointer;margin-bottom:4px}#minerals #atlas-texture[aria-pressed=true]{color:#000;background:#fff;border-color:#fff}
 #minerals .tr-growth-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0}
 #minerals .tr-growth-options .tr-color-select-all{margin:0;text-align:center;padding:7px 3px}
-#minerals #atlas-chunks[hidden],#minerals #atlas-chunk-status[hidden]{display:none!important}
 
-#minerals .tr-animation-option{margin:5px 0;text-align:center}
-#minerals .tr-animation-option[hidden]{display:none!important}
