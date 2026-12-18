@@ -66,15 +66,16 @@ function identifyChunks(labels,w,h){
 
 function createStudy(root){
  const list=root.querySelector('#atlas-families'),phase=root.querySelector('#atlas-phase'),replay=root.querySelector('#atlas-replay'),allButton=root.querySelector('#atlas-all-colors');
- const map=makeCanvas(),cells=makeCanvas();
- const mc=map.getContext('2d'),cc=cells.getContext('2d');
- const toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
- let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1;
+ const map=makeCanvas(),cells=makeCanvas(),textureMask=makeCanvas(),textureSurface=makeCanvas();
+ const mc=map.getContext('2d'),cc=cells.getContext('2d'),tm=textureMask.getContext('2d'),ts=textureSurface.getContext('2d');
+ const textureButton=root.querySelector('#atlas-texture'),toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
+ let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,textured=true,textureFrame=-1,arrivalTime=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
- function reset(){resetChunks();cluster=null;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();allButton.textContent='Select all';allButton.setAttribute('aria-pressed','false');message('Preparing colour classification…')}
- function replayAnimation(){if(!labels)return;resetChunks();filtering=false;chosen.clear();showMosaic=true;toggle.setAttribute('aria-pressed','true');playing=!reduced.matches;started=performance.now();lastFrame=-1;phaseName='';if(!playing)message('Full colour reconstruction');syncButtons();queue()}
+ function reset(){resetChunks();cluster=null;arrivalTime=null;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();allButton.textContent='Select all';allButton.setAttribute('aria-pressed','false');message('Preparing colour classification…')}
+ function replayAnimation(){if(!labels)return;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now();lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':'Complete block mosaic');syncButtons();queue()}
  replay.onclick=replayAnimation;
+ textureButton.onclick=()=>{textured=!textured;textureButton.setAttribute('aria-pressed',String(textured));replayAnimation()};
  toggle.onclick=()=>{resetChunks();playing=false;filtering=false;chosen.clear();showMosaic=!showMosaic;toggle.setAttribute('aria-pressed',String(showMosaic));syncButtons();message(showMosaic?'Complete block mosaic':'Original micrograph');queue()};
  function syncButtons(){buttons.forEach(({button,id})=>button.setAttribute('aria-pressed',String(filtering&&chosen.has(id))));const all=filtering&&active.length>0&&chosen.size===active.length;allButton.setAttribute('aria-pressed',String(all));allButton.textContent=all?'Clear all':'Select all'}
  function updateSelection(){resetChunks();playing=false;filtering=true;lastFrame=-1;showMosaic=true;toggle.setAttribute('aria-pressed','true');message(chosen.size===0?'No colours selected':chosen.size===active.length?'All colour families selected':chosen.size===1?families[[...chosen][0]]+' · solid block surface':chosen.size+' colour families selected');syncButtons();queue()}
@@ -89,7 +90,7 @@ function createStudy(root){
  function prepare(source,groups){
   // Match the outline instrument's 128-column grid, including its aspect ratio.
   w=128;h=Math.max(1,Math.round(w*source.height/source.width));
-  map.width=cells.width=w;map.height=cells.height=h;
+  map.width=cells.width=textureMask.width=w;map.height=cells.height=textureMask.height=h;
   const raw=source.getContext('2d').getImageData(0,0,source.width,source.height).data,n=w*h;
   labels=new Uint8Array(n);ranks=new Uint8Array(n);tileData=cc.createImageData(w,h);
   const local=new Uint8Array(n*3);
@@ -157,6 +158,7 @@ function createStudy(root){
   tileData=filled;mc.putImageData(filled,0,0);
   groups.forEach(group=>group.points.forEach(([u,v])=>{const x=Math.max(0,Math.min(w-1,Math.floor(u*w))),y=Math.max(0,Math.min(h-1,Math.floor(v*h))),t=stats[labels[y*w+x]];t.names.set(group.name,(t.names.get(group.name)||0)+1)}));
   active=stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
+  const order=new Uint8Array(families.length);active.forEach(({id},i)=>order[id]=i);arrivalTime=new Float32Array(n);for(let i=0;i<n;i++)arrivalTime[i]=order[labels[i]]+cluster.arrival[i];
   list.replaceChildren();buttons=[];
   active.forEach(({s,id})=>{
    const button=document.createElement('button');button.type='button';button.className='tr-mineral-legend-button';button.setAttribute('aria-pressed','false');
@@ -167,29 +169,53 @@ function createStudy(root){
   });
   replayAnimation();
  }
+ // Draw the same growth field one colour interval later, using it as a
+ // binary alpha mask for the original photograph. The block coordinates
+ // and propagation paths are identical; no opacity fade is used.
+ function drawTexture(ctx,source,x,y,iw,ih,time){
+  if(time<0)return;
+  const sw=Math.min(source.width,Math.max(1,Math.ceil(iw*Math.min(devicePixelRatio||1,2)))),sh=Math.max(1,Math.round(sw*source.height/source.width));
+  if(textureSurface.width!==sw||textureSurface.height!==sh){textureSurface.width=sw;textureSurface.height=sh;textureFrame=-1}
+  const bucket=Math.floor(time*64);
+  if(textureFrame!==bucket){
+   textureFrame=bucket;
+   const mask=tm.createImageData(w,h);
+   for(let i=0;i<labels.length;i++)mask.data[i*4+3]=arrivalTime[i]<=time?255:0;
+   tm.putImageData(mask,0,0);
+   ts.globalCompositeOperation='source-over';ts.clearRect(0,0,sw,sh);
+   ts.imageSmoothingEnabled=false;ts.drawImage(textureMask,0,0,sw,sh);
+   ts.globalCompositeOperation='source-in';ts.imageSmoothingEnabled=true;ts.drawImage(source,0,0,sw,sh);ts.globalCompositeOperation='source-over';
+  }
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(textureSurface,x,y,iw,ih);ctx.restore();
+ }
  function draw(ctx,source,x,y,iw,ih){
   if(!labels){ctx.drawImage(source,x,y,iw,ih);return}
-  let stage=-1,fraction=0;
+  let time=-1;
   if(playing){
-   const progress=performance.now()-started;
-   if(progress>=300+active.length*760){playing=false;message('Complete block mosaic');syncButtons()}
-   else if(progress<300){message('Preparing reconstruction…')}
-   else{const t=(progress-300)/760;stage=Math.floor(t);fraction=t-stage;message('Growing '+families[active[stage].id].toLowerCase()+' chunks')}
+   time=(performance.now()-started-300)/760;
+   if(time>=active.length+(textured?1:0)){
+    playing=false;showMosaic=!textured;toggle.setAttribute('aria-pressed',String(showMosaic));message(textured?'Original micrograph':'Complete block mosaic');syncButtons();
+   }else if(time<0)message('Preparing reconstruction…');
+   else{
+    const growing=active[Math.floor(time)],texturing=textured?active[Math.floor(time-1)]:null;
+    message((growing?'Growing '+families[growing.id].toLowerCase()+' chunks':'')+(growing&&texturing?' · ':'')+(texturing?'Revealing '+families[texturing.id].toLowerCase()+' texture':''));
+   }
   }
   ctx.save();ctx.imageSmoothingEnabled=false;
-  if(!playing&&!filtering&&!chunkFiltering){ctx.drawImage(showMosaic?map:source,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih);return}
+  if(!playing&&!filtering&&!chunkFiltering){ctx.imageSmoothingEnabled=!showMosaic;ctx.drawImage(showMosaic?map:source,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih);return}
   ctx.fillStyle='#000';ctx.fillRect(x,y,iw,ih);
-  if(!playing){ctx.drawImage(source,x,y,iw,ih);ctx.fillStyle='rgba(0,0,0,.87)';ctx.fillRect(x,y,iw,ih)}
-  if(stage>=0||filtering||chunkFiltering){
-   const bucket=chunkFiltering?2000:filtering?1000:stage*64+Math.floor(fraction*64);
+  if(!playing){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.imageSmoothingEnabled=false;ctx.fillStyle='rgba(0,0,0,.87)';ctx.fillRect(x,y,iw,ih)}
+  if(time>=0||filtering||chunkFiltering){
+   const bucket=chunkFiltering?2000:filtering?1000:Math.min(active.length*64,Math.floor(time*64));
    if(lastFrame!==bucket){
-    lastFrame=bucket;const shown=new Set(active.slice(0,stage).map(a=>a.id)),current=stage>=0?active[stage].id:-1;
+    lastFrame=bucket;
     const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
-    for(let i=0;i<labels.length;i++)frame.data[i*4+3]=chunkFiltering?(chunkPicks.has(cluster.chunkIds[i])?255:0):filtering?(chosen.has(labels[i])?255:0):(shown.has(labels[i])||labels[i]===current&&cluster.arrival[i]<=fraction?255:0);
+    for(let i=0;i<labels.length;i++)frame.data[i*4+3]=chunkFiltering?(chunkPicks.has(cluster.chunkIds[i])?255:0):filtering?(chosen.has(labels[i])?255:0):(arrivalTime[i]<=time?255:0);
     cc.putImageData(frame,0,0);
    }
    ctx.drawImage(cells,x,y,iw,ih);
   }
+  if(playing&&textured)drawTexture(ctx,source,x,y,iw,ih,time-1);
   ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
  }
  return {connect:fn=>queue=fn,reset,prepare,draw,hover,pick,suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
