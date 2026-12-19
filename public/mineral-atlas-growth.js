@@ -50,7 +50,7 @@ export function installMineralAtlas(root,experiment=null){
   const g=(xx,yy)=>globs[(yy%96)*96+xx%96];
   const soft=(g(gx,gy)*(1-u)+g(gx+1,gy)*u)*(1-v)+(g(gx,gy+1)*(1-u)+g(gx+1,gy+1)*u)*v;
   const n=(Math.random()+Math.random()+Math.random()-1.5)*12+soft,tone=n>0?255:0;
-  noise.data[i]=tone;noise.data[i+1]=tone;noise.data[i+2]=tone;noise.data[i+3]=Math.min(desktopOptics.matches?55:33,Math.round(Math.abs(n)*(desktopOptics.matches&&n>0?2.75:1.45)));
+  noise.data[i]=tone;noise.data[i+1]=tone;noise.data[i+2]=tone;noise.data[i+3]=Math.min(desktopOptics.matches?36:33,Math.round(Math.abs(n)*(desktopOptics.matches&&n>0?1.62:1.45)));
  }
  grainCtx.putImageData(noise,0,0);document.body.style.setProperty('--atlas-grain',`url("${grain.toDataURL()}")`);
  const dust=document.createElement('canvas');dust.width=dust.height=640;const dustCtx=dust.getContext('2d');
@@ -66,7 +66,7 @@ export function installMineralAtlas(root,experiment=null){
  // No ancestor SVG filter: mobile WebKit may omit composited canvas/SVG layers.
  const ns='http://www.w3.org/2000/svg',grid=$('.tr-instrument-grid'),screen=root.closest('main');
  let lensRect=null,lensBow=0,lensInterior=0;
- function sizeLens(){const b=screen.getBoundingClientRect();lensRect=b;lensBow=Math.min(24,Math.max(12,Math.min(b.width,b.height)*.044));lensInterior=desktopOptics.matches?1.8:0}
+ function sizeLens(){const b=screen.getBoundingClientRect();lensRect=b;lensBow=Math.min(24,Math.max(12,Math.min(b.width,b.height)*.044));lensInterior=0}
  sizeLens();
  function unproject(x,y){const b=lensRect,u=2*(x-b.left)/b.width-1,v=2*(y-b.top)/b.height-1;const uu=u*u,vv=v*v,k=lensInterior;return [x+lensBow*u*vv*(1+k*(1-vv))*(1+.45*k*(1-uu)),y+lensBow*v*uu*(1+k*(1-uu))*(1+.45*k*(1-vv))]}
  function project(x,y){
@@ -187,6 +187,9 @@ export function installMineralAtlas(root,experiment=null){
   for(const e of root.querySelectorAll('.tr-map-control[aria-pressed=true],#atlas-specimen-menu button[aria-selected=true]'))if(visible(e))selection+=hor(e,'bottom');
   divisionsPath.setAttribute('d',divisions);selectionPath.setAttribute('d',selection);
   grid.classList.add('tr-crt-frame-ready','tr-lens-geometry');
+  // The anchors themselves retain their native keyboard and link behaviour.
+  // Project their pointer targets from the same unwarped screen geometry.
+  for(const a of screen.querySelectorAll('.tr-desktop-nav>a,.tr-atlas-wordmark')){if(visible(a))a.style.setProperty('--tr-header-hit',opticalShape(a,-5));}
   projectElements([...objects,...glyphs]);
  }
  sizeEdges();new ResizeObserver(sizeEdges).observe(grid);new ResizeObserver(sizeEdges).observe(screen);
