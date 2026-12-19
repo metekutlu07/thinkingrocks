@@ -198,11 +198,11 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
 #minerals #atlas-palette{position:relative;isolation:isolate;overflow:visible}
 #minerals #atlas-palette>i{background:var(--atlas-cell,#000);box-shadow:none;transition:transform .28s ease-in-out}
 #minerals #atlas-palette>.tr-palette-bloom{
- position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;
  mix-blend-mode:screen;image-rendering:auto;display:block;
 }
-#minerals #atlas-palette>.tr-bloom-near{filter:blur(2.9px);opacity:1}
-#minerals #atlas-palette>.tr-bloom-far{filter:blur(10px);opacity:.83}
+#minerals #atlas-palette>.tr-bloom-near{filter:blur(2.9px);opacity:.72}
+#minerals #atlas-palette>.tr-bloom-far{filter:blur(10px);opacity:.52}
 #minerals .tr-instrument-grid{position:relative;isolation:isolate;text-shadow:.3px 0 #f35f8429,-.3px 0 #60c6ff29}
 /* Glass sits above the entire page, not inside the instrument's frame. */
 .tr-crt-defs{position:absolute;width:0;height:0;pointer-events:none;overflow:hidden}

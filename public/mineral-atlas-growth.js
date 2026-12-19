@@ -146,15 +146,17 @@ export function installMineralAtlas(root,experiment=null){
    const c=cellColors[i];if(!c)continue;
    const age=entering?(ignitionStart?now-ignitionStart-(cellDelays[i]||0):-1):Infinity;if(age<0)continue;
    const ignition=Math.min(1,age/80),glowIgnition=Math.max(0,Math.min(1,(age-115)/210));
-   let power=1,heat=age<312?Math.max(0,1-Math.abs(age-70)/242)*.22:0,alpha=ignition;
+   let power=1,heat=age<312?Math.max(0,1-Math.abs(age-70)/242)*.10:0,alpha=ignition;
    const event=effects.get(i);
    if(event){const phase=Math.min(1,(now-event.start)/event.duration),p=Math.sin(Math.PI*phase);
     if(phase>=1)effects.delete(i);
-    else if(event.kind==='tr-cell-overlight'){heat=Math.max(heat,p*.88);power=1+p*.6}
+    else if(event.kind==='tr-cell-overlight'){heat=Math.max(heat,p*.27);power=1+p*.16}
     else if(event.kind==='tr-cell-dropout'){alpha*=1-p*.96;power=1-p*.88}
-    else power=1+p*.38;
+    else power=1+p*.19;
    }
-   const shade=c.map(n=>Math.round(Math.min(255,(n+(255-n)*heat)*power)));
+   // Preserve the chroma of the measured colours; roll off bright cores without bleaching.
+   const peak=Math.max(...c)/255,luma=.2126*c[0]+.7152*c[1]+.0722*c[2],exposure=.94-.16*peak*peak;
+   const shade=c.map(n=>Math.round(Math.max(0,Math.min(255,((luma+(n-luma)*1.10)*exposure*(1-heat)+255*heat)*power))));
    const lens=cellOptics[i];
    coreCtx.globalAlpha=alpha;
    // Actual RGB separation, not a coloured outline hidden underneath a solid cell.
@@ -167,8 +169,8 @@ export function installMineralAtlas(root,experiment=null){
     coreCtx.translate(-dx,-dy);coreCtx.fillStyle=rgb([0,0,shade[2]]);coreCtx.fill(cellPaths[i]);
     coreCtx.translate(dx,dy);coreCtx.globalCompositeOperation='source-over';
    }else{coreCtx.fillStyle=rgb(shade);coreCtx.fill(cellPaths[i]);}
-   if(glowIgnition>0){const strength=Math.pow(Math.max(c[0],c[1],c[2])/255,1.4)*1.12*power*glowIgnition*alpha;
-    bloomCtx.fillStyle=rgb(c.map(n=>Math.round(Math.min(255,(n+(255-n)*heat)*strength))));bloomCtx.fill(cellPaths[i])}
+   if(glowIgnition>0){const strength=Math.pow(Math.max(c[0],c[1],c[2])/255,1.65)*.85*power*glowIgnition*alpha;
+    bloomCtx.fillStyle=rgb(c.map(n=>Math.round(Math.min(255,n*strength))));bloomCtx.fill(cellPaths[i])}
   }
   coreCtx.globalAlpha=1;
   farCtx.clearRect(0,0,bw,bh);farCtx.drawImage(nearBloom,0,0);
@@ -180,7 +182,7 @@ export function installMineralAtlas(root,experiment=null){
    for(let j=0;j<count&&effects.size<18;j++){
     const i=Math.floor(Math.random()*cellColors.length);if(effects.has(i))continue;
     const r=Math.random(),hot=[...effects.values()].some(e=>e.kind==='tr-cell-overlight');
-    const kind=r<.23&&!hot?'tr-cell-overlight':r<.48?'tr-cell-dropout':'tr-cell-pulse',duration=kind==='tr-cell-pulse'?1300+Math.random()*1600:kind==='tr-cell-dropout'?360+Math.random()*230:650;
+    const kind=r<.12&&!hot?'tr-cell-overlight':r<.36?'tr-cell-dropout':'tr-cell-pulse',duration=kind==='tr-cell-pulse'?1300+Math.random()*1600:kind==='tr-cell-dropout'?360+Math.random()*230:650;
     effects.set(i,{kind,duration,start:performance.now()});
    }
   }
