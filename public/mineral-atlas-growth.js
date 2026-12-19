@@ -1,18 +1,19 @@
 import { specimens, formulas } from '/mineral-map.js?v=1';
 const catalogue=[
- ['06.jpg','Quartz porphyry','Quartz, alkali feldspar and biotite; phenocrysts in a fine-grained rock.','×11 at 6 × 6 cm'],
+ ['06.jpg','Quartz porphyry','Quartz, alkali feldspar and biotite; phenocrysts in a fine-grained rock.',''],
  ['01.jpg','Dunite','Olivine with accessory phlogopite, chromite and calcite.',''],
- ['02.jpeg','Garnetiferous mica schist','Garnet-bearing metamorphic rock.','Power and Syred / Science Photo Library'],
- ['03.jpeg','Kink-folded muscovite','Kink folds in lepidoblastic muscovite layers.','Alex Strekeisen petrography collection · 2×, field of view 7 mm'],
+ ['02.jpeg','Garnetiferous mica schist','Garnet-bearing metamorphic rock.','Power and Syred, Science Photo Library'],
+ ['03.jpeg','Kink-folded muscovite','Kink folds in lepidoblastic muscovite layers.','Alex Strekeisen petrography collection'],
  ['04.jpeg','Lithium-rich pegmatite','Quartz, lepidolite and elbaite; lithium-rich reference specimen.','Zybnek Burival, 2015'],
- ['05.jpg','Folded mica schist','Strong folding of alternating quartz and muscovite bands.','Alfred Pasieka / Science Photo Library · 3 mm field of view'],
- ['07.jpg','Zoned plagioclase phenocrysts','Composition changes during crystal growth produce optical zoning.','×2.5 at 35 mm'],
- ['09.jpg','Augite-bearing syenite','Feldspar-rich igneous rock containing augite.','Alfred Pasieka / Science Photo Library · 1.2 mm field of view'],
- ['10.jpg','Granite','Quartz, orthoclase, plagioclase, biotite and chlorite.','Alfred Pasieka / Science Photo Library · ×8 at 35 mm'],
- ['11v.jpg','Garnet mica schist','Mica-rich metamorphic rock containing garnet.','Alfred Pasieka / Science Photo Library · 1.2 mm field of view'],
- ['12.jpg','Folded muscovite mica schist','Strong folds and bright interference colours of muscovite.','×2.9 at 10 cm']
+ ['05.jpg','Folded mica schist','Strong folding of alternating quartz and muscovite bands.','Alfred Pasieka, Science Photo Library'],
+ ['07.jpg','Zoned plagioclase phenocrysts','Composition changes during crystal growth produce optical zoning.',''],
+ ['09.jpg','Augite-bearing syenite','Feldspar-rich igneous rock containing augite.','Alfred Pasieka, Science Photo Library'],
+ ['10.jpg','Granite','Quartz, orthoclase, plagioclase, biotite and chlorite.','Alfred Pasieka, Science Photo Library'],
+ ['11v.jpg','Garnet mica schist','Mica-rich metamorphic rock containing garnet.','Alfred Pasieka, Science Photo Library'],
+ ['12.jpg','Folded muscovite mica schist','Strong folds and bright interference colours of muscovite.','']
 ];
 // Catalogue field widths in mm. Print-derived and illustrative widths are not calibrated microscopy measurements.
+// Source print scales: 06.jpg 11× at 60 mm; 07.jpg 2.5× at 35 mm; 10.jpg 8× at 35 mm; 12.jpg 2.9× at 100 mm. The 03.jpeg caption gives a 7 mm field at 2×.
 const scales={'06.jpg':{width:60/11,approx:true},'01.jpg':{width:5,illustrative:true},'02.jpeg':{width:5,illustrative:true},'03.jpeg':{width:7},'04.jpeg':{width:7,illustrative:true},'05.jpg':{width:3},'07.jpg':{width:35/2.5,approx:true},'09.jpg':{width:1.2},'10.jpg':{width:35/8,approx:true},'11v.jpg':{width:1.2},'12.jpg':{width:100/2.9,approx:true}};
 function detail(file,name){
  if(file==='07.jpg'&&name==='Crystal rim')return 'Growth boundary';
@@ -377,7 +378,15 @@ export function installMineralAtlas(root,experiment=null){
    const edge=rect.rightAt(pos);ctx.moveTo(edge,pos);ctx.lineTo(edge-tickLength(n,inImage),pos);
    if(n%4===0&&inImage)ctx.fillText(mm(n*minor),edge-14,pos);
   });
-  ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';if(tickProgress===1)ctx.fillText(unit,rect.rightAt(h-12)-17,rect.bottomAt(w-17)-12);
+  ctx.stroke();ctx.textAlign='right';ctx.textBaseline='middle';
+  if(tickProgress===1){
+   // Put units above the numeric baseline; if a vertical ruler number is
+   // nearby, reserve a clear label above its zero instead.
+   let uy=rect.bottomAt(w-17)-38;
+   const n=Math.round((uy-y)/(ih*major/totalY)),near=y+n*ih*major/totalY;
+   if(n>=0&&n*major<=totalY+1e-6&&Math.abs(near-uy)<13)uy=Math.max(rect.topAt(w-17)+8,y-16);
+   ctx.fillText(unit,rect.rightAt(uy)-12,uy);
+  }
   if(entering){ctx.restore();queue();return}
   if(!experiment?.suppressRegistered?.()&&pinned>=0){ctx.fillStyle='rgba(255,255,255,.82)';for(const [u,v,s,t] of outline(pinned))ctx.fillRect(x+u*iw,y+v*ih,Math.max(1,s*iw),Math.max(1,t*ih))}
   if(!experiment?.suppressRegistered?.()&&markers&&markerGroup>=0){ctx.lineWidth=1;for(const [u,v] of def()[markerGroup].points){const a=x+u*iw,b=y+v*ih;ctx.strokeStyle='#fff';ctx.fillStyle=rgb(color(u*sample.width,v*sample.height));ctx.fillRect(a-3,b-3,6,6);ctx.strokeRect(a-4,b-4,8,8)}}
@@ -469,10 +478,9 @@ export function installMineralAtlas(root,experiment=null){
   const first=!loaded;guideInAt=0;clearEntry();sampleReveal=!first&&!reducedMotion.matches;paletteKey='';entryPending=first&&!reducedMotion.matches;if(entryPending)root.classList.add('tr-atlas-entering');
   index=(n+catalogue.length)%catalogue.length;loaded=true;$('#atlas-specimen-name').textContent=catalogue[index][1];select.setAttribute('aria-label','Choose mineral sample: '+catalogue[index][1]);[...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(index===i)));photo=null;pixels=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.reset();$('#atlas-chunk-label').hidden=true;lastPointer=null;contours.clear();for(const id of ['#atlas-hex','#atlas-rgb','#atlas-xy','#atlas-dimensions'])value(id,'—');canvas.classList.remove('is-sampling');effects.clear();cellColors=[];cellDelays=[];ignitionStart=0;palette.replaceChildren();tags.replaceChildren();sc.fillStyle='#000';sc.fillRect(0,0,swatch.width,swatch.height);material();status.textContent='';drawStage();
   const item=catalogue[index],token=++request,img=preloaded||new Image();value('#atlas-number','Mineral sample / '+String(index+1).padStart(3,'0'));value('#atlas-name',item[1]);value('#atlas-description',item[2]);
-  const parts=(item[3]||'').split(' · '),credit=parts[0]&&!/^×|^\d+(?:\.\d+)?×/.test(parts[0])?parts.shift():'',magnification=parts.map(p=>p.replace(/,?\s*field of view.*/i,'').trim()).filter(p=>p.includes('×')).join(', ');
-  value('#atlas-credit',credit?credit.replaceAll(' / ', ', '):'Image credit not recorded');value('#atlas-magnification',magnification);$('#atlas-magnification').hidden=!magnification;
+  value('#atlas-credit',item[3]||'Image credit not recorded');value('#atlas-dimensions-note','');$('#atlas-dimensions-note').hidden=true;
   let settled=false;img.onload=()=>{if(token!==request||settled)return;settled=true;photo=img;const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));sample.width=Math.max(1,Math.round(img.naturalWidth*k));sample.height=Math.max(1,Math.round(img.naturalHeight*k));sctx.drawImage(img,0,0,sample.width,sample.height);pixels=sctx.getImageData(0,0,sample.width,sample.height).data;
-  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();const entryDelay=entryPending?3600000:0;experiment?.prepare(sample,def(),null,null,entryDelay);value('#atlas-dimensions',scale()?'Field of view: '+mm(scale().width)+' × '+mm(scale().width*sample.height/sample.width)+' mm'+(scale().illustrative?' (illustrative, not measured)':scale().approx?' (estimated from print magnification)':''):'Physical scale not documented');status.textContent='';if(!first&&!reducedMotion.matches)guideInAt=performance.now();if(entryDelay){requestAnimationFrame(()=>{if(token!==request)return;entryPending=false;entryStarted=entryLastFrame=performance.now();entryElapsed=0;root.classList.add('tr-atlas-running');queue()})}else{if(first)showHint();render()}};
+  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();const entryDelay=entryPending?3600000:0;experiment?.prepare(sample,def(),null,null,entryDelay);const calibration=scale(),qualification=calibration?.illustrative?'(illustrative, not measured)':calibration?.approx?'(estimated from print magnification)':'';value('#atlas-dimensions',calibration?'Field of view: '+mm(calibration.width)+' × '+mm(calibration.width*sample.height/sample.width)+' mm':'Physical scale not documented');value('#atlas-dimensions-note',qualification);$('#atlas-dimensions-note').hidden=!qualification;status.textContent='';if(!first&&!reducedMotion.matches)guideInAt=performance.now();if(entryDelay){requestAnimationFrame(()=>{if(token!==request)return;entryPending=false;entryStarted=entryLastFrame=performance.now();entryElapsed=0;root.classList.add('tr-atlas-running');queue()})}else{if(first)showHint();render()}};
   img.onerror=()=>{if(token===request&&!settled){settled=true;sampleReveal=false;clearEntry();status.textContent='Micrograph unavailable. Select another specimen.'}};if(preloaded&&img.complete){if(img.naturalWidth)img.onload();else img.onerror()}else if(!preloaded)img.src='/assets/bg/'+item[0];
  }
  function load(n){
