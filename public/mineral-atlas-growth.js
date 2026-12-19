@@ -86,7 +86,7 @@ export function installMineralAtlas(root,experiment=null){
  // Text is kept in the DOM for layout, reading and keyboard interaction.
  // Each grapheme receives the local differential of the same screen projection.
  // A line therefore curves continuously instead of being tilted as one block.
- const textSelector='.tr-brand-glyphs,.tr-desktop-nav>a,.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,#atlas-specimen-menu .tr-optical-text,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,#atlas-sample-meta,#atlas-hex,#atlas-rgb,#atlas-xy,#atlas-number,#atlas-name,#atlas-description,#atlas-dimensions,#atlas-dimensions-note,#atlas-credit,#atlas-map-status,.tr-map-instruction,#atlas-chunk-name,#atlas-chunk-formula,.tr-instrument-hint>span,.tr-map-resolution>span,.tr-map-control>.tr-optical-text,.tr-compact-group,#atlas-status';
+ const textSelector='.tr-brand-glyphs,.tr-desktop-nav>a,.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,#atlas-specimen-menu .tr-optical-text,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,#atlas-sample-meta,#atlas-hex,#atlas-rgb,#atlas-xy,#atlas-number,#atlas-name,#atlas-description,#atlas-dimensions,#atlas-dimensions-note,#atlas-credit,#atlas-map-status,.tr-map-instruction,#atlas-chunk-name,#atlas-chunk-formula,.tr-instrument-hint>span,.tr-map-resolution>span,.tr-map-control>.tr-optical-text,.tr-compact-group,.tr-compact-formula,.tr-compact-percent,.tr-map-coverage-note,#atlas-status';
  const objectSelector='#tr-menu-toggle,.tr-picker-optical-arrow,.tr-sample-nav button,#atlas-swatch,.tr-compact-swatch';
  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
  const graphemes=t=>segmenter?Array.from(segmenter.segment(t),v=>v.segment):Array.from(t);
@@ -135,7 +135,10 @@ export function installMineralAtlas(root,experiment=null){
   side(l,t,r,t);side(r,t,r,z);side(r,z,l,z);side(l,z,l,t);
   return `polygon(${pts.join(',')})`;
  }
- for(const button of root.querySelectorAll('.tr-map-control')){const span=document.createElement('span');span.className='tr-optical-text';span.textContent=button.textContent;button.replaceChildren(span)}
+ for(const button of root.querySelectorAll('.tr-map-control')){const span=document.createElement('span');span.className='tr-optical-text';button.dataset.mobileLabel=button.textContent;span.textContent=button.textContent;button.replaceChildren(span)}
+ function syncMapLabels(){const res=$('.tr-map-resolution>span');res.textContent=desktopOptics.matches?'Mapping resolution':'Resolution';
+  for(const button of root.querySelectorAll('.tr-map-control')){const span=button.querySelector('.tr-optical-text');const name=desktopOptics.matches&&button.dataset.desktopLabel?button.dataset.desktopLabel:button.dataset.mobileLabel;if(span.textContent!==name)span.textContent=name}}
+ syncMapLabels();desktopOptics.addEventListener?.('change',()=>{syncMapLabels();scheduleGeometry()});
  const specimenMeasure=document.createElement('canvas').getContext('2d');
  function fitSpecimenTitle(){
   const e=$('#atlas-specimen-name'),raw=e.dataset.fullName||e.textContent;if(!raw)return;
@@ -179,12 +182,17 @@ export function installMineralAtlas(root,experiment=null){
   else {if(left)divisions+=ver(left,'right');if(right)divisions+=ver(right,'left')}
   // Match every control background and divider to the common projected surface.
   const visible=e=>e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
-  for(const e of root.querySelectorAll('.tr-map-controls,.tr-compact-row,#atlas-number'))if(visible(e)&&!(desktopOptics.matches&&e.id==='atlas-number'))divisions+=hor(e,'bottom');
+  const legend=$('#atlas-families'),legendBox=legend.getBoundingClientRect();
+  for(const e of root.querySelectorAll('.tr-map-controls,.tr-compact-row,#atlas-number')){
+   if(!visible(e)||desktopOptics.matches&&e.id==='atlas-number')continue;
+   if(desktopOptics.matches&&e.matches('.tr-compact-row')){const y=e.getBoundingClientRect().bottom;if(y<legendBox.top+2||y>legendBox.bottom-2)continue}
+   divisions+=hor(e,'bottom');
+  }
   if(desktopOptics.matches){
    const label=$('.tr-instrument-left>.tr-pixel-label');if(visible(label)&&left){const y=label.getBoundingClientRect().bottom-b.top;divisions+=line(b,l,y,left.getBoundingClientRect().right-b.left,y)}
    const object=$('.tr-instrument-right>[data-panel=object]');if(visible(object))divisions+=hor(object,'bottom');
   }else if(!mobile.matches){for(const e of root.querySelectorAll('.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel=object]'))if(visible(e))divisions+=hor(e,'bottom')}
-  for(const e of root.querySelectorAll('.tr-map-actions,.tr-map-resolution .tr-map-control,.tr-map-actions .tr-map-control+.tr-map-control'))if(visible(e))divisions+=ver(e,'left');
+  for(const e of root.querySelectorAll('.tr-map-actions,.tr-map-resolution .tr-map-control,.tr-map-actions .tr-map-control+.tr-map-control'))if(visible(e)&&!(desktopOptics.matches&&e.matches('.tr-map-actions')))divisions+=ver(e,'left');
   for(const e of root.querySelectorAll('#atlas-specimen-menu button,.tr-map-control'))if(visible(e)){
    e.style.setProperty('--tr-optical-shape',opticalShape(e));
    e.style.setProperty('--tr-optical-inner',opticalShape(e,.7));
@@ -207,7 +215,7 @@ export function installMineralAtlas(root,experiment=null){
  new MutationObserver(scheduleGeometry).observe($('#atlas-families'),{childList:true});
  new MutationObserver(scheduleGeometry).observe($('.tr-map-controls'),{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
  new MutationObserver(()=>{const e=$('#atlas-map-status');if(!e.querySelector('.tr-optical-run'))scheduleGeometry()}).observe($('#atlas-map-status'),{childList:true});
- menu.addEventListener('scroll',scheduleGeometry,{passive:true});
+ menu.addEventListener('scroll',scheduleGeometry,{passive:true});$('#atlas-families').addEventListener('scroll',scheduleGeometry,{passive:true});
  let hudKey='';
 
  const glass=document.createElement('div');glass.className='tr-crt-glass';glass.setAttribute('aria-hidden','true');document.body.append(glass);

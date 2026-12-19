@@ -17,3 +17,6 @@ html.tr-route-atlas-header-hidden body[data-public-view="minerals"] .tr-experime
  html.tr-route-body-fade body,html.tr-route-black-out body,html.tr-route-atlas-header-fade body[data-public-view="minerals"] .tr-experiment-header,
  html.tr-route-home-text-fade body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){transition:none!important}
 }
+.tr-home-reveal-veil{position:fixed;inset:0;z-index:2147483640;background:#000;pointer-events:none;will-change:opacity;transform:translateZ(0)}
+html.tr-route-revealing.tr-route-home-text-fade body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){transition:opacity 1000ms ease-in-out!important;will-change:opacity}
+@media(prefers-reduced-motion:reduce){html.tr-route-revealing.tr-route-home-text-fade body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){transition:none!important}}

@@ -685,3 +685,17 @@ html body.archive-page #about article h4{font:600 clamp(17px,1.3vw,20px)/1.35 va
 html body.archive-page #about article .tr-jury-list{list-style:disc;margin:0 0 20px;padding-left:1.25em;color:inherit;font:inherit;line-height:1.6}
 html body.archive-page #about article .tr-jury-list li{margin:0 0 4px;padding-left:2px}
 html body.archive-page #about article .tr-jury-list strong{font-weight:600;color:#fff}
+
+/* Restore the editorial call to action as a framed, directional link. */
+html body.archive-page #public-home.tr-hero:not(.tr-show-lab) .tr-journal-link,
+html[data-poster-study] body.archive-page #public-home.tr-hero:not(.tr-show-lab) .tr-journal-link{
+ display:inline-flex!important;align-items:center!important;justify-content:center;gap:14px!important;
+ border:1px solid #fff!important;background:transparent!important;
+ padding:8px 13px!important;text-decoration:none!important;
+ width:max-content!important;max-width:100%;
+}
+html body.archive-page #public-home.tr-hero:not(.tr-show-lab) .tr-journal-link::after{content:"→";display:inline-block;font-size:1.18em;line-height:1}
+html body.archive-page #public-home.tr-hero:not(.tr-show-lab) .tr-journal-link:is(:hover,:focus-visible){color:#d8b8ff!important;border-color:#d8b8ff!important;text-decoration:none!important}
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ html[data-poster-study] body.archive-page #public-home:not(.tr-show-lab) :is(.tr-credit,.tr-hero-question){translate:0 calc(-1 * clamp(8px,2.4dvh,23px))}
+}

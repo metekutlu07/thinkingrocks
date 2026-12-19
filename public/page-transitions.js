@@ -18,14 +18,25 @@
   lastView=view;const id=++serial;html.classList.add('tr-route-revealing');hold();
   if(view==='public-home'){
    html.classList.add('tr-route-home-text-hidden','tr-route-home-text-fade');
+   document.dispatchEvent(new Event('tr-home-reveal-start'));
    await waitHome();if(id!==serial)return;
+   // Animate a cheap black layer instead of compositing the whole animated page.
+   const veil=document.createElement('div');veil.className='tr-home-reveal-veil';veil.setAttribute('aria-hidden','true');document.body.append(veil);
+   await frame();if(id!==serial){veil.remove();return}
+   html.classList.remove('tr-route-boot');
+   await frame();if(id!==serial){veil.remove();return}
+   const a=!reduced.matches&&veil.animate?veil.animate([{opacity:1},{opacity:0}],{duration:900,easing:'ease-in-out',fill:'both'}):null;
+   if(a){try{await a.finished}catch{}}
+   veil.remove();if(id!==serial)return;
+   // Establish the text's hidden compositor layer before changing its opacity.
+   await frame();if(id!==serial)return;
+   html.classList.remove('tr-route-home-text-hidden');await delay(1000);if(id!==serial)return;
+   clear();html.classList.remove('tr-route-revealing');busy=false;
+   document.dispatchEvent(new Event('tr-home-reveal-end'));return;
   }
   await frame();if(id!==serial)return;
   html.classList.add('tr-route-body-fade');html.classList.remove('tr-route-boot');
   await delay(460);if(id!==serial)return;
-  if(view==='public-home'){
-   html.classList.remove('tr-route-home-text-hidden');await delay(650);if(id!==serial)return;
-  }
   clear();html.classList.remove('tr-route-revealing');busy=false;
  }
  function atlasReady(project){

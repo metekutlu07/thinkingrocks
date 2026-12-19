@@ -3,7 +3,7 @@ import { opticalResonance } from "/public-soundtrack.js?v=1";
 export function opticalLab(hero,{autonomous=false}={}){
  const canvas=hero.querySelector('#tr-optical-canvas'),select=hero.querySelector('#tr-optical-mode');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let mode=0,source=null,raf=0,last=0,dirty=true,texture=null,gl=null,program=null,uniforms={},buffer=null;
+ let suspended=false,mode=0,source=null,raf=0,last=0,dirty=true,texture=null,gl=null,program=null,uniforms={},buffer=null;
  let rightAlign=false, cropKey='', live=false, nextTexture=null, blend=0, effect=0, transitioning=false, destination=null, landed=false, highCadenceUntil=0;
  let sweep=null;
  function autoSweep(now){
@@ -115,9 +115,9 @@ export function opticalLab(hero,{autonomous=false}={}){
  point[0]+=(target[0]-point[0])*.13;point[1]+=(target[1]-point[1])*.13;strength+=(desired-strength)*.11;
  gl.uniform2f(uniforms.size,w,h);gl.uniform1f(uniforms.anchorX,rightAlign&&matchMedia('(orientation: portrait)').matches?1:.5);gl.uniform2f(uniforms.pointer,point[0],point[1]);gl.uniform1f(uniforms.amount,reduced.matches?0:strength);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.blend,blend);gl.uniform1f(uniforms.effect,effect);gl.uniform1f(uniforms.time,reduced.matches?0:(now/1000)%1200);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);last=now;dirty=false;canvas.hidden=false;
  }
- if(!reduced.matches)raf=requestAnimationFrame(draw);
+ if(!reduced.matches&&!suspended)raf=requestAnimationFrame(draw);
  }
- function start(){if(mode&&source&&visible()&&!raf&&gl){dirty=true;raf=requestAnimationFrame(draw)}}
+ function start(){if(!suspended&&mode&&source&&visible()&&!raf&&gl){dirty=true;raf=requestAnimationFrame(draw)}}
  // The final image stays in the destination sampler until the next transition needs it.
  function promoteLanded(){if(!landed||!gl)return;const prev=texture;texture=nextTexture;nextTexture=prev;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,nextTexture);gl.activeTexture(gl.TEXTURE0);landed=false;effect=0;blend=0;dirty=true;}
  function setMode(){stop();mode=Number(select.value);hero.dataset.optical=String(mode);canvas.hidden=true;
@@ -134,5 +134,5 @@ export function opticalLab(hero,{autonomous=false}={}){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();canvas.hidden=true;gl=null;landed=false;transitioning=false;destination=null;mode=0;select.value='0';hero.dataset.optical='0'});
  if(autonomous){select.value='3'}else{try{const saved=localStorage.getItem('tr-optics');select.value=/^[0-6]$/.test(saved||'')?saved:'6'}catch{select.value='6'}}
  canvas.hidden=true;setMode();
- return {settle(){if(!transitioning||!gl)return false;source=destination||source;destination=null;transitioning=false;landed=true;blend=1;highCadenceUntil=performance.now()+450;dirty=true;start();return true},image(img,alignRight=false,dynamic=false){promoteLanded();transitioning=false;effect=0;blend=0;source=img;rightAlign=alignRight;live=dynamic;if(mode){if(upload()){dirty=true;stop();if(visible())draw(performance.now());}else{select.value='0';setMode()}}},transition(from,to,kind){if(!mode||!init())return false;promoteLanded();const same=source&&source.width===from.width&&source.height===from.height&&!rightAlign&&!live&&source instanceof HTMLCanvasElement;source=from;rightAlign=false;live=false;if(!same&&!upload())return false;try{gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,nextTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,to)}catch(e){return false}finally{gl.activeTexture(gl.TEXTURE0)}destination=to;blend=0;effect=kind;landed=false;transitioning=true;dirty=true;start();return true},progress(t){blend=t;dirty=true;start()}};
+ return {suspend(v){suspended=!!v;if(suspended)stop();else start()},settle(){if(!transitioning||!gl)return false;source=destination||source;destination=null;transitioning=false;landed=true;blend=1;highCadenceUntil=performance.now()+450;dirty=true;start();return true},image(img,alignRight=false,dynamic=false){promoteLanded();transitioning=false;effect=0;blend=0;source=img;rightAlign=alignRight;live=dynamic;if(mode){if(upload()){dirty=true;stop();if(visible())draw(performance.now());}else{select.value='0';setMode()}}},transition(from,to,kind){if(!mode||!init())return false;promoteLanded();const same=source&&source.width===from.width&&source.height===from.height&&!rightAlign&&!live&&source instanceof HTMLCanvasElement;source=from;rightAlign=false;live=false;if(!same&&!upload())return false;try{gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,nextTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,to)}catch(e){return false}finally{gl.activeTexture(gl.TEXTURE0)}destination=to;blend=0;effect=kind;landed=false;transitioning=true;dirty=true;start();return true},progress(t){blend=t;dirty=true;start()}};
 }

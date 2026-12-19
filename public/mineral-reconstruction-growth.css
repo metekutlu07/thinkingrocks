@@ -523,3 +523,26 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
  #minerals .tr-chunk-label{top:12px;left:13px;font-size:16px!important;line-height:1.28}
  #minerals .tr-chunk-label small{font-size:13px!important;line-height:1.25}
 }
+
+/* Keep the compact touch layout; expand the desktop mineral map into one readable column. */
+#minerals .tr-compact-formula,#minerals .tr-compact-percent,#minerals .tr-map-coverage-note{display:none}
+#minerals .tr-compact-swatch-item{display:contents}
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-instrument-right>[data-panel=object]{flex:none}
+ #minerals .tr-instrument-right>.tr-compact-map{min-height:0;flex:1}
+ #minerals .tr-map-controls{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:0;padding:9px 0 10px;flex:none}
+ #minerals .tr-map-resolution{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;align-items:stretch;flex:none}
+ #minerals .tr-map-resolution>span{display:flex;align-items:center;padding:0;white-space:normal;font-size:13px}
+ #minerals .tr-map-actions{display:grid;grid-template-columns:1fr 1fr;flex:none;width:100%}
+ #minerals .tr-map-control{font-size:13px!important;min-height:34px;padding:4px 5px}
+ #minerals .tr-map-instruction{font-size:14px!important;line-height:1.4;margin:13px 0 5px}
+ #minerals .tr-map-coverage-note{display:block;color:#9e9e9e;font:11px/1.35 ui-monospace,monospace;margin:0 0 8px;flex:none}
+ #minerals .tr-compact-legend{display:flex;flex-direction:column;align-items:stretch;gap:0;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#555 #000;margin-left:-16px;margin-right:-8px;padding:0 8px 0 16px;--map-swatch-width:38px;--map-swatch-height:21px;--map-gap:12px}
+ #minerals .tr-compact-row{flex:none;padding:10px 0 11px;gap:5px}
+ #minerals .tr-compact-group{font-size:15px!important;line-height:1.3}
+ #minerals .tr-compact-formula:not([hidden]){display:block;font:12px/1.3 ui-monospace,monospace;color:#aaa;overflow-wrap:anywhere}
+ #minerals .tr-compact-swatches{gap:7px var(--map-gap);margin-top:3px}
+ #minerals .tr-compact-swatch-item{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;width:var(--map-swatch-width)}
+ #minerals .tr-compact-percent{display:block;font:10px/1.15 ui-monospace,monospace;color:#c9c9c9;white-space:nowrap;pointer-events:none}
+ #minerals .tr-compact-map #atlas-map-status{margin:0;padding-top:10px;padding-bottom:5px}
+}

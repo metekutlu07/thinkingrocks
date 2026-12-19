@@ -83,7 +83,7 @@ import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
-import { opticalLab } from "./optics.js?v=24";
+import { opticalLab } from "./optics.js?v=25";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
@@ -134,12 +134,26 @@ function showMineralCaption(file){
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const surface=document.createElement('canvas'),paint=surface.getContext('2d',{alpha:false});
 let current=null,transition=null,animationFrame=0,bgIndex=opticsPreview&&!specimenPreview?2:0,bgRequest=0,cycleTimer=0,loading=false;
-const publicSequence=bgFiles.map((_,i)=>i);let preloaded=null;
+const publicSequence=bgFiles.map((_,i)=>i);let preloaded=null,initialOverlay=null,routePaused=document.documentElement.classList.contains('tr-route-revealing')&&document.body.dataset.publicView==='public-home';
+if(routePaused){optics.suspend(true);basketry.suspend(true)}
 function primeNext(){if(specimenPreview)return;const i=publicSequence.indexOf(bgIndex),index=publicSequence[(i+1)%publicSequence.length];if(bgFiles[index]===abstractKey){preloaded=null;return}if(preloaded?.index===index)return;const img=new Image();img.decoding='async';img.src='/assets/bg/'+bgFiles[index];const ready=img.decode().catch(()=>null);preloaded={index,img,ready};ready.then(()=>{if(img.naturalWidth&&preloaded?.img===img)void basketry.prepare(img,bgFiles[index]==='06.jpg').catch(()=>{})});}
 const testSettings={enabled:true,res:92,tol:45,count:8,visible:3,rotate:true,rotation:4,colour:'bright',motion:'snake',speed:14,length:65,interval:1,opacity:88,glow:0};
 const settingsReady=specimenPreview?Promise.resolve(basketry.configure({...testSettings,res:112,tol:45,count:24,visible:5,colour:'bright',motion:'snake',speed:14,length:65})):opticsPreview?Promise.resolve():fetch('/api/background-animation',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(annotatedPreview)basketry.configure({...testSettings,...s,enabled:true,count:Math.max(3,s?.count||8),visible:3,length:Math.max(60,s?.length||65)});else if(s)basketry.configure(s)}).catch(()=>{if(annotatedPreview)basketry.configure(testSettings)});
 function active(){return !hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page')}
-function schedule(){clearTimeout(cycleTimer);if(!specimenPreview&&!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},annotatedPreview?18000:13000)}
+function pauseHome(){routePaused=true;optics.suspend(true);basketry.suspend(true);clearTimeout(cycleTimer)}
+async function resumeHome(){
+ routePaused=false;optics.suspend(false);basketry.suspend(false);
+ if(initialOverlay&&active()){
+  const first=initialOverlay;initialOverlay=null;await settingsReady;
+  if(current!==first||!active()){if(current===first)initialOverlay=first;return}
+  try{await basketry.prepare(first.img,first.right);if(current!==first||!active())return;if(!basketry.activatePrepared(first.img,first.right))basketry.image(first.img,first.right)}catch(e){console.warn('Initial mineral overlay preparation',e)}
+  if(current!==first||!active())return;
+  const start=performance.now();const fade=now=>{if(current!==first||!active())return;const t=Math.min(1,(now-start)/400);basketry.element.style.opacity=String(t);if(t<1)requestAnimationFrame(fade);else primeNext()};requestAnimationFrame(fade);
+ }
+ schedule();
+}
+document.addEventListener('tr-home-reveal-start',pauseHome);document.addEventListener('tr-home-reveal-end',()=>void resumeHome());
+function schedule(){clearTimeout(cycleTimer);if(!routePaused&&!specimenPreview&&!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},annotatedPreview?18000:13000)}
 function sizeSurface(){const w=Math.max(1,hero.clientWidth||innerWidth),h=Math.max(1,hero.clientHeight||innerHeight),scale=Math.min(1.5,1600/Math.max(w,h));const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));if(surface.width!==cw)surface.width=cw;if(surface.height!==ch)surface.height=ch}
 function cover(photo,alpha=1,ctx=paint){if(!photo)return;const {img,right}=photo,w=ctx.canvas.width,h=ctx.canvas.height;if(photo.abstract){ctx.globalAlpha=alpha;ctx.drawImage(img,0,0,w,h);ctx.globalAlpha=1;return}const s=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;ctx.globalAlpha=alpha;ctx.drawImage(img,right&&matchMedia('(orientation: portrait)').matches?w-iw:(w-iw)/2,(h-ih)/2,iw,ih);ctx.globalAlpha=1}
 function prepareShader(x){const make=photo=>{const c=document.createElement('canvas');c.width=surface.width;c.height=surface.height;const g=c.getContext('2d',{alpha:false});g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);cover(photo,1,g);return c};return optics.transition(make(x.from),make(x.to),x.from?shaderChoice:1)}
@@ -212,6 +226,13 @@ function previewBackground(index){
  const cached=preloaded?.index===bgIndex?preloaded:null;const img=isAbstract?abstractImage:cached?cached.img:new Image();if(!isAbstract)img.decoding='async';
  const loaded=async()=>{if(request!==bgRequest)return;const right=file==='06.jpg',to={img,right,url,abstract:isAbstract};
   if(opticsPreview){showMineralCaption(file);bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);optics.image(img,right);hero.classList.add('tr-weave-ready');loading=false;try{localStorage.setItem('tr-bg-preview-v2',file)}catch{}return}
+  // A decoded first photograph is the stable surface for the route reveal.
+  // Never run the mineral shader transition and the route fade simultaneously.
+  if(!current&&!isAbstract){
+   current=to;surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);
+   optics.image(img,right);showMineralCaption(file);basketry.element.style.opacity='0';initialOverlay=to;
+   hero.classList.add('tr-weave-ready');loading=false;if(!routePaused&&active())void resumeHome();return;
+  }
   await settingsReady;if(request!==bgRequest)return;
   sizeSurface();
   if(isAbstract)refreshAbstract(performance.now());
@@ -243,7 +264,9 @@ document.getElementById('tr-bg-next').onclick=()=>previewBackground(bgIndex+1);
 document.addEventListener('keydown',e=>{if(!specimenPreview&&(opticsPreview||annotatedPreview)&&document.body.classList.contains('archive-page')&&!document.getElementById('public-home').hidden&& !e.target.closest('input,textarea,select') && !document.getElementById('tr-menu-toggle').matches('[aria-expanded=true]')){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();previewBackground(bgIndex+(e.key==='ArrowRight'?1:-1))}}});
 previewBackground(bgIndex);
 
-referenceGallery(document.querySelector('#reference-gallery'));installMineralAtlas(document.getElementById('minerals'));
+// The public Mineral Atlas is a standalone route. Do not initialize its hidden legacy canvas during Home entrance.
+// Its references and instrument are loaded only if that legacy panel is explicitly exposed.
+const legacyAtlas=document.getElementById('minerals');if(legacyAtlas&&!legacyAtlas.hidden){referenceGallery(document.querySelector('#reference-gallery'));installMineralAtlas(legacyAtlas)}
 
 const archive = document.querySelector('#archive');
 const diaryDate=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat(document.documentElement.lang||'en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)};

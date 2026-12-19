@@ -1,4 +1,5 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=64';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=65';
+import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -512,14 +513,15 @@ function createStudy(root){
    const row=document.createElement('div');row.className='tr-compact-row';if(group.entries.length>=5)row.classList.add('tr-compact-wide');
    const groupButton=document.createElement('button');groupButton.type='button';groupButton.className='tr-compact-group';groupButton.textContent=group.name;groupButton.setAttribute('aria-pressed','false');
    const ids=group.entries.map(({id})=>id);groupButton.title='Reveal associated optical colours';groupButton.onclick=()=>selectGroup(ids);
+   const formula=document.createElement('span');formula.className='tr-compact-formula';formula.textContent=formulas[group.name]||'';formula.hidden=!formula.textContent;
    const squares=document.createElement('div');squares.className='tr-compact-swatches';
    for(const {s,id} of group.entries){
     const button=document.createElement('button');button.type='button';button.className='tr-compact-swatch';button.setAttribute('aria-pressed','false');
     button.style.setProperty('--sample-color','rgb('+(swatches[id]||s.sum.map(v=>Math.round(v/s.count))).join(',')+')');
     const label=families[id]+' · '+(100*s.count/n).toFixed(1)+'%';button.title=label;button.setAttribute('aria-label',label);
-    button.onclick=()=>selectColour(id);squares.append(button);buttons.push({button,id});
+    button.onclick=()=>selectColour(id);const item=document.createElement('div');item.className='tr-compact-swatch-item';const pct=document.createElement('span');pct.className='tr-compact-percent';pct.textContent=(100*s.count/n).toFixed(1)+'%';item.append(button,pct);squares.append(item);buttons.push({button,id});
    }
-   row.append(groupButton,squares);list.append(row);groupButtons.push({button:groupButton,ids,name:group.name});
+   row.append(groupButton,formula,squares);list.append(row);groupButtons.push({button:groupButton,ids,name:group.name});
   }
   if(chunkState){showMosaic=chunkState.mosaic;beginChunks(chunkState.picks)}
   else if(selection){chosen=new Set(active.filter(({id})=>selection.all||selection.ids.includes(id)).map(({id})=>id));updateSelection()}
