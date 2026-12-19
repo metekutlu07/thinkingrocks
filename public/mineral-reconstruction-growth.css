@@ -198,11 +198,6 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
  background-color:var(--atlas-cell,#000);
  box-shadow:0 0 2px color-mix(in srgb,var(--atlas-cell,#000) 30%,transparent);
 }
-@keyframes tr-atlas-frame-draw{
- 0%{background-size:0 1px,1px 0,0 1px,1px 0}
- 55%{background-size:100% 1px,1px 100%,0 1px,1px 0}
- 100%{background-size:100% 1px,1px 100%,100% 1px,1px 100%}
-}
 @keyframes tr-atlas-divider-in{from{border-color:transparent}to{border-color:#555}}
 @keyframes tr-atlas-panel-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
@@ -213,7 +208,7 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
   content:"";position:absolute;inset:-1px;z-index:5;pointer-events:none;
   background-image:linear-gradient(#666,#666),linear-gradient(#666,#666),linear-gradient(#666,#666),linear-gradient(#666,#666);
   background-repeat:no-repeat;background-position:left top,left top,left bottom,right top;
-  animation:tr-atlas-frame-draw .7s linear both;
+  background-size:var(--atlas-frame-first,0%) 1px,1px var(--atlas-frame-first,0%),var(--atlas-frame-last,0%) 1px,1px var(--atlas-frame-last,0%);
  }
  #minerals.tr-atlas-entering:not(.tr-atlas-running) :is(.tr-instrument-left,.tr-instrument-right,.tr-instrument-toolbar,.tr-sample-picker,.tr-sample-nav button,.tr-instrument-tabs,.tr-instrument-tabs button){border-color:transparent}
  #minerals.tr-atlas-entering.tr-atlas-running :is(.tr-instrument-left,.tr-instrument-right,.tr-instrument-toolbar,.tr-sample-picker,.tr-sample-nav button,.tr-instrument-tabs,.tr-instrument-tabs button){animation:tr-atlas-divider-in .3s ease .4s both}
@@ -222,6 +217,7 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
  #minerals.tr-atlas-entering.tr-atlas-labels-ready #atlas-specimen::after{animation:tr-atlas-panel-in .35s ease both}
  #minerals.tr-atlas-entering:not(.tr-atlas-labels-ready) .tr-instrument-tabs button[aria-selected=true]{background:#000;box-shadow:none}
  #minerals.tr-atlas-entering.tr-atlas-labels-ready :is(.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,.tr-atlas-chevron,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel],.tr-instrument-hint,.tr-chunk-label){animation:tr-atlas-panel-in .35s ease both}
+ #minerals.tr-atlas-entering.tr-atlas-object-ready :is(.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,.tr-atlas-chevron,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel],.tr-instrument-hint,.tr-chunk-label),#minerals.tr-atlas-entering.tr-atlas-object-ready #atlas-specimen::after{animation:none;opacity:1}
  #minerals.tr-atlas-entering:not(.tr-atlas-data-ready) :is(#atlas-palette,#atlas-sample-meta,.tr-pixel-sample){opacity:0}
  #minerals.tr-atlas-entering.tr-atlas-data-ready :is(#atlas-palette,#atlas-sample-meta,.tr-pixel-sample){animation:tr-atlas-panel-in .45s ease both}
 }
