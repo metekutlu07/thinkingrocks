@@ -154,10 +154,10 @@ function createStudy(root){
  const mc=map.getContext('2d'),cc=cells.getContext('2d'),tm=textureMask.getContext('2d'),ts=textureSurface.getContext('2d');
  const fineButton=root.querySelector('#atlas-fine'),largeButton=root.querySelector('#atlas-large'),multiButton=root.querySelector('#atlas-multiple'),modeHint=root.querySelector('#atlas-mode-hint');
  const textureButton=root.querySelector('#atlas-texture'),toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
- let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],groupButtons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,previewHover=false,hoverU=null,hoverV=null,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null;
+ let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],groupButtons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,previewHover=false,hoverU=null,hoverV=null,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null,reference=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
- function reset(){resetChunks();sourceRef=groupsRef=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
+ function reset(){resetChunks();sourceRef=groupsRef=null;reference=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
  function replayAnimation(){if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now();lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
  replay.onclick=replayAnimation;
  textureButton.onclick=()=>{textured=!textured;textureButton.setAttribute('aria-pressed',String(textured));replayAnimation()};
@@ -173,7 +173,7 @@ function createStudy(root){
   allButton.setAttribute('aria-pressed',String(!filtering&&!chunkFiltering));
   if(!filtering){mapStatus.textContent='Interpretive colour associations';return}
   if(!chosen.size){mapStatus.textContent='No colours selected';return}
-  const pct=(100*active.reduce((sum,{s,id})=>sum+(chosen.has(id)?s.count:0),0)/(w*h)).toFixed(1)+'%';
+  const pct=(100*active.reduce((sum,{s,id})=>sum+(chosen.has(id)?s.count:0),0)/(reference?.total||w*h)).toFixed(1)+'%';
   const group=groupButtons.find(({ids})=>ids.length===chosen.size&&ids.every(id=>chosen.has(id)));
   mapStatus.textContent=(chosen.size===1?families[[...chosen][0]]:group?group.name:chosen.size+' colours')+' · '+pct;
  }
@@ -240,29 +240,55 @@ function createStudy(root){
   for(const id of ids){const c=cluster.chunks.get(id);if(!c)continue;for(const [a,b,d,e] of c.edges){ctx.moveTo(x+a*iw/chunkW,y+b*ih/chunkH);ctx.lineTo(x+d*iw/chunkW,y+e*ih/chunkH)}}
   ctx.stroke();ctx.restore();
  }
+ // The original high-detail optical raster is the authoritative classification
+ // for both displays. Associations and percentages are inferred once per sample.
+ function buildReference(source,groups){
+  const scale=320/Math.max(source.width,source.height),rw=Math.max(1,Math.round(source.width*scale)),rh=Math.max(1,Math.round(source.height*scale));
+  const raster=makeCanvas();raster.width=rw;raster.height=rh;
+  const rc=raster.getContext('2d',{willReadFrequently:true});rc.imageSmoothingEnabled=true;rc.drawImage(source,0,0,rw,rh);
+  const tiles=rc.getImageData(0,0,rw,rh),total=rw*rh,ids=new Uint8Array(total),arrival=new Float32Array(total);
+  const stats=families.map(()=>({count:0,sum:[0,0,0],names:new Map()}));
+  for(let i=0;i<total;i++){
+   const j=i*4,r=tiles.data[j],g=tiles.data[j+1],b=tiles.data[j+2],id=classifyFine(r,g,b);
+   ids[i]=id;arrival[i]=growthNoise(i%rw,(i/rw)|0,id+173);
+   const t=stats[id];t.count++;t.sum[0]+=r;t.sum[1]+=g;t.sum[2]+=b;tiles.data[j+3]=255;
+  }
+  for(const group of groups)for(const [u,v] of group.points){
+   const x=Math.max(0,Math.min(rw-1,Math.floor(u*rw))),y=Math.max(0,Math.min(rh-1,Math.floor(v*rh))),t=stats[ids[y*rw+x]];
+   t.names.set(group.name,(t.names.get(group.name)||0)+1);
+  }
+  const raw=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
+  return {w:rw,h:rh,total,ids,tiles,arrival,stats,swatches:representativeSwatches(raw,source.width,source.height,classifyFine)};
+ }
  function prepare(source,groups,selection=null,chunkState=null){
   sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;
-  let stats,localArrival,clusterCounts=null;
-  const raw=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
+  if(!reference)reference=buildReference(source,groups);
+  const master=reference;
+  let localArrival;
   {
-  // Match the outline instrument's 128-column grid, including its aspect ratio.
+  // Coarse blocks are aggregated from the same authoritative optical labels,
+  // then smoothed for solid, coherent growth regions. No second classifier.
   w=128;h=Math.max(1,Math.round(w*source.height/source.width));
   map.width=cells.width=textureMask.width=w;map.height=cells.height=textureMask.height=h;
   const n=w*h;
-  labels=new Uint8Array(n);ranks=new Uint8Array(n);tileData=cc.createImageData(w,h);
-  const local=new Uint8Array(n*3);
-  stats=families.map(()=>({count:0,sum:[0,0,0],names:new Map()}));
-  // Robust block median and colour-family voting across 49 sub-samples.
+  labels=new Uint8Array(n);ranks=new Uint8Array(n);
+  const local=new Uint8Array(n*3),evidence=new Float32Array(n*families.length);
+  const renderStats=families.map(()=>({count:0,sum:[0,0,0]}));
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const i=y*w+x,rs=[],gs=[],bs=[],votes=new Float32Array(families.length);
+   const i=y*w+x,rs=[],gs=[],bs=[],examples=[],votes=new Float32Array(families.length);
    for(let b=0;b<7;b++)for(let a=0;a<7;a++){
-    const sx=Math.min(source.width-1,Math.floor((x+(a+.5)/7)*source.width/w)),sy=Math.min(source.height-1,Math.floor((y+(b+.5)/7)*source.height/h)),j=(sy*source.width+sx)*4,r=raw[j],g=raw[j+1],b2=raw[j+2];
-    rs.push(r);gs.push(g);bs.push(b2);const id=classify(r,g,b2),chroma=Math.max(r,g,b2)-Math.min(r,g,b2);
+    const sx=Math.min(master.w-1,Math.floor((x+(a+.5)/7)*master.w/w)),sy=Math.min(master.h-1,Math.floor((y+(b+.5)/7)*master.h/h)),k=sy*master.w+sx,j=k*4;
+    const r=master.tiles.data[j],g=master.tiles.data[j+1],b2=master.tiles.data[j+2],id=master.ids[k],chroma=Math.max(r,g,b2)-Math.min(r,g,b2);
+    rs.push(r);gs.push(g);bs.push(b2);examples.push([r,g,b2,id]);evidence[i*families.length+id]++;
     votes[id]+=id===10?.72:1+chroma/255*.40;
    }
    rs.sort((a,b)=>a-b);gs.sort((a,b)=>a-b);bs.sort((a,b)=>a-b);
    const r=rs[24],g=gs[24],b=bs[24];local.set([r,g,b],i*3);
-   const medianClass=classify(r,g,b);votes[medianClass]+=5;
+   // Find the existing reference sample nearest the robust RGB median, rather
+   // than inventing a new class by reclassifying the mixed block.
+   let medianClass=examples[0][3],best=Infinity;
+   for(const [a,d,e,id] of examples){const dist=(a-r)**2+(d-g)**2+(e-b)**2;if(dist<best){best=dist;medianClass=id}}
+   votes[medianClass]+=5;
    let id=medianClass;for(let k=0;k<votes.length;k++)if(votes[k]>votes[id])id=k;
    labels[i]=id;ranks[i]=((Math.imul(i+1,2654435761)>>>16)&255);
   }
@@ -301,11 +327,22 @@ function createStudy(root){
    }
    labels=next;
   }
-  cluster=identifyChunks(labels,w,h);localArrival=cluster.arrival;clusterCounts=families.map(()=>0);for(const c of cluster.chunks.values())clusterCounts[c.family]++;
-  for(let i=0;i<n;i++){const t=stats[labels[i]];t.count++;for(let c=0;c<3;c++)t.sum[c]+=local[i*3+c]}
-  // Solid pixel fills: retain subtle block variation, but do not expose dark
-  // texture holes within a selected region. Every block is opaque.
-  const averages=stats.map(s=>s.sum.map(v=>s.count?v/s.count:0));
+  // A rare reference family can vanish during spatial averaging. Preserve
+  // its best supported coarse cell so every visible legend swatch remains usable.
+  const coarseCounts=new Uint32Array(families.length);for(const id of labels)coarseCounts[id]++;
+  for(let id=0;id<families.length;id++){
+   if(!master.stats[id].count||coarseCounts[id])continue;
+   let best=-1,score=0;
+   for(let i=0;i<n;i++){
+    const support=evidence[i*families.length+id];
+    if(support>score&&coarseCounts[labels[i]]>1){best=i;score=support}
+   }
+   if(best>=0){coarseCounts[labels[best]]--;labels[best]=id;coarseCounts[id]++}
+  }
+  cluster=identifyChunks(labels,w,h);localArrival=cluster.arrival;
+  for(let i=0;i<n;i++){const t=renderStats[labels[i]];t.count++;for(let c=0;c<3;c++)t.sum[c]+=local[i*3+c]}
+  // Solid pixel fills retain block variation but don't expose dark texture holes.
+  const averages=renderStats.map(t=>t.sum.map(v=>t.count?v/t.count:0));
   const filled=mc.createImageData(w,h);
   for(let i=0;i<n;i++){
    const id=labels[i],a=averages[id],j=i*4;
@@ -316,29 +353,19 @@ function createStudy(root){
   }
   chunkW=w;chunkH=h;
   if(fineMode){
-   // Same resolution and optical classifier as the original fine-pixel study.
-   const scale=320/Math.max(source.width,source.height);
-   w=Math.max(1,Math.round(source.width*scale));h=Math.max(1,Math.round(source.height*scale));
+   w=master.w;h=master.h;
    map.width=cells.width=textureMask.width=w;map.height=cells.height=textureMask.height=h;
-   mc.imageSmoothingEnabled=true;mc.drawImage(source,0,0,w,h);
-   tileData=mc.getImageData(0,0,w,h);
-   const n=w*h;labels=new Uint8Array(n);localArrival=new Float32Array(n);
-   stats=families.map(()=>({count:0,sum:[0,0,0],names:new Map()}));
-   for(let i=0;i<n;i++){
-    const j=i*4,r=tileData.data[j],g=tileData.data[j+1],b=tileData.data[j+2],id=classifyFine(r,g,b);
-    labels[i]=id;localArrival[i]=growthNoise(i%w,(i/w)|0,id+173);
-    const t=stats[id];t.count++;t.sum[0]+=r;t.sum[1]+=g;t.sum[2]+=b;tileData.data[j+3]=255;
-   }
+   labels=master.ids;tileData=master.tiles;localArrival=master.arrival;
    mc.putImageData(tileData,0,0);
   }
-  // Map display pixels back to the same coherent chunk segmentation,
-  // independent of which optical raster is currently shown.
+  // Both modes share the coarse connected chunks, and the same reference
+  // legend. Only the displayed raster and its growth schedule differ.
   chunkRaster=fineMode?Int32Array.from(labels,(_,i)=>cluster.chunkIds[Math.min(chunkH-1,Math.floor((((i/w)|0)+.5)*chunkH/h))*chunkW+Math.min(chunkW-1,Math.floor((i%w+.5)*chunkW/w))]):cluster.chunkIds;
-  const n=w*h;
-  groups.forEach(group=>group.points.forEach(([u,v])=>{const x=Math.max(0,Math.min(w-1,Math.floor(u*w))),y=Math.max(0,Math.min(h-1,Math.floor(v*h))),t=stats[labels[y*w+x]];t.names.set(group.name,(t.names.get(group.name)||0)+1)}));
-  active=stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
-  schedule=scheduleGrowth(labels,active,localArrival);arrivalTime=schedule.times;
-  const swatches=representativeSwatches(raw,source.width,source.height,fineMode?classifyFine:classify);
+  const n=master.total;
+  active=master.stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
+  const rendered=new Set(labels);
+  schedule=scheduleGrowth(labels,active.filter(({id})=>rendered.has(id)),localArrival);arrivalTime=schedule.times;
+  const swatches=master.swatches;
   // A global optical colour mask appears once, under the strongest registered
   // association. Shared colours are not mineral-specific chemical detections.
   const grouped=new Map();
