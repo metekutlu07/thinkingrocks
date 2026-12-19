@@ -335,3 +335,11 @@ body[data-public-view="minerals"] .tr-refresh-shadow{
 #minerals .tr-crt-edge-selection{stroke:#eee;stroke-width:2}
 #minerals.tr-atlas-entering:not(.tr-atlas-lines-ready) :is(.tr-crt-edge-dividers,.tr-crt-edge-selection){visibility:hidden}
 #minerals .tr-lens-geometry :is(.tr-instrument-left,.tr-instrument-right,.tr-instrument-toolbar,.tr-sample-picker,.tr-sample-nav button,.tr-instrument-tabs,.tr-instrument-tabs button){border-color:transparent!important;box-shadow:none!important}
+
+/* Draw the optical outline itself during entry, never a flat CSS placeholder. */
+#minerals.tr-atlas-entering .tr-instrument-grid.tr-crt-frame-ready::before{content:none!important;display:none!important}
+#minerals.tr-atlas-entering.tr-atlas-running .tr-crt-frame{visibility:visible}
+#minerals.tr-atlas-entering:not(.tr-atlas-running) .tr-crt-frame{visibility:hidden}
+#minerals.tr-atlas-entering.tr-atlas-running .tr-lens-geometry :is(.tr-instrument-left,.tr-instrument-right,.tr-instrument-toolbar,.tr-sample-picker,.tr-sample-nav button,.tr-instrument-tabs,.tr-instrument-tabs button){border-color:transparent!important;box-shadow:none!important;animation:none}
+#minerals .tr-instrument-tabs button>span{display:inline-block}
+body[data-public-view="minerals"] .tr-atlas-wordmark{display:inline-block}
