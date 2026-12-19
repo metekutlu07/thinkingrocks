@@ -63,7 +63,13 @@ export function installMineralAtlas(root,experiment=null){
    // Snap the actual observation frame to whole physical minor intervals.
    // Adjust its height a little, rather than stretching the photograph or
    // altering the measured scale. The lower mobile panel absorbs the change.
-   const s=getComputedStyle(root),available=root.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)-2-toolbar.getBoundingClientRect().height-(portrait?tabs.getBoundingClientRect().height+Math.max(155,innerHeight*.25):0);
+   const s=getComputedStyle(root),inner=root.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)-2,toolbarH=toolbar.getBoundingClientRect().height;
+   const lowerDefault=Math.max(155,innerHeight*.25),tabsH=portrait?tabs.getBoundingClientRect().height:0;
+   // Fit the compact legend as a complete lower panel on phones. Only
+   // exceptionally short windows need the existing overflow fallback.
+   const mapHeight=portrait&&root.dataset.analysisTab==='material'?$('.tr-compact-map').getBoundingClientRect().height+4:0;
+   const lower=portrait?Math.min(Math.max(lowerDefault,mapHeight),Math.max(lowerDefault,inner-toolbarH-tabsH-160)):0;
+   const available=inner-toolbarH-tabsH-lower;
    const targetH=Math.max(2,available),m=scaleMetrics(),aspect=sample.height/sample.width;
    const targetW=Math.max(1,Math.min(w-left-right,(targetH-top-bottom)/aspect));
    const targetPitch=targetW*m.minor/m.totalX;

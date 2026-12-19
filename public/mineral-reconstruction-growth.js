@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=7';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=8';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
 const families=['Pink','Green','Yellow','Red','Orange','Cyan','Blue','Violet','Brown','Neutral','Dark'];
@@ -149,14 +149,15 @@ function identifyChunks(labels,w,h){
 
 function createStudy(root){
  const list=root.querySelector('#atlas-families'),phase=root.querySelector('#atlas-phase'),replay=root.querySelector('#atlas-replay'),allButton=root.querySelector('#atlas-all-colors');
+ const mapStatus=root.querySelector('#atlas-map-status');
  const map=makeCanvas(),cells=makeCanvas(),textureMask=makeCanvas(),textureSurface=makeCanvas();
  const mc=map.getContext('2d'),cc=cells.getContext('2d'),tm=textureMask.getContext('2d'),ts=textureSurface.getContext('2d');
  const fineButton=root.querySelector('#atlas-fine'),largeButton=root.querySelector('#atlas-large'),multiButton=root.querySelector('#atlas-multiple'),modeHint=root.querySelector('#atlas-mode-hint');
  const textureButton=root.querySelector('#atlas-texture'),toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
- let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,previewHover=false,hoverU=null,hoverV=null,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null;
+ let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],groupButtons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,previewHover=false,hoverU=null,hoverV=null,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
- function reset(){resetChunks();sourceRef=groupsRef=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();allButton.textContent='Select all';allButton.setAttribute('aria-pressed','false');message('Preparing colour classification…')}
+ function reset(){resetChunks();sourceRef=groupsRef=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
  function replayAnimation(){if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now();lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
  replay.onclick=replayAnimation;
  textureButton.onclick=()=>{textured=!textured;textureButton.setAttribute('aria-pressed',String(textured));replayAnimation()};
@@ -166,8 +167,24 @@ function createStudy(root){
   if(chunkMode)setChunkView();else{resetChunks();message(showMosaic?(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'):'Original micrograph')}
   queue();
  };
- function syncButtons(){buttons.forEach(({button,id})=>button.setAttribute('aria-pressed',String(filtering&&chosen.has(id))));const all=filtering&&active.length>0&&chosen.size===active.length;allButton.setAttribute('aria-pressed',String(all));allButton.textContent=all?'Clear all':'Select all'}
+ function syncButtons(){
+  buttons.forEach(({button,id})=>button.setAttribute('aria-pressed',String(filtering&&chosen.has(id))));
+  groupButtons.forEach(({button,ids})=>button.setAttribute('aria-pressed',String(filtering&&ids.every(id=>chosen.has(id)))));
+  allButton.setAttribute('aria-pressed',String(!filtering&&!chunkFiltering));
+  if(!filtering){mapStatus.textContent='Interpretive colour associations';return}
+  if(!chosen.size){mapStatus.textContent='No colours selected';return}
+  const pct=(100*active.reduce((sum,{s,id})=>sum+(chosen.has(id)?s.count:0),0)/(w*h)).toFixed(1)+'%';
+  const group=groupButtons.find(({ids})=>ids.length===chosen.size&&ids.every(id=>chosen.has(id)));
+  mapStatus.textContent=(chosen.size===1?families[[...chosen][0]]:group?group.name:chosen.size+' colours')+' · '+pct;
+ }
  function updateSelection(){resetChunks();playing=false;filtering=true;lastFrame=textureFrame=-1;showMosaic=true;toggle.setAttribute('aria-pressed','true');message(chosen.size===0?'No colours selected':chosen.size===active.length?'All colour families selected':chosen.size===1?families[[...chosen][0]]+(fineMode?' · fine surface mask':' · solid block surface'):chosen.size+' colour families selected');syncButtons();queue()}
+ function selectGroup(ids){
+  if(!filtering)chosen.clear();
+  const all=ids.every(id=>chosen.has(id)),exact=all&&chosen.size===ids.length;
+  if(!multiple)chosen=new Set(exact?[]:ids);
+  else if(all)ids.forEach(id=>chosen.delete(id));else ids.forEach(id=>chosen.add(id));
+  updateSelection();
+ }
  function selectColour(id){
   if(!filtering)chosen.clear();
   if(multiple){if(chosen.has(id))chosen.delete(id);else chosen.add(id)}
@@ -190,7 +207,7 @@ function createStudy(root){
   if(sourceRef)prepare(sourceRef,groupsRef,selection,chunkState);
  }
  fineButton.onclick=()=>switchMode(true);largeButton.onclick=()=>switchMode(false);
- allButton.onclick=()=>{if(!labels)return;if(chosen.size===active.length&&filtering)chosen.clear();else{chosen.clear();active.forEach(({id})=>chosen.add(id))}updateSelection()};
+ allButton.onclick=()=>{if(!labels)return;resetChunks();playing=false;filtering=false;chosen.clear();showMosaic=false;lastFrame=textureFrame=-1;toggle.setAttribute('aria-pressed','false');message('Original micrograph');syncButtons();queue()};
  function resetChunks(){chunkMode=false;chunkFiltering=false;chunkPicks.clear();hovered=-1;previewHover=false;hoverU=hoverV=null;pickButton.setAttribute('aria-pressed','false');chunkStatus.textContent='Hover or select chunks. Use Pixels to switch the background.';lastFrame=-1}
  function describeChunk(){if(!cluster)return;const c=cluster.chunks.get(hovered);const total=chunkPicks.size;chunkStatus.textContent=(total?total+' selected · ':'')+(c?families[c.family]+' chunk '+(c.id+1)+' · '+c.cells.length+' blocks':'Hover or click to outline a chunk. Pixels switches the background.')}
  function beginChunks(picks=[]){
@@ -201,9 +218,8 @@ function createStudy(root){
  pickButton.onclick=()=>{if(!cluster)return;if(chunkMode){resetChunks();message(showMosaic?(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'):'Original micrograph');queue()}else beginChunks()};
  function pointId(u,v){return cluster&&u!=null&&v!=null?cluster.chunkIds[Math.min(chunkH-1,Math.max(0,Math.floor(v*chunkH)))*chunkW+Math.min(chunkW-1,Math.max(0,Math.floor(u*chunkW)))]:-1}
  function hover(u,v,preview=false){
-  if(!chunkMode&&!preview&&!previewHover)return;
-  const id=pointId(u,v),changed=id!==hovered||previewHover!==preview;
-  previewHover=preview&&id>=0;hovered=id;hoverU=u;hoverV=v;
+  const id=pointId(u,v),showPreview=id>=0,changed=id!==hovered||previewHover!==showPreview;
+  previewHover=showPreview;hovered=id;hoverU=u;hoverV=v;
   if(changed){if(chunkMode)describeChunk();queue()}
  }
  function hoverInfo(){
@@ -323,14 +339,29 @@ function createStudy(root){
   active=stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
   schedule=scheduleGrowth(labels,active,localArrival);arrivalTime=schedule.times;
   const swatches=representativeSwatches(raw,source.width,source.height,fineMode?classifyFine:classify);
-  list.replaceChildren();buttons=[];
-  [...active].sort((a,b)=>b.s.count-a.s.count||a.id-b.id).forEach(({s,id})=>{
-   const button=document.createElement('button');button.type='button';button.className='tr-mineral-legend-button';button.setAttribute('aria-pressed','false');
-   const sw=document.createElement('i');sw.className='tr-family-swatch';sw.style.backgroundColor='rgb('+(swatches[id]||s.sum.map(v=>Math.round(v/s.count))).join(',')+')';
-   const info=document.createElement('span'),row=document.createElement('span'),name=document.createElement('strong'),pct=document.createElement('small'),hint=document.createElement('small');row.className='tr-family-heading';name.textContent=families[id];pct.textContent=(100*s.count/n).toFixed(1)+'%';row.append(name,pct);
-   const names=[...s.names.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);hint.textContent=fineMode?(names.length?'Registered: '+names.join(', '):'No registered mineral association'):clusterCounts[id]+' chunks'+(names.length?' · '+names.join(', '):'');info.append(row,hint);button.append(sw,info);
-   button.onclick=()=>selectColour(id);list.append(button);buttons.push({button,id});
-  });
+  // A global optical colour mask appears once, under the strongest registered
+  // association. Shared colours are not mineral-specific chemical detections.
+  const grouped=new Map();
+  for(const entry of [...active].sort((a,b)=>b.s.count-a.s.count||a.id-b.id)){
+   const names=[...entry.s.names.entries()].sort((a,b)=>b[1]-a[1]);
+   const name=names[0]?.[0]||'Unassigned colours';
+   if(!grouped.has(name))grouped.set(name,{name,entries:[],count:0});
+   const group=grouped.get(name);group.entries.push(entry);group.count+=entry.s.count;
+  }
+  list.replaceChildren();buttons=[];groupButtons=[];
+  for(const group of [...grouped.values()].sort((a,b)=>b.count-a.count)){
+   const row=document.createElement('div');row.className='tr-compact-row';
+   const groupButton=document.createElement('button');groupButton.type='button';groupButton.className='tr-compact-group';groupButton.textContent=group.name;groupButton.setAttribute('aria-pressed','false');
+   const ids=group.entries.map(({id})=>id);groupButton.title='Reveal associated optical colours';groupButton.onclick=()=>selectGroup(ids);
+   const squares=document.createElement('div');squares.className='tr-compact-swatches';
+   for(const {s,id} of group.entries){
+    const button=document.createElement('button');button.type='button';button.className='tr-compact-swatch';button.setAttribute('aria-pressed','false');
+    button.style.setProperty('--sample-color','rgb('+(swatches[id]||s.sum.map(v=>Math.round(v/s.count))).join(',')+')');
+    const label=families[id]+' · '+(100*s.count/n).toFixed(1)+'%';button.title=label;button.setAttribute('aria-label',label);
+    button.onclick=()=>selectColour(id);squares.append(button);buttons.push({button,id});
+   }
+   row.append(groupButton,squares);list.append(row);groupButtons.push({button:groupButton,ids,name:group.name});
+  }
   if(chunkState){showMosaic=chunkState.mosaic;beginChunks(chunkState.picks)}
   else if(selection){chosen=new Set(active.filter(({id})=>selection.all||selection.ids.includes(id)).map(({id})=>id));updateSelection()}
   else replayAnimation();
