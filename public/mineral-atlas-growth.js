@@ -338,8 +338,37 @@ export function installMineralAtlas(root,experiment=null){
    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
    if(!stageProjected){stageProjected=true;canvas.classList.add('tr-stage-source');depth.classList.add('tr-stage-source');stageLens.classList.add('is-ready')}
   };
-  stageLens.addEventListener('webglcontextlost',()=>{stageProjected=false;canvas.classList.remove('tr-stage-source');depth.classList.remove('tr-stage-source');stageLens.classList.remove('is-ready');presentStage=()=>{}});
- }catch(e){stageLens.remove()}
+  stageLens.addEventListener('webglcontextlost',()=>{stageProjected=false;canvas.classList.remove('tr-stage-source');depth.classList.remove('tr-stage-source');stageLens.classList.remove('is-ready');presentStage=()=>{};installFallbackLens()});
+ }catch(e){stageLens.remove();installFallbackLens()}
+ // Some Chrome configurations disable WebGL. Project the analytical canvas and
+ // depth canvas through a cached SVG displacement map instead; it is regenerated
+ // only when the screen geometry changes, never during pointer movement.
+ function installFallbackLens(){
+  if(!desktopOptics.matches)return;
+  const defsSvg=document.createElementNS(ns,'svg');defsSvg.setAttribute('width','0');defsSvg.setAttribute('height','0');defsSvg.setAttribute('aria-hidden','true');defsSvg.style.position='absolute';defsSvg.style.pointerEvents='none';
+  const defs=document.createElementNS(ns,'defs'),filter=document.createElementNS(ns,'filter'),image=document.createElementNS(ns,'feImage'),warp=document.createElementNS(ns,'feDisplacementMap');
+  filter.id='tr-atlas-fallback-lens';filter.setAttribute('filterUnits','userSpaceOnUse');filter.setAttribute('primitiveUnits','userSpaceOnUse');filter.setAttribute('color-interpolation-filters','sRGB');
+  image.setAttribute('preserveAspectRatio','none');image.setAttribute('result','lens-map');
+  warp.setAttribute('in','SourceGraphic');warp.setAttribute('in2','lens-map');warp.setAttribute('xChannelSelector','R');warp.setAttribute('yChannelSelector','G');warp.setAttribute('scale','96');
+  filter.append(image,warp);defs.append(filter);defsSvg.append(defs);document.body.append(defsSvg);
+  const map=document.createElement('canvas');map.width=192;map.height=192;const mc=map.getContext('2d'),im=mc.createImageData(map.width,map.height);
+  let mapKey='';
+  presentStage=()=>{
+   const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
+   const key=[b.left,b.top,b.width,b.height,lensRect.left,lensRect.top,lensRect.width,lensRect.height,lensBow,lensInterior].join('/');
+   if(key!==mapKey){
+    mapKey=key;
+    for(const node of [filter,image,warp]){node.setAttribute('x','0');node.setAttribute('y','0');node.setAttribute('width',String(b.width));node.setAttribute('height',String(b.height))}
+    for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++){
+     const px=b.left+(x+.5)/map.width*b.width,py=b.top+(y+.5)/map.height*b.height,[sx,sy]=unproject(px,py),i=(y*map.width+x)*4;
+     im.data[i]=Math.round(255*(.5+(sx-px)/96));im.data[i+1]=Math.round(255*(.5+(sy-py)/96));im.data[i+2]=128;im.data[i+3]=255;
+    }
+    mc.putImageData(im,0,0);image.setAttribute('href',map.toDataURL());image.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',map.toDataURL());
+    canvas.style.filter='url(#tr-atlas-fallback-lens)';depth.style.filter='url(#tr-atlas-fallback-lens)';
+    canvas.classList.add('tr-stage-fallback');stageProjected=true;
+   }
+  };
+ }
 
  let edgeKey='',depthActive=false,lastDepthDraw=-Infinity,depthBuffer=null,edgeCells=[],contourKey='',contourPath=null,lastContourDraw=-Infinity;
  const hashDepth=(n,seed)=>{let k=Math.imul(n+1,0x45d9f3b)^Math.imul(seed+31,0x27d4eb2d);k=Math.imul(k^(k>>>16),0x45d9f3b);return ((k^(k>>>16))>>>0)/4294967296};
