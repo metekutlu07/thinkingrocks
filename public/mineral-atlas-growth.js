@@ -39,59 +39,27 @@ export function installMineralAtlas(root,experiment=null){
  if(reducedMotion.matches)root.classList.remove('tr-atlas-entering');
  let index=0,request=0,loaded=false,photo=null,pixels=null,px=0,py=0,selected=-1,pinned=-1,markers=false,markerGroup=-1,rect=null,frame=0,lastPointer=null,touchStart=null,touchDragged=false,lastTouchEnd=0;
 
- // Photochemical display surface, independent of both specimen data and sampling.
- // Generate the optical plates once. Only their opacity/position changes; no
- // live screen readbacks, shader passes or filters compete with the cursor.
- const grain=document.createElement('canvas');grain.width=grain.height=512;
- const grainCtx=grain.getContext('2d'),noise=grainCtx.createImageData(512,512);
- const globs=new Float32Array(128*128);for(let i=0;i<globs.length;i++)globs[i]=(Math.random()+Math.random()-1)*6;
- for(let y=0;y<512;y++)for(let x=0;x<512;x++){
-  const i=(y*512+x)*4,fx=x/4,fy=y/4,gx=Math.floor(fx),gy=Math.floor(fy),u=fx-gx,v=fy-gy;
-  const g=(xx,yy)=>globs[(yy%128)*128+xx%128];
+ // The optical display is independent of the measurement plane and sampled colours.
+ // Fine, low-contrast photographic granularity plus sparse larger dust.
+ const grain=document.createElement('canvas');grain.width=grain.height=384;
+ const grainCtx=grain.getContext('2d'),noise=grainCtx.createImageData(384,384);
+ const globs=new Float32Array(96*96);for(let i=0;i<globs.length;i++)globs[i]=(Math.random()+Math.random()-1)*8;
+ for(let y=0;y<384;y++)for(let x=0;x<384;x++){
+  const i=(y*384+x)*4,fx=x/4,fy=y/4,gx=Math.floor(fx),gy=Math.floor(fy),u=fx-gx,v=fy-gy;
+  const g=(xx,yy)=>globs[(yy%96)*96+xx%96];
   const soft=(g(gx,gy)*(1-u)+g(gx+1,gy)*u)*(1-v)+(g(gx,gy+1)*(1-u)+g(gx+1,gy+1)*u)*v;
   const n=(Math.random()+Math.random()+Math.random()-1.5)*12+soft,tone=n>0?255:0;
-  noise.data[i]=tone;noise.data[i+1]=tone;noise.data[i+2]=tone;noise.data[i+3]=Math.min(33,Math.round(Math.abs(n)*1.5));
+  noise.data[i]=tone;noise.data[i+1]=tone;noise.data[i+2]=tone;noise.data[i+3]=Math.min(33,Math.round(Math.abs(n)*1.45));
  }
  grainCtx.putImageData(noise,0,0);document.body.style.setProperty('--atlas-grain',`url("${grain.toDataURL()}")`);
-
- // Broad irregular exposure fields, with a warmer inner shoulder and cooler
- // outer colour fringes. The black central field remains essentially untouched.
- const filmHash=(x,y,k)=>{let n=Math.imul(x+23,0x45d9f3b)^Math.imul(y+71,0x27d4eb2d)^Math.imul(k+7,0x165667b1);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296};
- const filmEase=t=>t*t*(3-2*t);
- function filmNoise(x,y,k){
-  const u=Math.floor(x),v=Math.floor(y),a=filmEase(x-u),b=filmEase(y-v);
-  return (filmHash(u,v,k)*(1-a)+filmHash(u+1,v,k)*a)*(1-b)+(filmHash(u,v+1,k)*(1-a)+filmHash(u+1,v+1,k)*a)*b;
+ const dust=document.createElement('canvas');dust.width=dust.height=640;const dustCtx=dust.getContext('2d');
+ for(let i=0;i<31;i++){
+  const x=Math.random()*640,y=Math.random()*640,r=.35+Math.random()*1.25;
+  dustCtx.save();dustCtx.translate(x,y);dustCtx.rotate(Math.random()*Math.PI);
+  dustCtx.fillStyle=`rgba(${Math.random()<.76?'228,218,191':'17,14,12'},${.09+Math.random()*.22})`;
+  dustCtx.beginPath();dustCtx.moveTo(-r*.7,-r*.25);dustCtx.quadraticCurveTo(-r*.5,-r,r*.28,-r*.5);dustCtx.lineTo(r*.8,r*.1);dustCtx.quadraticCurveTo(r*.45,r*.8,-r*.2,r*.33);dustCtx.closePath();dustCtx.fill();dustCtx.restore();
  }
- function exposurePlate(lobes,seed){
-  const c=document.createElement('canvas');c.width=256;c.height=320;const g=c.getContext('2d'),im=g.createImageData(c.width,c.height);
-  const fields=lobes.map(l=>[...l,Math.cos(l[6]),Math.sin(l[6])]);
-  for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
-   const x=i/(c.width-1),y=j/(c.height-1),n=filmNoise(x*7,y*8,seed)-.5,f=filmNoise(x*18,y*21,seed+7)-.5;
-   let r=0,gg=0,b=0,a=0;
-   for(const l of fields){
-    const [cx,cy,rx,ry,power,col,,cs,sn]=l,xx=x-cx+n*.035,yy=y-cy+f*.025;
-    const dx=(xx*cs+yy*sn)/rx,dy=(-xx*sn+yy*cs)/ry;
-    let v=Math.max(0,Math.exp(-(dx*dx+dy*dy)*2.1)-.027);
-    v*=power*(.90+.17*n+.10*f);
-    r+=col[0]*v;gg+=col[1]*v;b+=col[2]*v;a+=v;
-   }
-   if(a>0){const k=(j*c.width+i)*4;im.data[k]=r/a;im.data[k+1]=gg/a;im.data[k+2]=b/a;im.data[k+3]=Math.min(108,a*255)}
-  }
-  g.putImageData(im,0,0);return `url("${c.toDataURL()}")`;
- }
- document.body.style.setProperty('--atlas-film-warm',exposurePlate([
-  [.985,.65,.14,.39,.26,[190,50,13],-.17],
-  [1.035,.85,.115,.26,.29,[246,133,47],.23],
-  [.88,1.02,.37,.11,.14,[154,51,21],.05],
-  [-.035,.11,.14,.27,.15,[207,88,36],-.28],
-  [.18,-.045,.24,.14,.08,[181,123,52],.13]
- ],933));
- document.body.style.setProperty('--atlas-film-cool',exposurePlate([
-  [.19,-.045,.39,.15,.22,[75,148,125],.12],
-  [-.04,.36,.13,.37,.15,[59,91,136],-.12],
-  [1.025,.26,.10,.26,.13,[117,87,157],-.20],
-  [.83,1.035,.31,.16,.12,[57,117,131],.1]
- ],271));
+ document.body.style.setProperty('--atlas-dust',`url("${dust.toDataURL()}")`);
 
  // Separate the stationary CRT glass and frame from the live sampling plane.
  // An inexpensive curved SVG border provides continuous edges and spectral fringing.
@@ -109,45 +77,8 @@ export function installMineralAtlas(root,experiment=null){
  }
  sizeEdges();new ResizeObserver(sizeEdges).observe(grid);
  const glass=document.createElement('div');glass.className='tr-crt-glass';glass.setAttribute('aria-hidden','true');document.body.append(glass);
- // Film exposure layers and a separate, sparse layer of real screen-space debris.
- const warm=document.createElement('div'),cool=document.createElement('div'),debris=document.createElement('canvas');
- warm.className='tr-film-exposure tr-film-warm';cool.className='tr-film-exposure tr-film-cool';debris.className='tr-film-debris';
- glass.append(warm,cool,debris);
- const debrisCtx=debris.getContext('2d');let debrisW=0,debrisH=0,particles=[],fibres=[];
- const rand=(a,b)=>a+Math.random()*(b-a);
- function newParticle(now){
-  const age=rand(3800,15000);
-  return {x:Math.random(),y:Math.random(),r:rand(.28,1.15),angle:rand(0,Math.PI),tone:Math.random()<.78?'221,207,181':'78,65,56',power:rand(.12,.43),start:now-rand(0,age*.65),age};
- }
- function newFibre(now){
-  const length=rand(14,46),age=rand(10500,24000);
-  return {x:rand(.06,.94),y:rand(.05,.95),angle:rand(0,Math.PI*2),length,bend:rand(-length*.48,length*.48),power:rand(.12,.28),start:now-rand(0,age*.45),age};
- }
- function drawFilmDebris(){
-  if(document.hidden||root.hidden)return;
-  const now=performance.now(),w=glass.clientWidth,h=glass.clientHeight,dpr=Math.min(devicePixelRatio||1,1.5);
-  if(!w||!h)return;
-  if(w!==debrisW||h!==debrisH||!particles.length){
-   debrisW=w;debrisH=h;debris.width=Math.round(w*dpr);debris.height=Math.round(h*dpr);
-   const count=Math.max(22,Math.min(70,Math.round(w*h/15000)));
-   particles=Array.from({length:count},()=>newParticle(now));fibres=Array.from({length:Math.min(3,w>750?3:2)},()=>newFibre(now));
-  }
-  debrisCtx.setTransform(debris.width/w,0,0,debris.height/h,0,0);debrisCtx.clearRect(0,0,w,h);
-  const opacity=e=>{const t=(now-e.start)/e.age;return reducedMotion.matches?e.power*.7:e.power*Math.max(0,Math.min(1,t/.16,(1-t)/.22))};
-  particles=particles.map(e=>now>e.start+e.age?newParticle(now):e);
-  for(const p of particles){
-   const r=p.r;debrisCtx.save();debrisCtx.translate(p.x*w,p.y*h);debrisCtx.rotate(p.angle);debrisCtx.fillStyle=`rgba(${p.tone},${opacity(p)})`;
-   debrisCtx.beginPath();debrisCtx.moveTo(-r*.76,-r*.25);debrisCtx.quadraticCurveTo(-r*.42,-r,r*.28,-r*.42);debrisCtx.lineTo(r*.88,r*.1);debrisCtx.quadraticCurveTo(r*.33,r*.68,-r*.31,r*.37);debrisCtx.closePath();debrisCtx.fill();debrisCtx.restore();
-  }
-  fibres=fibres.map(e=>now>e.start+e.age?newFibre(now):e);
-  for(const p of fibres){
-   debrisCtx.save();debrisCtx.translate(p.x*w,p.y*h);debrisCtx.rotate(p.angle);debrisCtx.lineCap='round';debrisCtx.lineWidth=.55;
-   debrisCtx.strokeStyle=`rgba(222,207,181,${opacity(p)})`;debrisCtx.beginPath();debrisCtx.moveTo(0,0);
-   debrisCtx.bezierCurveTo(p.length*.18,p.bend*.1,p.length*.28,p.bend,p.length*.65,p.bend*.7);
-   debrisCtx.quadraticCurveTo(p.length*.85,p.bend*.72,p.length,p.bend*.4);debrisCtx.stroke();debrisCtx.restore();
-  }
- }
- drawFilmDebris();new ResizeObserver(drawFilmDebris).observe(glass);setInterval(()=>{if(!reducedMotion.matches)drawFilmDebris()},600);
+ // The rolling refresh shadow modulates only the optical display, never sampling.
+ const roll=document.createElement('div');roll.className='tr-refresh-shadow';glass.append(roll);
  const opticalPoint=e=>({x:e.clientX,y:e.clientY});
  const core=document.createElement('canvas'),nearBloom=document.createElement('canvas'),farBloom=document.createElement('canvas');
  core.className='tr-palette-core';nearBloom.className='tr-palette-bloom tr-bloom-near';farBloom.className='tr-palette-bloom tr-bloom-far';

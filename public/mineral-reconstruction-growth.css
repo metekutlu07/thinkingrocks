@@ -222,28 +222,18 @@ body[data-public-view="minerals"] .tr-experiment-header #tr-menu-toggle svg{filt
 #minerals #atlas-palette>.tr-palette-core{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
 #minerals #atlas-palette>.tr-palette-bloom{will-change:opacity}
 
-/* An optical/photochemical plate separate from the instrument's rendering.
-   Soft light leaks are precomputed bitmaps, not full-screen filter chains. */
 body[data-public-view="minerals"] .tr-crt-glass{position:fixed;inset:0;z-index:10000;pointer-events:none;overflow:hidden;
- background-image:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.26) 100%);
+ background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0px,transparent .4px,transparent 3px),
+ radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.31) 100%);
 }
-body[data-public-view="minerals"] .tr-crt-glass::before{content:"";position:absolute;inset:-22px;pointer-events:none;z-index:2;
- background-image:var(--atlas-grain,none);background-size:420px 420px;opacity:.76;
+body[data-public-view="minerals"] .tr-crt-glass::before{content:"";position:absolute;inset:-20px;pointer-events:none;
+ background-image:var(--atlas-grain,none);background-size:288px 288px;opacity:.78;
 }
-body[data-public-view="minerals"] .tr-film-exposure{position:absolute;inset:-3%;pointer-events:none;background-size:100% 100%;background-repeat:no-repeat;z-index:1;transform-origin:center}
-body[data-public-view="minerals"] .tr-film-warm{background-image:var(--atlas-film-warm,none);opacity:.62}
-body[data-public-view="minerals"] .tr-film-cool{background-image:var(--atlas-film-cool,none);opacity:.52}
-body[data-public-view="minerals"] .tr-film-debris{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;display:block}
-@keyframes tr-film-warm-drift{0%,100%{opacity:.55;transform:translate(0,0) scale(1)}38%{opacity:.76;transform:translate(-1.3%,.5%) scale(1.025)}72%{opacity:.39;transform:translate(.65%,-.8%) scale(1.01)}}
-@keyframes tr-film-cool-drift{0%,100%{opacity:.48;transform:translate(0,0) scale(1)}42%{opacity:.28;transform:translate(.8%,.55%) scale(1.03)}78%{opacity:.62;transform:translate(-.6%,-.35%) scale(1.015)}}
-@media(prefers-reduced-motion:no-preference){
- body[data-public-view="minerals"] .tr-film-warm{animation:tr-film-warm-drift 29s ease-in-out infinite}
- body[data-public-view="minerals"] .tr-film-cool{animation:tr-film-cool-drift 37s ease-in-out infinite}
-}
+body[data-public-view="minerals"] .tr-crt-glass::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--atlas-dust,none);background-size:640px 640px;opacity:.64}
 #minerals .tr-depth-filaments{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #minerals .tr-depth-filaments[hidden]{display:none!important}
 @keyframes tr-crt-grain{0%{transform:translate(0,0)}20%{transform:translate(-9px,5px)}40%{transform:translate(7px,-11px)}60%{transform:translate(-12px,-6px)}80%{transform:translate(10px,9px)}100%{transform:translate(0,0)}}
-@media(prefers-reduced-motion:no-preference){body[data-public-view="minerals"] .tr-crt-glass::before{animation:tr-crt-grain .65s steps(1,end) infinite}}
+@media(prefers-reduced-motion:no-preference){body[data-public-view="minerals"] .tr-crt-glass::before{animation:tr-crt-grain .78s steps(1,end) infinite}}
 @media(prefers-reduced-motion:reduce){#minerals #atlas-palette>i{transition:none}}
 @keyframes tr-atlas-cell-pulse{
  0%,100%{filter:brightness(1) saturate(1) hue-rotate(0deg)}
@@ -315,3 +305,19 @@ body[data-public-view="minerals"] .tr-film-debris{position:absolute;inset:0;widt
 }
 
 #minerals .tr-instrument-right>[data-panel=object] #atlas-dimensions-note{margin-top:-2px;color:#b9b9b9}
+
+/* Broad, feathered refresh shading. The layer travels completely off screen
+   before repeating, so the loop never creates an abrupt jump or visible band. */
+body[data-public-view="minerals"] .tr-refresh-shadow{
+ position:absolute;left:0;right:0;top:0;height:36%;pointer-events:none;
+ background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.025) 18%,rgba(0,0,0,.065) 36%,rgba(0,0,0,.105) 52%,rgba(0,0,0,.069) 68%,rgba(0,0,0,.024) 85%,transparent 100%);
+ transform:translate3d(0,-100%,0);
+}
+@keyframes tr-refresh-roll{
+ from{transform:translate3d(0,-100%,0)}
+ to{transform:translate3d(0,278%,0)}
+}
+@media(prefers-reduced-motion:no-preference){
+ body[data-public-view="minerals"] .tr-refresh-shadow{animation:tr-refresh-roll 10s linear infinite;will-change:transform}
+}
+@media(prefers-reduced-motion:reduce){body[data-public-view="minerals"] .tr-refresh-shadow{display:none}}
