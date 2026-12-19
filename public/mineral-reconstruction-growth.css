@@ -176,7 +176,7 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 }
 
 /* Consistent catalogue chevrons and the original Cherokee letterform identity. */
-html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experiment-header .tr-wordmark.tr-atlas-wordmark{font-size:clamp(18.4px,1.495vw,23px)!important}
+html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experiment-header .tr-wordmark.tr-atlas-wordmark{font-size:clamp(27.6px,2.2425vw,34.5px)!important}
 html body.archive-page .tr-public-header .tr-atlas-wordmark>span{color:inherit!important}
 #minerals #atlas-specimen::after,#minerals .tr-atlas-chevron{box-sizing:border-box;width:9px;height:9px;border:0;border-bottom:1.5px solid currentColor;border-right:1.5px solid currentColor}
 #minerals #atlas-prev .tr-atlas-chevron{transform:rotate(135deg)}
@@ -200,6 +200,12 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
 }
 @keyframes tr-atlas-divider-in{from{border-color:transparent}to{border-color:#555}}
 @keyframes tr-atlas-panel-in{from{opacity:0}to{opacity:1}}
+/* A single low-amplitude ignition per cell, never a repeated strobe. */
+@keyframes tr-atlas-pixel-ignite{
+ 0%{opacity:0}
+ 22%{opacity:1;background-color:color-mix(in srgb,var(--atlas-cell,#000) 87%,white)}
+ 100%{opacity:1;background-color:var(--atlas-cell,#000)}
+}
 @media(prefers-reduced-motion:no-preference){
  #minerals.tr-atlas-entering:not(.tr-atlas-running) .tr-instrument-grid{visibility:hidden}
  #minerals.tr-atlas-entering .tr-instrument-grid{position:relative}
@@ -219,5 +225,7 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
  #minerals.tr-atlas-entering.tr-atlas-labels-ready :is(.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,.tr-atlas-chevron,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel],.tr-instrument-hint,.tr-chunk-label){animation:tr-atlas-panel-in .35s ease both}
  #minerals.tr-atlas-entering.tr-atlas-object-ready :is(.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,.tr-atlas-chevron,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel],.tr-instrument-hint,.tr-chunk-label),#minerals.tr-atlas-entering.tr-atlas-object-ready #atlas-specimen::after{animation:none;opacity:1}
  #minerals.tr-atlas-entering:not(.tr-atlas-data-ready) :is(#atlas-palette,#atlas-sample-meta,.tr-pixel-sample){opacity:0}
- #minerals.tr-atlas-entering.tr-atlas-data-ready :is(#atlas-palette,#atlas-sample-meta,.tr-pixel-sample){animation:tr-atlas-panel-in .45s ease both}
+ #minerals.tr-atlas-entering.tr-atlas-data-ready #atlas-palette{opacity:1}
+ #minerals.tr-atlas-entering.tr-atlas-data-ready #atlas-palette>i{animation:tr-atlas-pixel-ignite .24s ease-out var(--atlas-pixel-delay,0ms) both}
+ #minerals.tr-atlas-entering.tr-atlas-data-ready :is(#atlas-sample-meta,.tr-pixel-sample){animation:tr-atlas-panel-in .35s ease .55s both}
 }

@@ -38,7 +38,7 @@ body.archive-page #tr-menu-toggle,body.archive-page #tr-menu-toggle:is(:hover,:a
 html body.archive-page #tr-menu-toggle svg.tr-horizon-icon,html body.studio-page .studio-menu>summary svg.tr-horizon-icon{width:36px!important;height:36px!important;position:relative;right:-5px}
 html body.studio-page .studio-menu>summary{width:60px!important;height:60px!important;display:grid;place-items:center}
 html body .tr-brand-glyphs:not(.tr-latin-title){display:inline-block;white-space:nowrap;font-family:phoreuscherokee,sans-serif!important;font-weight:700!important;font-synthesis:weight;letter-spacing:-.045em!important;-webkit-text-stroke:.012em currentColor}
-html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header .tr-wordmark,html body.studio-page .studio-header h1{font-size:clamp(18.4px,1.495vw,23px)!important}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header .tr-wordmark,html body.studio-page .studio-header h1{font-size:clamp(27.6px,2.2425vw,34.5px)!important}
 html body.archive-page #tr-menu-panel button[aria-pressed=true]{color:#fff!important}
 html body.archive-page #tr-menu-languages button[aria-pressed=true]{text-decoration:underline!important;text-underline-offset:4px}
 html body.archive-page #tr-menu-panel #tr-menu-languages[hidden]{display:none!important}
@@ -47,7 +47,7 @@ html body.archive-page #tr-menu-panel #tr-menu-languages[hidden]{display:none!im
 /* The public-facing Ulu threshold uses the same navigation as the Mineral Atlas. */
 .tr-studio-public{display:none}
 body.studio-locked .tr-studio-public{display:flex;position:fixed;top:max(12px,env(safe-area-inset-top));left:max(3vw,env(safe-area-inset-left));right:max(3vw,env(safe-area-inset-right));height:60px;align-items:center;justify-content:space-between;z-index:1000}
-.tr-studio-public .tr-threshold-wordmark{color:#fff;text-decoration:none;font-size:clamp(18.4px,1.495vw,23px)}
+.tr-studio-public .tr-threshold-wordmark{color:#fff;text-decoration:none;font-size:clamp(27.6px,2.2425vw,34.5px)}
 .tr-studio-public #tr-threshold-toggle{display:grid;place-items:center;width:60px;height:60px;background:transparent;color:#fff;border:0;padding:0;position:relative;z-index:2;margin-right:-10px}
 .tr-studio-public #tr-threshold-toggle svg{width:36px;height:36px;position:relative;right:-5px;overflow:visible;transition:transform 300ms ease}
 .tr-studio-public #tr-threshold-toggle[aria-expanded=true] svg{transform:scaleY(-1)}
@@ -59,3 +59,6 @@ body.studio-locked .tr-studio-public{display:flex;position:fixed;top:max(12px,en
 .tr-studio-public #tr-threshold-languages button[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
 body.studio-locked:has(#tr-threshold-toggle[aria-expanded=true]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.tr-studio-public #tr-threshold-toggle svg{transition:none}}
+
+/* Wordmarks are brand marks, not visited-link or active-route accents. */
+html body .tr-public-header .tr-wordmark,html body .tr-public-header .tr-wordmark .tr-brand-glyphs,html body .tr-studio-public .tr-threshold-wordmark,html body .tr-studio-public .tr-threshold-wordmark .tr-brand-glyphs,html body .studio-header .tr-brand-glyphs{color:#fff!important;-webkit-text-fill-color:#fff!important}

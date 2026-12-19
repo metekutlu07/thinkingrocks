@@ -118,12 +118,13 @@ mineralCaption.className='tr-mineral-caption';
 if(!mineralCaption.isConnected)hero.append(mineralCaption);
 function showMineralCaption(file){
  if(file===abstractKey){const name=document.createElement('span'),method=document.createElement('span');name.textContent='Abstract mineral grain';method.textContent='Generative pixel study';mineralCaption.replaceChildren(name,method);bgLayer.setAttribute('aria-label','Generative abstract mineral grain');mineralCaption.classList.remove('tr-caption-changing');mineralCaption.dataset.ready='true';return}
- const label=(captions[file]||'Mineral thin section')+' · Polarized light micrograph';
  const name=document.createElement('span'),method=document.createElement('span');
  name.textContent=(annotatedPreview?({'06.jpg':'Quartz porphyry','07.jpg':'Zoned plagioclase phenocrysts','10.jpg':'Granite with quartz and feldspars'})[file]:null)||captions[file]||'Mineral thin section';
- method.textContent=file==='11v.jpg'?'Polarized light micrograph · 1.2 mm field of view':file==='07.jpg'?'Polarized light micrograph · ×2.5 at 35 mm':file==='12.jpg'?'Polarized light micrograph · ×2.9 at 10 cm':file==='09.jpg'?'Polarized light micrograph · 1.2 mm field of view':file==='05.jpg'?'Polarized light micrograph · 3 mm field of view':file==='03.jpeg'?'Polarized light micrograph · 7 mm field of view':annotatedPreview&&['01.jpg','06.jpg','02.jpeg','10.jpg'].includes(file)?'Polarized light micrograph · Interpretive mineral labels':'Polarized light micrograph';
- mineralCaption.replaceChildren(name,method);
- bgLayer.setAttribute('aria-label',label);
+ method.textContent='Polarized light micrograph';
+ const detailText=({'11v.jpg':'1.2 mm field of view','07.jpg':'×2.5 at 35 mm','12.jpg':'×2.9 at 10 cm','09.jpg':'1.2 mm field of view','05.jpg':'3 mm field of view','03.jpeg':'7 mm field of view'})[file]||(annotatedPreview&&['01.jpg','06.jpg','02.jpeg','10.jpg'].includes(file)?'Interpretive mineral labels':'');
+ const rows=[name,method];if(detailText){const detail=document.createElement('span');detail.textContent=detailText;rows.push(detail)}
+ mineralCaption.replaceChildren(...rows);
+ bgLayer.setAttribute('aria-label',rows.map(row=>row.textContent).join(', '));
  mineralCaption.classList.remove('tr-caption-changing');
  mineralCaption.dataset.ready='true';
 }

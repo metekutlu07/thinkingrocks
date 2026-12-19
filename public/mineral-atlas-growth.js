@@ -174,7 +174,7 @@ export function installMineralAtlas(root,experiment=null){
   const key=[index,px,py,cols,rows,region].join('/');if(key===paletteKey&&palette.children.length===cols*rows)return;paletteKey=key;
   if(portrait&&palette.style.getPropertyValue('--atlas-palette-rows')!==String(rows))palette.style.setProperty('--atlas-palette-rows',String(rows));
   if(palette.children.length!==cols*rows){
-   const fragment=document.createDocumentFragment();for(let i=0;i<cols*rows;i++)fragment.append(document.createElement('i'));palette.replaceChildren(fragment);
+   const fragment=document.createDocumentFragment();for(let i=0;i<cols*rows;i++){const cell=document.createElement('i');cell.style.setProperty('--atlas-pixel-delay',`${Math.round(Math.random()*850)}ms`);fragment.append(cell)}palette.replaceChildren(fragment);
   }
   for(let col=0;col<cols;col++)for(let row=0;row<rows;row++){
    // Four lanes, folded into four bands on portrait screens as in Jade Atlas.
@@ -206,7 +206,7 @@ export function installMineralAtlas(root,experiment=null){
  function render(){if(!pixels||entryPending)return;drawStage();
   if(entryStarted!==null){
    if(entryElapsed<ENTRY_DURATION||experiment?.isGrowing?.())return;
-   if(!root.classList.contains('tr-atlas-data-ready')){drawPalette();root.classList.add('tr-atlas-data-ready');const token=request;setTimeout(()=>{if(token===request)clearEntry()},480)}
+   if(!root.classList.contains('tr-atlas-data-ready')){drawPalette();root.classList.add('tr-atlas-data-ready');const token=request;setTimeout(()=>{if(token===request)clearEntry()},1200)}
   }
   drawPalette();material();
   const hud=$('#atlas-chunk-label'),info=experiment?.hoverInfo?.();
