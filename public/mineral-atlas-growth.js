@@ -83,12 +83,19 @@ export function installMineralAtlas(root,experiment=null){
  const coreCtx=core.getContext('2d'),bloomCtx=nearBloom.getContext('2d'),farCtx=farBloom.getContext('2d');
  let cellColors=[],bloomCols=0,bloomRows=0,lastOpticalMotion=-Infinity,ignitionStart=0,cellDelays=[],lastPaletteDraw=-Infinity,paletteTimer=0;
  const effects=new Map();
- let cellPaths=[],shapeKey='';
+ let cellPaths=[],cellOptics=[],shapeKey='';
  // Separate optical columns: variable maximum widths and an independent
  // hourglass waist, with black space between every pair of columns.
  // The final four sample rows form two isolated horizontal spectral bands.
  function makeCellPaths(w,h){
-  const key=[w,h,bloomCols,bloomRows].join('/');if(shapeKey===key)return;shapeKey=key;cellPaths=[];
+  const key=[w,h,bloomCols,bloomRows].join('/');if(shapeKey===key)return;shapeKey=key;cellPaths=[];cellOptics=[];
+  // Project the whole palette through a curved optical surface. Static geometry;
+  // the lower edges bow visibly while the sample data remains unchanged.
+  const bow=Math.min(9,Math.max(4,w*.023)),margin=3.5;
+  const warp=(x,y)=>{const u=2*x/w-1,v=y/h,r=Math.pow(Math.max(0,(v-.18)/.82),1.6);return [x-u*bow*.48*r,y-(bow+margin)*r+bow*(1-u*u)*r]};
+  const optics=(x,y)=>{const u=2*x/w-1,v=y/h,r=Math.pow(Math.max(0,(v-.12)/.88),1.25);return {dx:3.2*u*r,dy:2.5*r,amount:r}};
+  const pathPoint=(p,method,x,y)=>p[method](...warp(x,y));
+  const curve=(p,x1,y1,x2,y2)=>p.quadraticCurveTo(...warp(x1,y1),...warp(x2,y2));
   const bands=bloomRows>=10?4:0,bodyRows=bloomRows-bands,unit=h/bloomRows;
   const bodyH=bands?h-unit*5.45:h,dy=bodyH/bodyRows;
   const pitch=w/bloomCols,weights=Array.from({length:bloomCols},(_,i)=>[1.35,1.26,.48,.89,.64,1.42,1.19,.47,.8,1.26,.49,1.36,.91,.53,1.32,.82][i%16]);
@@ -104,7 +111,7 @@ export function installMineralAtlas(root,experiment=null){
     const ht=dy*(.85+.06*(.5+.5*Math.sin(col*.88+row*.43))),y=row*dy+(dy-ht)/2;
     const t0=y/bodyH,t1=(y+ht)/bodyH,tm=(t0+t1)/2;
     const h0=half(t0),h1=half(t1),hm=2*half(tm)-(h0+h1)/2;
-    const p=new Path2D();p.moveTo(center-h0,y);p.lineTo(center+h0,y);p.quadraticCurveTo(center+hm,y+ht/2,center+h1,y+ht);p.lineTo(center-h1,y+ht);p.quadraticCurveTo(center-hm,y+ht/2,center-h0,y);p.closePath();cellPaths[col*bloomRows+row]=p;
+    const p=new Path2D();pathPoint(p,'moveTo',center-h0,y);curve(p,center,y,center+h0,y);curve(p,center+hm,y+ht/2,center+h1,y+ht);curve(p,center,y+ht,center-h1,y+ht);curve(p,center-hm,y+ht/2,center-h0,y);p.closePath();const id=col*bloomRows+row;cellPaths[id]=p;cellOptics[id]=optics(center,y+ht/2);
    }
    left+=maxW+(gaps[col]||0);
   }
@@ -117,7 +124,7 @@ export function installMineralAtlas(root,experiment=null){
     const sy=bodyH+unit*(k<2?1.12+k*.74:3.26+(k-2)*.82),sh=unit*(k<2?.34:.53);
     let x=0;
     for(let col=0;col<bloomCols;col++){
-     const cw=span*weights2[col]/sum,p=new Path2D();p.rect(x,sy,cw,sh);cellPaths[col*bloomRows+bodyRows+k]=p;x+=cw+g;
+     const cw=span*weights2[col]/sum,p=new Path2D();pathPoint(p,'moveTo',x,sy);curve(p,x+cw/2,sy,x+cw,sy);pathPoint(p,'lineTo',x+cw,sy+sh);curve(p,x+cw/2,sy+sh,x,sy+sh);p.closePath();const id=col*bloomRows+bodyRows+k;cellPaths[id]=p;cellOptics[id]=optics(x+cw/2,sy+sh/2);x+=cw+g;
     }
    }
   }
@@ -148,15 +155,18 @@ export function installMineralAtlas(root,experiment=null){
     else power=1+p*.38;
    }
    const shade=c.map(n=>Math.round(Math.min(255,(n+(255-n)*heat)*power)));
-   const column=Math.floor(i/bloomRows),row=i%bloomRows,yn=row/Math.max(1,bloomRows-1),xn=2*column/Math.max(1,bloomCols-1)-1;
-   const fringe=Math.pow(Math.max(0,(yn-.18)/.82),1.25)*(.55+.45*Math.abs(xn));
-   if(fringe>.07){
-    const dx=(xn*.95+.30)*fringe*1.3,dy=fringe*1.25;
-    coreCtx.save();coreCtx.globalAlpha=alpha*fringe*.78;
-    coreCtx.translate(dx,dy);coreCtx.fillStyle=rgb([shade[0],Math.round(shade[1]*.14),Math.round(shade[2]*.13)]);coreCtx.fill(cellPaths[i]);
-    coreCtx.translate(-2*dx,-2*dy);coreCtx.fillStyle=rgb([Math.round(shade[0]*.1),Math.round(shade[1]*.78),shade[2]]);coreCtx.fill(cellPaths[i]);coreCtx.restore();
-   }
-   coreCtx.globalAlpha=alpha;coreCtx.fillStyle=rgb(shade);coreCtx.fill(cellPaths[i]);
+   const lens=cellOptics[i];
+   coreCtx.globalAlpha=alpha;
+   // Actual RGB separation, not a coloured outline hidden underneath a solid cell.
+   // Red and blue refract in opposite directions, and green stays on the optical path.
+   if(lens&&lens.amount>.12){
+    const dx=lens.dx,dy=lens.dy;
+    coreCtx.globalCompositeOperation='lighter';
+    coreCtx.translate(dx,dy);coreCtx.fillStyle=rgb([shade[0],0,0]);coreCtx.fill(cellPaths[i]);
+    coreCtx.translate(-dx,-dy);coreCtx.fillStyle=rgb([0,shade[1],0]);coreCtx.fill(cellPaths[i]);
+    coreCtx.translate(-dx,-dy);coreCtx.fillStyle=rgb([0,0,shade[2]]);coreCtx.fill(cellPaths[i]);
+    coreCtx.translate(dx,dy);coreCtx.globalCompositeOperation='source-over';
+   }else{coreCtx.fillStyle=rgb(shade);coreCtx.fill(cellPaths[i]);}
    if(glowIgnition>0){const strength=Math.pow(Math.max(c[0],c[1],c[2])/255,1.4)*1.12*power*glowIgnition*alpha;
     bloomCtx.fillStyle=rgb(c.map(n=>Math.round(Math.min(255,(n+(255-n)*heat)*strength))));bloomCtx.fill(cellPaths[i])}
   }
@@ -193,7 +203,7 @@ export function installMineralAtlas(root,experiment=null){
     for(let i=0;i<count;i++){
      if(seed(i*7+(side==='left'?0:3))>=.5)continue;
      const f=(i+.5)/count,c=side==='left'?color(0,f*(sample.height-1)):color(f*(sample.width-1),sample.height-1);
-     edgeStrands.push({side,f,c:rgb(c),offset:seed(i*13+2)*1700,period:4200+seed(i*31+9)*5000,len:.38+.62*seed(i*17+4),width:(side==='left'?ih:iw)/count*1.9});
+     edgeStrands.push({side,f,c:rgb(c),offset:seed(i*13+2)*3400,period:8400+seed(i*31+9)*10000,phase:seed(i*57+5)*6.283,len:.38+.62*seed(i*17+4),width:(side==='left'?ih:iw)/count*1.9});
     }
    }
   }
@@ -207,16 +217,17 @@ export function installMineralAtlas(root,experiment=null){
   for(const s of edgeStrands){
    const age=experiment?.edgeAge?.(s.side==='left'?0:s.f,s.side==='left'?s.f:1)??now;
    if(age<s.offset)continue;
-   const t=(age-s.offset)%s.period,initial=smooth((age-s.offset)/300),build=560,hold=720,fade=850;
+   const t=(age-s.offset)%s.period,initial=smooth((age-s.offset)/600),build=1120,hold=1440,fade=1700;
    if(t>build+hold+fade)continue;
-   const opacity=(t<build?smooth(t/190):t<build+hold?1:1-smooth((t-build-hold)/fade))*initial;
+   const opacity=(t<build?smooth(t/380):t<build+hold?1:1-smooth((t-build-hold)/fade))*initial;
    const count=Math.floor(10*Math.min(1,t/build));if(!count)continue;
    const length=d*s.len,a=s.side==='left'?x:x+iw*s.f,b=s.side==='left'?y+ih*s.f:y+ih;
    dc.lineWidth=s.width;dc.strokeStyle=s.c;
-   // Fixed diagonal slices illuminate in depth order, from the far tip to the image.
+   // Fixed diagonal slices illuminate from the micrograph backwards. Slight local luminance flutter, not shape movement.
    for(let k=0;k<count;k++){
-    const u=1-k/10,v=1-(k+1)/10;
-    dc.globalAlpha=opacity*(.17+.55*(1-u));
+    const u=k/10,v=(k+1)/10;
+    const flutter=.86+.095*Math.sin(now*.013+s.phase+k*.8)+.045*Math.sin(now*.027+s.phase*2+k*1.7);
+    dc.globalAlpha=opacity*(.17+.55*(1-u))*flutter;
     dc.beginPath();dc.moveTo(a-length*u,b+length*u);dc.lineTo(a-length*v,b+length*v);dc.stroke();
    }
   }

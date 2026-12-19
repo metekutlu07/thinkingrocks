@@ -223,7 +223,7 @@ body[data-public-view="minerals"] .tr-experiment-header #tr-menu-toggle svg{filt
 #minerals #atlas-palette>.tr-palette-bloom{will-change:opacity}
 
 body[data-public-view="minerals"] .tr-crt-glass{position:fixed;inset:0;z-index:10000;pointer-events:none;overflow:hidden;
- background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0px,rgba(0,0,0,.07) .22px,transparent .48px,transparent 2.5px),
+ background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0px,rgba(0,0,0,.09) .55px,rgba(0,0,0,.035) 1px,rgba(255,255,255,.012) 1.55px,rgba(255,255,255,.025) 2px,rgba(0,0,0,.025) 2.7px,rgba(0,0,0,.13) 3.6px),
   repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0px,transparent .4px,transparent 3px),
  radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.31) 100%);
 }
