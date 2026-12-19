@@ -28,11 +28,34 @@ body.archive-page #tr-menu-toggle,body.archive-page #tr-menu-toggle:is(:hover,:a
 
 /* Reserve the language selector's space even when collapsed; no menu reflow. */
 @media(max-width:900px),(hover:none),(pointer:coarse){
- html body.archive-page #tr-public-menu #tr-menu-panel{justify-content:flex-start!important;padding-top:max(calc(env(safe-area-inset-top) + 82px),19dvh)!important;gap:clamp(4px,1.1dvh,13px)!important}
+ html body.archive-page #tr-public-menu #tr-menu-panel{justify-content:flex-start!important;padding-top:max(calc(env(safe-area-inset-top) + 82px),17dvh)!important;gap:clamp(4px,1.1dvh,13px)!important}
  html body.archive-page #tr-menu-panel > a,html body.archive-page #tr-menu-panel > button,html body.archive-page #tr-menu-panel > .tr-menu-divider{flex-shrink:0}
  html body.archive-page #tr-menu-languages,html body.archive-page #tr-menu-languages[hidden]{display:flex!important;flex-wrap:wrap;justify-content:center;gap:0;flex-shrink:0}
  html body.archive-page #tr-menu-languages[hidden]{visibility:hidden;pointer-events:none}
 }
 
 /* Compact public menu icon; retain its existing accessible tap target. */
-html body.archive-page #tr-menu-toggle svg.tr-horizon-icon{width:46.4px!important;height:46.4px!important}
+html body.archive-page #tr-menu-toggle svg.tr-horizon-icon,html body.studio-page .studio-menu>summary svg.tr-horizon-icon{width:36px!important;height:36px!important;position:relative;right:-5px}
+html body.studio-page .studio-menu>summary{width:60px!important;height:60px!important;display:grid;place-items:center}
+html body .tr-brand-glyphs:not(.tr-latin-title){display:inline-block;white-space:nowrap;font-family:phoreuscherokee,sans-serif!important;font-weight:700!important;font-synthesis:weight;letter-spacing:-.045em!important;-webkit-text-stroke:.012em currentColor}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) .tr-public-header .tr-wordmark,html body.studio-page .studio-header h1{font-size:clamp(18.4px,1.495vw,23px)!important}
+html body.archive-page #tr-menu-panel button[aria-pressed=true]{color:#fff!important}
+html body.archive-page #tr-menu-languages button[aria-pressed=true]{text-decoration:underline!important;text-underline-offset:4px}
+html body.archive-page #tr-menu-panel #tr-menu-languages[hidden]{display:none!important}
+
+
+/* The public-facing Ulu threshold uses the same navigation as the Mineral Atlas. */
+.tr-studio-public{display:none}
+body.studio-locked .tr-studio-public{display:flex;position:fixed;top:max(12px,env(safe-area-inset-top));left:max(3vw,env(safe-area-inset-left));right:max(3vw,env(safe-area-inset-right));height:60px;align-items:center;justify-content:space-between;z-index:1000}
+.tr-studio-public .tr-threshold-wordmark{color:#fff;text-decoration:none;font-size:clamp(18.4px,1.495vw,23px)}
+.tr-studio-public #tr-threshold-toggle{display:grid;place-items:center;width:60px;height:60px;background:transparent;color:#fff;border:0;padding:0;position:relative;z-index:2;margin-right:-10px}
+.tr-studio-public #tr-threshold-toggle svg{width:36px;height:36px;position:relative;right:-5px;overflow:visible;transition:transform 300ms ease}
+.tr-studio-public #tr-threshold-toggle[aria-expanded=true] svg{transform:scaleY(-1)}
+.tr-studio-public #tr-threshold-panel{position:fixed;inset:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(4px,1.1dvh,13px);padding:max(calc(env(safe-area-inset-top) + 82px),17dvh) 5vw max(24px,env(safe-area-inset-bottom));background:#000;overflow:auto;z-index:1}
+.tr-studio-public #tr-threshold-panel[hidden],.tr-studio-public #tr-threshold-languages[hidden]{display:none}
+.tr-studio-public #tr-threshold-panel a,.tr-studio-public #tr-threshold-panel button{display:block;color:#fff;border:0;background:transparent;text-align:center;text-decoration:none;font:400 clamp(14.72px,2.484dvh,22.08px)/1.35 var(--face,system-ui);padding:8px 12px;flex-shrink:0}
+.tr-studio-public #tr-threshold-panel .tr-threshold-divider{width:44px;margin:10px auto;border-top:1px solid #555}
+.tr-studio-public #tr-threshold-languages{display:flex;flex-wrap:wrap;justify-content:center}
+.tr-studio-public #tr-threshold-languages button[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+body.studio-locked:has(#tr-threshold-toggle[aria-expanded=true]){overflow:hidden}
+@media(prefers-reduced-motion:reduce){.tr-studio-public #tr-threshold-toggle svg{transition:none}}

@@ -11,7 +11,7 @@ function syncPublicRoute(){if(!document.body.classList.contains('archive-page'))
 document.querySelectorAll('.tr-public-header a,.tr-action,.tr-journal-link,.tr-atlas-link').forEach(a=>{const id=viewForPath(new URL(a.href,location.href).pathname);if(!id||id==='minerals')return;a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();if(location.pathname!==publicRoutes[id]||location.hash||location.search)history.pushState(null,'',publicRoutes[id]);publicView(id)})});
 window.addEventListener('popstate',syncPublicRoute);document.addEventListener('public-access',syncPublicRoute);const menu=document.getElementById('tr-public-menu'),langButton=document.getElementById('tr-menu-language'),soundButton=document.getElementById('tr-menu-sound'),langOptions=document.getElementById('tr-menu-languages');
 const menuToggle=document.getElementById('tr-menu-toggle'),menuPanel=document.getElementById('tr-menu-panel');
-const desktopNav=document.querySelector('.tr-desktop-nav');const desktopPrefs=document.createElement('details');desktopPrefs.className='tr-desktop-prefs';desktopPrefs.innerHTML='<summary aria-label="Preferences">Settings</summary><div class="tr-desktop-pref-panel"><button type="button" class="tr-desktop-sound"></button><button type="button" class="tr-desktop-fullscreen" aria-pressed="false">Full Screen: Off</button><div class="tr-desktop-langs"></div><a href="/controls">App setup</a></div>';desktopNav.append(desktopPrefs);const desktopSound=desktopPrefs.querySelector('.tr-desktop-sound');desktopSound.onclick=()=>soundButton.click();document.querySelectorAll('[data-public-lang]').forEach(b=>{const copy=b.cloneNode(true);copy.removeAttribute('data-public-lang');copy.dataset.desktopLang=b.dataset.publicLang;copy.onclick=()=>{b.click();desktopPrefs.open=false};desktopPrefs.querySelector('.tr-desktop-langs').append(copy)});
+const desktopNav=document.querySelector('.tr-desktop-nav');const desktopPrefs=document.createElement('details');desktopPrefs.className='tr-desktop-prefs';desktopPrefs.innerHTML='<summary aria-label="Preferences">Settings</summary><div class="tr-desktop-pref-panel"><button type="button" class="tr-desktop-sound"></button><button type="button" class="tr-desktop-fullscreen" aria-pressed="false">Full Screen: Off</button><div class="tr-desktop-langs"></div></div>';desktopNav.append(desktopPrefs);const desktopSound=desktopPrefs.querySelector('.tr-desktop-sound');desktopSound.onclick=()=>soundButton.click();document.querySelectorAll('[data-public-lang]').forEach(b=>{const copy=b.cloneNode(true);copy.removeAttribute('data-public-lang');copy.dataset.desktopLang=b.dataset.publicLang;copy.onclick=()=>{b.click();desktopPrefs.open=false};desktopPrefs.querySelector('.tr-desktop-langs').append(copy)});
 
 
 const desktopFullscreen=desktopPrefs.querySelector('.tr-desktop-fullscreen');
@@ -64,6 +64,7 @@ if(localStorage.getItem('tr-language')==='chr')localStorage.setItem('tr-language
 function refreshPublicMenu(){
  refreshDesktopFullscreen();
  const lang=localStorage.getItem('tr-language')||'en',t=menuLabels[lang]||menuLabels.en,on=localStorage.getItem('tr-sound')==='on';
+ const brand=document.querySelector('.tr-public-header .tr-brand-glyphs');if(brand){const names={en:'ᎢᏲᎥᏁᏥᎥᏁᎶ ᎡᎾᏟᏥᎦ',fr:'Roches pensantes',tr:'Düşünen Kayalar',zh:'思考的岩石'},isEnglish=!names[lang]||lang==='en';brand.textContent=names[lang]||names.en;brand.classList.toggle('tr-latin-title',!isEnglish);brand.parentElement.setAttribute('aria-label',isEnglish?'Thinking Rocks':names[lang]);}
  for(const [i,key] of ['home','project','archive'].entries())document.querySelector('[data-public-label="'+key+'"]').textContent=t[i];
  soundButton.textContent=t[3]+': '+t[on?4:5];soundButton.setAttribute('aria-pressed',String(on));
  desktopSound.textContent=soundButton.textContent;desktopSound.setAttribute('aria-pressed',String(on));desktopPrefs.querySelectorAll('[data-desktop-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.desktopLang===lang)));langButton.textContent=t[6]+': '+t[7];document.querySelectorAll('[data-public-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.publicLang===lang)));
@@ -146,7 +147,8 @@ function finishTransition(){
  showMineralCaption(photo.abstract?abstractKey:photo.url.split('/').pop());
  if(photo.abstract){
   if(x.gpu)optics.settle();
-  basketry.element.style.opacity='0';
+  // Preserve the previous mineral contour field over the abstract ground (the original glitch effect).
+  basketry.element.style.opacity='1';
   // The animated canvas becomes the settled source in the same optical renderer.
   surface.style.visibility='visible';composite(null,photo,1);optics.image(photo.img,false,true);
   hero.classList.add('tr-weave-ready');loading=false;startAbstract();primeNext();schedule();return;
@@ -223,7 +225,7 @@ function previewBackground(index){
    // Smooth endpoint velocity, avoiding an abrupt stop in displacement.
    const q=t*t*(3-2*t);transition.progress=q;
    if(transition.gpu)optics.progress(q);else composite(transition.from,to,q);
-   basketry.element.style.opacity=String(transition.from?.abstract?0:transition.from?1-q:q);
+   basketry.element.style.opacity=String(to.abstract?1:transition.from?1-q:q);
    if(t<1)animationFrame=requestAnimationFrame(frame);
    else animationFrame=requestAnimationFrame(()=>{if(transition&&request===bgRequest)finishTransition()});
   }

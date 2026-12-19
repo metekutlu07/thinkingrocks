@@ -465,6 +465,7 @@ if(menuToggle&&menuPanel){
  };
  const refresh=()=>{
   const lang=localStorage.getItem('tr-language')||'en',t=labels[lang]||labels.en,on=localStorage.getItem('tr-sound')==='on';
+  const brand=document.querySelector('.tr-public-header .tr-brand-glyphs');if(brand){const names={en:'ᎢᏲᎥᏁᏥᎥᏁᎶ ᎡᎾᏟᏥᎦ',fr:'Roches pensantes',tr:'Düşünen Kayalar',zh:'思考的岩石'},isEnglish=!names[lang]||lang==='en';brand.textContent=names[lang]||names.en;brand.classList.toggle('tr-latin-title',!isEnglish);brand.parentElement.setAttribute('aria-label',isEnglish?'Thinking Rocks':names[lang]);}
   ['home','project','archive','atlas','studio'].forEach((key,i)=>menuPanel.querySelector('[data-public-label="'+key+'"]').textContent=t[i]);
   soundButton.textContent=t[5]+': '+t[on?6:7];soundButton.setAttribute('aria-pressed',String(on));
   languageButton.textContent=t[8]+': '+t[9];
