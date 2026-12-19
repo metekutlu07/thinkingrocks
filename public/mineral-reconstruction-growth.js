@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=12';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=13';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -159,7 +159,7 @@ function createStudy(root){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
  function reset(){resetChunks();sourceRef=groupsRef=null;reference=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
- function replayAnimation(){if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now();lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
+ function replayAnimation(delay=0){if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now()+(Number.isFinite(delay)?delay:0);lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
  replay.onclick=replayAnimation;
  textureButton.onclick=()=>{textured=!textured;textureButton.setAttribute('aria-pressed',String(textured));replayAnimation()};
  function setChunkView(){message(showMosaic?'Chunks · pixel mosaic':'Chunks · original micrograph');describeChunk()}
@@ -261,7 +261,7 @@ function createStudy(root){
   const raw=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
   return {w:rw,h:rh,total,ids,tiles,arrival,stats,swatches:representativeSwatches(raw,source.width,source.height,classifyFine)};
  }
- function prepare(source,groups,selection=null,chunkState=null){
+ function prepare(source,groups,selection=null,chunkState=null,entryDelay=0){
   sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;
   if(!reference)reference=buildReference(source,groups);
   const master=reference;
@@ -392,7 +392,7 @@ function createStudy(root){
   }
   if(chunkState){showMosaic=chunkState.mosaic;beginChunks(chunkState.picks)}
   else if(selection){chosen=new Set(active.filter(({id})=>selection.all||selection.ids.includes(id)).map(({id})=>id));updateSelection()}
-  else replayAnimation();
+  else replayAnimation(entryDelay);
  }
  // Draw the same growth field half a growth unit later, using it as a
  // binary alpha mask for the original photograph. The block coordinates
