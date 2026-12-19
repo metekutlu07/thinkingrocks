@@ -93,6 +93,14 @@ export function installMineralAtlas(root,experiment=null){
   else {if(left)divisions+=ver(left,'right');if(right)divisions+=ver(right,'left')}
   edgePaths[3].setAttribute('d',divisions);edgePaths[4].setAttribute('d',selection);
   grid.classList.add('tr-crt-frame-ready','tr-lens-geometry');
+  // Translate labels with their local glass position, without skewing glyphs.
+  const labels=[...screen.querySelectorAll('.tr-atlas-wordmark,#tr-menu-toggle,.tr-sample-caption,#atlas-specimen-name,.tr-atlas-chevron,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,#atlas-sample-meta,.tr-pixel-sample,#atlas-number,#atlas-name,#atlas-description,#atlas-dimensions,#atlas-dimensions-note,#atlas-credit,#atlas-map-status,.tr-map-instruction,#atlas-chunk-label,.tr-instrument-hint')];
+  for(const e of labels)e.style.removeProperty('translate');
+  for(const e of labels){const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;
+   const centered=e.matches('.tr-instrument-tabs button>span,.tr-atlas-chevron,#tr-menu-toggle,.tr-instrument-hint');
+   const a=centered?r.left+r.width/2:r.left+Math.min(r.width/2,10),y=r.top+r.height/2;
+   const [x,z]=project(a,y);e.style.translate=`${(x-a).toFixed(2)}px ${(z-y).toFixed(2)}px`;
+  }
  }
  sizeEdges();new ResizeObserver(sizeEdges).observe(grid);new ResizeObserver(sizeEdges).observe(screen);
  new MutationObserver(sizeEdges).observe(root,{attributes:true,attributeFilter:['data-analysis-tab']});
@@ -336,11 +344,11 @@ export function installMineralAtlas(root,experiment=null){
   const g=grid.getBoundingClientRect();
   // Match the projected guides to the same quadratic frame geometry, keeping
   // the solid indicators inside all three coloured edge strokes.
-  const inset=()=>2.15;
-  const leftAt=p=>Math.max(1,g.left-b.left+inset(b.top-g.top+p,g.height));
-  const rightAt=p=>Math.min(w-1,g.right-b.left-inset(b.top-g.top+p,g.height));
-  const topAt=p=>Math.max(1,g.top-b.top+inset(b.left-g.left+p,g.width));
-  const bottomAt=p=>Math.min(b.height-1,g.bottom-b.top-inset(b.left-g.left+p,g.width));
+  const edge=(x,y,k)=>stageProjected?[x,y][k]:localPoint(b,x,y)[k];
+  const leftAt=p=>Math.max(1,edge(Math.max(1,g.left-b.left+2.15),p,0));
+  const rightAt=p=>Math.min(w-1,edge(Math.min(w-1,g.right-b.left-2.15),p,0));
+  const topAt=p=>Math.max(1,edge(p,Math.max(1,g.top-b.top+2.15),1));
+  const bottomAt=p=>Math.min(b.height-1,edge(p,Math.min(b.height-1,g.bottom-b.top-2.15),1));
   const left=portrait?26:42,right=left,top=portrait?42:46,bottom=top;
   let h=b.height,iw=0,ih=0,x=0,y=0;
   if(photo){
