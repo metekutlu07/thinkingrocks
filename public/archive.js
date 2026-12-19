@@ -16,23 +16,25 @@ const desktopNav=document.querySelector('.tr-desktop-nav');const desktopPrefs=do
 
 const desktopFullscreen=desktopPrefs.querySelector('.tr-desktop-fullscreen');
 const fullscreenLabels={en:['Full Screen','On','Off'],fr:['Plein écran','Oui','Non'],tr:['Tam ekran','Açık','Kapalı'],zh:['全屏','开启','关闭']};
-function fullscreenActive(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+let fullscreenDoc=document;try{if(window.parent!==window&&window.parent.location.origin===location.origin)fullscreenDoc=window.parent.document}catch{}
+function fullscreenActive(){return !!(fullscreenDoc.fullscreenElement||fullscreenDoc.webkitFullscreenElement)}
 function refreshDesktopFullscreen(){
  const t=fullscreenLabels[localStorage.getItem('tr-language')||'en']||fullscreenLabels.en;
  const active=fullscreenActive();desktopFullscreen.textContent=t[0]+': '+t[active?1:2];
  desktopFullscreen.setAttribute('aria-pressed',String(active));
- desktopFullscreen.disabled=!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+ desktopFullscreen.disabled=!(fullscreenDoc.documentElement.requestFullscreen||fullscreenDoc.documentElement.webkitRequestFullscreen);
 }
 desktopFullscreen.addEventListener('click',async()=>{
  try{
-  if(fullscreenActive()){const exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)await exit.call(document)}
-  else{const request=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;if(request)await request.call(document.documentElement)}
+  if(fullscreenActive()){const exit=fullscreenDoc.exitFullscreen||fullscreenDoc.webkitExitFullscreen;if(exit)await exit.call(fullscreenDoc)}
+  else{const request=fullscreenDoc.documentElement.requestFullscreen||fullscreenDoc.documentElement.webkitRequestFullscreen;if(request)await request.call(fullscreenDoc.documentElement)}
   desktopFullscreen.removeAttribute('title');
  }catch(e){desktopFullscreen.title='Fullscreen is unavailable in this browser or window.';console.warn('Fullscreen unavailable',e)}
  refreshDesktopFullscreen();
 });
-document.addEventListener('fullscreenchange',refreshDesktopFullscreen);
-document.addEventListener('webkitfullscreenchange',refreshDesktopFullscreen);
+fullscreenDoc.addEventListener('fullscreenchange',refreshDesktopFullscreen);
+fullscreenDoc.addEventListener('webkitfullscreenchange',refreshDesktopFullscreen);
+if(fullscreenDoc!==document){window.addEventListener('pagehide',()=>{for(const event of ['fullscreenchange','webkitfullscreenchange'])fullscreenDoc.removeEventListener(event,refreshDesktopFullscreen)});window.addEventListener('pageshow',()=>{for(const event of ['fullscreenchange','webkitfullscreenchange'])fullscreenDoc.addEventListener(event,refreshDesktopFullscreen);refreshDesktopFullscreen()})}
 refreshDesktopFullscreen();
 
 /* The exhibition poster is the desktop default; study B remains available for comparison. */

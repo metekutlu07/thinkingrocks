@@ -70,7 +70,7 @@ export function installMineralAtlas(root,experiment=null){
  sizeLens();
  function unproject(x,y){const b=lensRect,u=2*(x-b.left)/b.width-1,v=2*(y-b.top)/b.height-1;const uu=u*u,vv=v*v,k=lensInterior;return [x+lensBow*u*vv*(1+k*(1-vv))*(1+.45*k*(1-uu)),y+lensBow*v*uu*(1+k*(1-uu))*(1+.45*k*(1-vv))]}
  function project(x,y){
-  let a=x,b=y;for(let i=0;i<7;i++){const [u,v]=unproject(a,b);a+=x-u;b+=y-v}return [a,b];
+  let a=x,b=y;for(let i=0;i<4;i++){const [u,v]=unproject(a,b);a+=x-u;b+=y-v}return [a,b];
  }
  function localPoint(b,x,y){const v=project(b.left+x,b.top+y);return [v[0]-b.left,v[1]-b.top]}
  function line(b,x0,y0,x1,y1){let d='';const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,y1-y0)/12));for(let i=0;i<=n;i++){const t=i/n,[x,y]=localPoint(b,x0+(x1-x0)*t,y0+(y1-y0)*t);d+=(i?'L':'M')+x.toFixed(2)+','+y.toFixed(2)}return d}
@@ -207,7 +207,9 @@ export function installMineralAtlas(root,experiment=null){
 
  const glass=document.createElement('div');glass.className='tr-crt-glass';glass.setAttribute('aria-hidden','true');document.body.append(glass);
  const roll=document.createElement('div');roll.className='tr-refresh-shadow';glass.append(roll);
- let stageProjected=false;
+ let stageProjected=false,fallbackLens=false,lastInput=-Infinity;
+ const inputBusy=()=>desktopOptics.matches&&performance.now()-lastInput<180;
+ screen.addEventListener('pointermove',()=>{lastInput=performance.now()},{passive:true,capture:true});
  const opticalPoint=e=>{if(!stageProjected)return {x:e.clientX,y:e.clientY};const [x,y]=unproject(e.clientX,e.clientY);return {x,y}};
  const core=document.createElement('canvas'),nearBloom=document.createElement('canvas'),farBloom=document.createElement('canvas');
  core.className='tr-palette-core';nearBloom.className='tr-palette-bloom tr-bloom-near';farBloom.className='tr-palette-bloom tr-bloom-far';
@@ -251,7 +253,8 @@ export function installMineralAtlas(root,experiment=null){
   if(!cellColors.length||!bloomCols||!bloomRows||!palette.clientWidth||!palette.clientHeight)return;
   const now=performance.now(),entering=root.classList.contains('tr-atlas-entering')||sampleReveal,motion=!reducedMotion.matches;
   // Limit display updates independently of pointer sampling and coalesce rapid events.
-  if(now-lastPaletteDraw<40){if(!paletteTimer)paletteTimer=setTimeout(()=>{paletteTimer=0;drawBloom()},40);return}
+  const paletteInterval=inputBusy()?140:65;
+  if(now-lastPaletteDraw<paletteInterval){if(!paletteTimer)paletteTimer=setTimeout(()=>{paletteTimer=0;drawBloom()},paletteInterval);return}
   lastPaletteDraw=now;
   const w=palette.clientWidth,h=palette.clientHeight,pad=26,fullW=w+2*pad,fullH=h+2*pad,dpr=Math.min(devicePixelRatio||1,1.5),bw=Math.max(1,Math.round(fullW*.5)),bh=Math.max(1,Math.round(fullH*.5));
   const dw=Math.round(fullW*dpr),dh=Math.round(fullH*dpr);
@@ -307,7 +310,7 @@ export function installMineralAtlas(root,experiment=null){
   setTimeout(opticalTick,moving?260+Math.random()*200:370+Math.random()*300);
  }
  setTimeout(opticalTick,1000);
- setInterval(()=>{if(!document.hidden&&!root.hidden&&!reducedMotion.matches&&palette.getClientRects().length&&cellColors.length&&(effects.size||swap||sampleReveal||root.classList.contains('tr-atlas-entering')))drawBloom()},65);
+ setInterval(()=>{if(!inputBusy()&&!document.hidden&&!root.hidden&&!reducedMotion.matches&&palette.getClientRects().length&&cellColors.length&&(effects.size||swap||sampleReveal||root.classList.contains('tr-atlas-entering')))drawBloom()},65);
  // A low-resolution extension of the reconstruction lattice itself. Every square
  // is the same size as the corresponding growth cell, and all movement is discrete.
  const depth=document.createElement('canvas');depth.className='tr-depth-filaments';depth.setAttribute('aria-hidden','true');canvas.after(depth);depth.hidden=true;
@@ -348,6 +351,7 @@ export function installMineralAtlas(root,experiment=null){
  // only when the screen geometry changes, never during pointer movement.
  function installFallbackLens(){
   if(!desktopOptics.matches)return;
+  fallbackLens=true;
   const defsSvg=document.createElementNS(ns,'svg');defsSvg.setAttribute('width','0');defsSvg.setAttribute('height','0');defsSvg.setAttribute('aria-hidden','true');defsSvg.style.position='absolute';defsSvg.style.pointerEvents='none';
   const defs=document.createElementNS(ns,'defs'),filter=document.createElementNS(ns,'filter'),image=document.createElementNS(ns,'feImage'),warp=document.createElementNS(ns,'feDisplacementMap');
   filter.id='tr-atlas-fallback-lens';filter.setAttribute('filterUnits','userSpaceOnUse');filter.setAttribute('primitiveUnits','userSpaceOnUse');filter.setAttribute('color-interpolation-filters','sRGB');
@@ -420,7 +424,7 @@ export function installMineralAtlas(root,experiment=null){
     }
    }
   }
-  depth.hidden=false;const dp=Math.min(devicePixelRatio||1,1.5),dw=Math.round(w*dp),dh=Math.round(h*dp);
+  depth.hidden=false;const dp=Math.min(devicePixelRatio||1,fallbackLens?1:1.5),dw=Math.round(w*dp),dh=Math.round(h*dp);
   if(depth.width!==dw||depth.height!==dh){depth.width=dw;depth.height=dh}
   dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h);
   const out=depthBuffer.data;out.fill(0);
@@ -449,7 +453,8 @@ export function installMineralAtlas(root,experiment=null){
   dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();depthDirty=true;if(!drawingStage)presentStage(false);
  }
- setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(swap)return;const dropout=experiment?.tickDropouts?.();if(!frame&&!entryPending&&!sampleReveal&&(dropout||depthActive&&!reducedMotion.matches&&performance.now()-lastContourDraw>=150))drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
+ let lastBackground=-Infinity;
+ setInterval(()=>{if(document.hidden||root.hidden||!rect||swap||frame||entryPending||sampleReveal)return;const now=performance.now(),busy=inputBusy();if(now-lastBackground<(busy?320:170))return;lastBackground=now;const dropout=experiment?.tickDropouts?.();if(dropout||depthActive&&!reducedMotion.matches){drawStage()}},85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text){if(el.matches(textSelector))prepareText(el,text,true);else el.textContent=text}};
@@ -472,7 +477,7 @@ export function installMineralAtlas(root,experiment=null){
  function nearest(x,y){let d=.065,found=-1;def().forEach((group,i)=>group.points.forEach(([u,v])=>{const t=Math.hypot(u-x/sample.width,v-y/sample.height);if(t<d){d=t;found=i}}));return found}
  function fit(){
   let b=canvas.getBoundingClientRect();if(b.width<2||b.height<2)return null;
-  const dpr=Math.min(devicePixelRatio||1,2),w=b.width,portrait=mobile.matches;
+  const dpr=Math.min(devicePixelRatio||1,fallbackLens?1:2),w=b.width,portrait=mobile.matches;
   const g=grid.getBoundingClientRect();
   // Match the projected guides to the same quadratic frame geometry, keeping
   // the solid indicators inside all three coloured edge strokes.
@@ -550,12 +555,14 @@ export function installMineralAtlas(root,experiment=null){
   const gridProgress=clamp((entryAge-FRAME_DURATION)/550,0,1),tickProgress=clamp((entryAge-800)/600,0,1);
   ctx.save();ctx.globalAlpha=guideAlpha;
   ctx.save();ctx.globalAlpha*=gridProgress;ctx.beginPath();
-  lattice(totalX,major,x,iw,w,(_,a)=>lattice(totalY,major,y,ih,h,(_,b)=>{
+  const crossStep=desktopOptics.matches?major/2:major;
+  lattice(totalX,crossStep,x,iw,w,(nx,a)=>lattice(totalY,crossStep,y,ih,h,(ny,b)=>{
+   if(desktopOptics.matches&&(nx+ny)%2!==0)return;
    if(a<10||a>w-32||b<34||b>h-31||a>w*gridProgress)return;
    ctx.moveTo(a-3,b);ctx.lineTo(a+3,b);ctx.moveTo(a,b-3);ctx.lineTo(a,b+3);
   }));
-  ctx.strokeStyle='rgba(0,0,0,.52)';ctx.lineWidth=1.8;ctx.stroke();
-  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=.8;ctx.stroke();ctx.restore();
+  ctx.strokeStyle=desktopOptics.matches?'rgba(0,0,0,.364)':'rgba(0,0,0,.52)';ctx.lineWidth=1.8;ctx.stroke();
+  ctx.strokeStyle=desktopOptics.matches?'rgba(255,255,255,.385)':'rgba(255,255,255,.55)';ctx.lineWidth=.8;ctx.stroke();ctx.restore();
   // Frame corners themselves are the terminal marks, not extra ticks.
   const pitchX=iw*minor/totalX,pitchY=ih*minor/totalY,maxTick=Math.min(11,pitchX*.75,pitchY*.75);
   const tickLength=(n,inImage)=>Math.min(maxTick,inImage?(n%4===0?11:n%2===0?7:4):4);
@@ -589,7 +596,7 @@ export function installMineralAtlas(root,experiment=null){
  // Cursor and outline follow the same lens without re-uploading the micrograph.
  function drawCursor(){
   if(!rect)return;
-  const {w,h,x,y,iw,ih}=rect,dp=Math.min(devicePixelRatio||1,2),cw=Math.round(w*dp),ch=Math.round(h*dp);
+  const {w,h,x,y,iw,ih}=rect,dp=Math.min(devicePixelRatio||1,fallbackLens?1:1.5),cw=Math.round(w*dp),ch=Math.round(h*dp);
   if(cursorLayer.width!==cw||cursorLayer.height!==ch){cursorLayer.width=cw;cursorLayer.height=ch}
   const cc=cursorCtx;cc.setTransform(cw/w,0,0,ch/h,0,0);cc.clearRect(0,0,w,h);
   if(!photo||!pixels||!iw||!ih||entryPending||(entryStarted!==null&&entryElapsed<ENTRY_DURATION))return;
@@ -674,8 +681,9 @@ export function installMineralAtlas(root,experiment=null){
  let pointerFrame=0,readingTimer=0,lastReading=-Infinity;
  function readings(){
   if(swap||!pixels||entryPending||entryStarted!==null&&!root.classList.contains('tr-atlas-data-ready'))return;
-  if(performance.now()-lastReading<65){if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},65);return}
-  lastReading=performance.now();drawPalette();material();
+  const interval=desktopOptics.matches?125:65;
+  if(performance.now()-lastReading<interval){if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},interval);return}
+  lastReading=performance.now();drawPalette();material();updateHUD();
  }
  function queuePointer(){
   if(!pointerFrame)pointerFrame=requestAnimationFrame(()=>{
@@ -689,7 +697,7 @@ export function installMineralAtlas(root,experiment=null){
     selected=nearest(px,py);if(selected>=0)markerGroup=selected;
     experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||event.pointerType==='touch',true);
    }else experiment?.hover?.(null,null,false,true);
-   drawCursor();updateHUD();if(inside)readings();if(markers)queue();
+   drawCursor();if(inside){if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},desktopOptics.matches?50:0)}else updateHUD();if(markers)queue();
   })
  }
  const hint=$('.tr-instrument-hint');

@@ -9,14 +9,16 @@ const android=/Android/i.test(ua);
 const chromium=!ios&&/(Chrome|Chromium|Edg|OPR)\//.test(ua);
 const macSafari=!ios&&/Macintosh/.test(ua)&&/Version\/[^ ]+ Safari\//.test(ua);
 const standalone=matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)');
-const root=document.documentElement,req=root.requestFullscreen||root.webkitRequestFullscreen,exit=document.exitFullscreen||document.webkitExitFullscreen;
-let wantFull=false;
+const framed=window.parent!==window;
+let fullDoc=document;try{if(framed&&window.parent.location.origin===location.origin)fullDoc=window.parent.document}catch{}
+const root=fullDoc.documentElement,req=root.requestFullscreen||root.webkitRequestFullscreen,exit=fullDoc.exitFullscreen||fullDoc.webkitExitFullscreen;
+let wantFull=!!(fullDoc.fullscreenElement||fullDoc.webkitFullscreenElement);
 let lang=localStorage.getItem('tr-language')||'en',sound=false,prompt=null,installed=false;
 if(!dict[lang])lang='en';
 sound=localStorage.getItem('tr-sound')==='on';
 const inApp=()=>standalone.matches||navigator.standalone===true||document.referrer.startsWith('android-app://');
-const fullActive=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
-const fullAvailable=()=>!ios&&!android&&matchMedia('(hover: hover) and (pointer: fine)').matches&&!inApp()&&!!req&&!!exit&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
+const fullActive=()=>!!(fullDoc.fullscreenElement||fullDoc.webkitFullscreenElement);
+const fullAvailable=()=>!ios&&!android&&matchMedia('(hover: hover) and (pointer: fine)').matches&&!inApp()&&!!req&&!!exit&&(fullDoc.fullscreenEnabled??fullDoc.webkitFullscreenEnabled??true);
 const guides={
 en:{ios:'Tap Share, then Add to Home Screen, then Add. Open Thinking Rocks from your home screen.',chromeIOS:'Open the browser’s Share menu, choose Add to Home Screen if available, then Add. Otherwise open this page in Safari.',mac:'Safari on macOS Sonoma 14 or later: File → Add to Dock → Add. On Ventura or earlier, use Chrome.',android:'Chrome menu (⋮) → Add to home screen → Install.',other:'Use the Install app option in your browser menu if available.',full:'Full screen could not be activated in this browser.'},
 fr:{ios:'Touchez Partager, puis Sur l’écran d’accueil et Ajouter.',chromeIOS:'Dans le menu Partager, choisissez Sur l’écran d’accueil si disponible, sinon ouvrez dans Safari.',mac:'Safari sur macOS Sonoma 14 ou ultérieur : Fichier → Ajouter au Dock. Sur Ventura, utilisez Chrome.',android:'Menu Chrome (⋮) → Ajouter à l’écran d’accueil → Installer.',other:'Utilisez l’option Installer l’application du navigateur.',full:'Le plein écran n’a pas pu être activé.'},
@@ -44,7 +46,9 @@ window.addEventListener('pageshow',render);
 document.querySelectorAll('[data-lang]').forEach(x=>x.onclick=()=>{lang=x.dataset.lang;localStorage.setItem('tr-language',lang);render()});
 $('sound-toggle').onclick=()=>{sound=!sound;localStorage.setItem('tr-sound',sound?'on':'off');render();if(sound)soundscape?.prepareSoundscape()};
 $('full-toggle').onclick=()=>{wantFull=!wantFull;render()};
-for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,render);
+const fullChanged=()=>{wantFull=fullActive();render()};
+for(const event of ['fullscreenchange','webkitfullscreenchange'])fullDoc.addEventListener(event,fullChanged);
+if(framed){window.addEventListener('pagehide',()=>{for(const event of ['fullscreenchange','webkitfullscreenchange'])fullDoc.removeEventListener(event,fullChanged)});window.addEventListener('pageshow',()=>{for(const event of ['fullscreenchange','webkitfullscreenchange'])fullDoc.addEventListener(event,fullChanged);fullChanged()})}
 $('install').onclick=async()=>{
  if(prompt){const p=prompt;prompt=null;try{await p.prompt();await p.userChoice;return}catch{}finally{syncAppControls()}}
  const key=ios?(/CriOS|FxiOS|EdgiOS/.test(ua)?'chromeIOS':'ios'):macSafari?'mac':android?'android':'other';
@@ -60,7 +64,7 @@ let scene=null,studioModule=null,archiveModule=null,changing=false;
 function applyFullscreen(){
  if(inApp())return;
  if(wantFull&&!fullAvailable()){console.info('Document fullscreen is unavailable in this browser; standalone mode remains available.');return}
- try{const p=wantFull&&!fullActive()?req.call(root):!wantFull&&fullActive()?exit.call(document):null;p?.catch?.(error=>console.warn('Fullscreen request rejected',error));}catch(error){console.warn('Fullscreen request rejected',error)}
+ try{const p=wantFull&&!fullActive()?req.call(root):!wantFull&&fullActive()?exit.call(fullDoc):null;p?.catch?.(error=>console.warn('Fullscreen request rejected',error));}catch(error){console.warn('Fullscreen request rejected',error)}
 }
 async function showScene(next,push=true,destination){
  if(changing||next===scene)return;
@@ -78,7 +82,7 @@ async function showScene(next,push=true,destination){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=79');
+   if(!archiveModule)archiveModule=import('/archive.js?v=80');
    await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
@@ -90,14 +94,40 @@ async function showScene(next,push=true,destination){
  finally{changing=false}
 }
 const sceneForLocation=()=>new URLSearchParams(location.search).get('scene')==='studio'?'studio':location.pathname.replace(/\/$/,'')==='/controls'?'controls':'archive';
-const publicPaths=new Set(['/','/project','/appalachian-diaries','/mineral-atlas','/archive/','/archive']);
+// Preserve the fullscreen document across routes that load standalone pages.
+ let fullHost=null;
+ function startFullHost(url){
+  if(framed||fullHost)return;
+  sessionStorage.setItem('tr-entered','1');
+  fullHost=document.createElement('iframe');fullHost.id='tr-fullscreen-host';fullHost.title='Thinking Rocks';fullHost.allow='fullscreen';fullHost.src=url.pathname+url.search+url.hash;
+  document.body.className='tr-fullscreen-host-page';
+  for(const id of ['entry-gate','archive-scene','studio-scene']) $(id).hidden=true;
+  document.body.append(fullHost);scene='host';
+  const syncLocation=()=>{try{const u=fullHost.contentWindow.location;if(u.origin===location.origin&&(u.pathname+u.search+u.hash!==location.pathname+location.search+location.hash))history.replaceState({scene:'host'},'',u.pathname+u.search+u.hash)}catch{}};
+  fullHost.addEventListener('load',syncLocation);
+  setInterval(syncLocation,350);
+ }
+ const publicPaths=new Set(['/','/project','/appalachian-diaries','/mineral-atlas','/archive/','/archive']);
 document.addEventListener('click',e=>{
+ if(fullHost||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+ const link=e.target.closest('a[href]');if(!link||link.target&&link.target!=='_self')return;
+ const url=new URL(link.href,location.href);if(url.origin!==location.origin||url.hash)return;
+ const path=url.pathname.replace(/\/$/,'')||'/';
+ if(!['/','/project','/appalachian-diaries','/mineral-atlas','/studio','/controls'].includes(path))return;
+ if(framed){if(scene==='controls'&&path==='/studio')applyFullscreen();return}
+ if(scene==='controls'&&path!=='/controls'&&wantFull&&fullAvailable()){
+  e.preventDefault();e.stopImmediatePropagation();applyFullscreen();startFullHost(url);
+ }else if(fullActive()&&['/mineral-atlas','/studio'].includes(path)){
+  e.preventDefault();e.stopImmediatePropagation();startFullHost(url);
+ }
+ },true);
+ document.addEventListener('click',e=>{
  const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
  const url=new URL(a.href,location.href);if(url.origin!==location.origin||url.hash)return;
  const next=url.pathname.replace(/\/$/,'')==='/controls'?'controls':publicPaths.has(url.pathname)?'archive':null;
  if(next&&next!==scene){e.preventDefault();if(next==='archive')soundscape?.prepareSoundscape();void showScene(next,true,url.pathname+url.search)}
 });
-window.addEventListener('popstate',()=>{void showScene(sceneForLocation(),false)});
+window.addEventListener('popstate',()=>{if(!fullHost)void showScene(sceneForLocation(),false)});
 document.addEventListener('studio-signed-out',()=>{document.dispatchEvent(new Event('studio-access'))});
 // Restore the original welcome controls once per browsing session, but do
 // not intercept direct links to public sections or returning home within the site.

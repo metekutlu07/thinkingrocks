@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=59';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=60';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -363,7 +363,7 @@ function createStudy(root){
   const ids=new Set(chunkMode?chunkPicks:[]);if(hovered>=0)ids.add(hovered);
   ctx.save();ctx.globalAlpha*=guideAlpha;ctx.strokeStyle='#fff';ctx.lineWidth=showMosaic?1:3;ctx.lineJoin='round';
   for(const id of ids){const c=cluster.chunks.get(id);if(!c)continue;let path=hoverPaths.get(id);
-   if(!path){path=new Path2D();for(const [a,b,d,e] of c.edges){path.moveTo(...project(x+a*iw/chunkW,y+b*ih/chunkH));path.lineTo(...project(x+d*iw/chunkW,y+e*ih/chunkH))}if(hoverPaths.size>160)hoverPaths.clear();hoverPaths.set(id,path)}
+   if(!path){path=new Path2D();const vertices=new Map(),vertex=(a,b)=>{const k=b*(chunkW+1)+a;if(!vertices.has(k))vertices.set(k,project(x+a*iw/chunkW,y+b*ih/chunkH));return vertices.get(k)};for(const [a,b,d,e] of c.edges){path.moveTo(...vertex(a,b));path.lineTo(...vertex(d,e))}if(hoverPaths.size>320)hoverPaths.delete(hoverPaths.keys().next().value);hoverPaths.set(id,path)}
    ctx.stroke(path);
   }
   ctx.restore();

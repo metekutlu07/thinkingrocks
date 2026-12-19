@@ -504,3 +504,5 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 @media(min-width:901px) and (min-height:650px) and (hover:hover) and (pointer:fine){
  #minerals .tr-lens-geometry .tr-instrument-right{overflow:visible!important}
 }
+
+@media (min-width:901px) and (hover:hover) and (pointer:fine){#minerals .tr-cursor-layer{will-change:transform;transform:translateZ(0)}#minerals .tr-compact-swatch{transition:none!important;touch-action:manipulation}#minerals .tr-compact-swatch:hover:not([aria-pressed=true]){outline:1px solid #fff;outline-offset:1px}}
