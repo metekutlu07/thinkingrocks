@@ -190,7 +190,7 @@ export function installMineralAtlas(root,experiment=null){
   for(let i=0;i<elementSlots.length;i++){const slot=elementSlots[i],p=elementPositions[i];if(!slot.sym)continue;ec.save();ec.translate(p[0],p[1]);ec.rotate(p[2]);ec.globalAlpha=slot.opacity;ec.fillStyle=slot.color;ec.fillText(slot.sym,0,0);ec.restore()}
  }
  function elementTick(){
-  if(!desktopOptics.matches||document.hidden||root.hidden||!elementGrid||!elementPool.length||swap)return;
+  if(!desktopOptics.matches||document.hidden||root.hidden||!elementGrid||!elementPool.length||swap||auxBusy())return;
   const motion=performance.now()-elementMotion<260,amount=reducedMotion.matches?elementSlots.length:motion?30:14;
   for(let j=0;j<amount;j++){
    const i=(elementStep*37+j*17)%elementSlots.length,slot=elementSlots[i];slot.sym=elementPool[(elementStep*11+j*7+Math.floor(i/3)+Math.floor(Math.random()*elementPool.length))%elementPool.length];slot.opacity=.65+Math.random()*.32;
@@ -294,7 +294,10 @@ export function installMineralAtlas(root,experiment=null){
 
  const glass=document.createElement('div');glass.className='tr-crt-glass';glass.setAttribute('aria-hidden','true');document.body.append(glass);
  const roll=document.createElement('div');roll.className='tr-refresh-shadow';glass.append(roll);
- let stageProjected=false,fallbackLens=false,lastInput=-Infinity;
+ let stageProjected=false,fallbackLens=false,lastInput=-Infinity,lastPointerPaint=-Infinity,slowFrameScore=0,auxHoldUntil=0;
+ // A slow frame budget can temporarily suspend secondary work, never sampling.
+ const auxBusy=()=>desktopOptics.matches&&performance.now()<auxHoldUntil&&inputBusy();
+ function observePointerFrame(now){const gap=now-lastPointerPaint;lastPointerPaint=now;if(gap>100){slowFrameScore=0;return}slowFrameScore=Math.max(0,Math.min(8,slowFrameScore+(gap>25?2:-.5)));if(slowFrameScore>=4)auxHoldUntil=now+650;}
  const inputBusy=()=>desktopOptics.matches&&performance.now()-lastInput<180;
  screen.addEventListener('pointermove',()=>{lastInput=performance.now()},{passive:true,capture:true});
  const opticalPoint=e=>{if(!stageProjected)return {x:e.clientX,y:e.clientY};const [x,y]=unproject(e.clientX,e.clientY);return {x,y}};
@@ -382,7 +385,7 @@ export function installMineralAtlas(root,experiment=null){
   setTimeout(opticalTick,moving?260+Math.random()*200:370+Math.random()*300);
  }
  setTimeout(opticalTick,1000);
- setInterval(()=>{if(!document.hidden&&!root.hidden&&!reducedMotion.matches&&performance.now()-lastPaletteDraw>45&&cachedPaletteBox?.width&&cellColors.length&&(effects.size||swap||sampleReveal||root.classList.contains('tr-atlas-entering')))drawBloom()},33);
+ setInterval(()=>{if(!document.hidden&&!root.hidden&&!reducedMotion.matches&&!inputBusy()&&performance.now()-lastPaletteDraw>45&&cachedPaletteBox?.width&&cellColors.length&&(effects.size||swap||sampleReveal||root.classList.contains('tr-atlas-entering')))drawBloom()},33);
  // A low-resolution extension of the reconstruction lattice itself. Every square
  // is the same size as the corresponding growth cell, and all movement is discrete.
  const depth=document.createElement('canvas');depth.className='tr-depth-filaments';depth.setAttribute('aria-hidden','true');canvas.after(depth);depth.hidden=true;
@@ -478,7 +481,7 @@ export function installMineralAtlas(root,experiment=null){
   }
   depth.hidden=false;const compact=desktopOptics.matches,dp=Math.min(devicePixelRatio||1,fallbackLens?1:1.5),dw=compact?vw:Math.round(w*dp),dh=compact?vh:Math.round(h*dp);
   if(depth.width!==dw||depth.height!==dh){depth.width=dw;depth.height=dh}
-  if(compact){const style=depth.style;style.left=(x-maxSteps*dx)+'px';style.top=y+'px';style.width=(vw*dx)+'px';style.height=(vh*dy)+'px';style.right='auto';style.bottom='auto';style.imageRendering='pixelated'}else{depth.removeAttribute('style');dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h)}
+  if(compact){if(changed||!depth.style.width){const style=depth.style;style.left=(x-maxSteps*dx)+'px';style.top=y+'px';style.width=(vw*dx)+'px';style.height=(vh*dy)+'px';style.right='auto';style.bottom='auto';style.imageRendering='pixelated'}}else{if(depth.hasAttribute('style'))depth.removeAttribute('style');dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h)}
   const out=depthBuffer.data;out.fill(0);
   const clock=now*speed/3900,epoch=Math.floor(now*speed/260),settled=!swap&&experiment?.isFullImage?.();
   // Evolve the silhouette in place, blending independent spatial fields rather than cycling waves.
@@ -729,7 +732,7 @@ export function installMineralAtlas(root,experiment=null){
    }
    bloomCols=cols;bloomRows=rows;drawBloom();
   }
-  if(readout&&performance.now()-lastPaletteDraw>100&&cellColors.length)drawBloom();
+  if(readout&&!inputBusy()&&performance.now()-lastPaletteDraw>100&&cellColors.length)drawBloom();
   if(!readout)return;
   value('#atlas-sample-meta',cols+' × '+rows+(scale()?' · '+mm(region/sample.width*scale().width)+' mm':''));
   const c=color(px,py);sc.fillStyle=rgb(c);sc.fillRect(0,0,swatch.width,swatch.height);value('#atlas-hex','#'+c.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase());value('#atlas-rgb','RGB '+c.join(' / '));value('#atlas-xy','XY '+position(px,py));
@@ -771,14 +774,14 @@ export function installMineralAtlas(root,experiment=null){
  let pointerFrame=0,readingTimer=0,lastReading=-Infinity;
  function readings(){
   if(swap||!pixels||entryPending||entryStarted!==null&&!root.classList.contains('tr-atlas-data-ready'))return;
-  const interval=desktopOptics.matches?180:65;
+  const interval=desktopOptics.matches?(auxBusy()?350:180):65;
   if(performance.now()-lastReading<interval){if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},interval);return}
   lastReading=performance.now();if(desktopOptics.matches){selected=nearest(px,py);if(selected>=0)markerGroup=selected}drawPalette();material();updateHUD();
  }
  function queuePointer(){
   if(!pointerFrame)pointerFrame=requestAnimationFrame(()=>{
    pointerFrame=0;if(root.hidden||swap||!photo||!rect||!lastPointer)return;
-   const event=lastPointer;lastPointer=null;
+   observePointerFrame(performance.now());const event=lastPointer;lastPointer=null;
    const p=event.leave?null:opticalPoint(event),box=cursorBox||canvas.getBoundingClientRect(),u=p?p.x-box.left:-Infinity,v=p?p.y-box.top:-Infinity;
    const inside=u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih;
    canvas.classList.toggle('is-sampling',inside);
