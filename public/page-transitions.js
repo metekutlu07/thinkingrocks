@@ -35,8 +35,13 @@
    if(document.fonts?.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1400))]);
    project?.();html.classList.add('tr-route-atlas-header-hidden','tr-route-atlas-header-fade');
    await frame();html.classList.remove('tr-route-boot','tr-route-black-out');
-   await frame();html.classList.remove('tr-route-atlas-header-hidden');
-   await delay(430);html.classList.remove('tr-route-atlas-header-fade');busy=false;
+   await frame();
+   const header=document.querySelector('.tr-experiment-header');
+   // Explicit compositor keyframes: never depend on style-transition coalescing.
+   const fade=!reduced.matches&&header?.animate?header.animate([{opacity:0},{opacity:1}],{duration:720,easing:'ease-in-out',fill:'both'}):null;
+   html.classList.remove('tr-route-atlas-header-hidden');
+   if(fade){try{await fade.finished}catch{}fade.cancel()}else await delay(720);
+   html.classList.remove('tr-route-atlas-header-fade');busy=false;
   })();
   return atlasPromise;
  }

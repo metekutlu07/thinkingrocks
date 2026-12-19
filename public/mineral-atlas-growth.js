@@ -164,8 +164,9 @@ export function installMineralAtlas(root,experiment=null){
   const hor=(e,edge)=>{const a=e.getBoundingClientRect(),y=(edge==='top'?a.top:a.bottom)-b.top;return line(b,a.left-b.left,y,a.right-b.left,y)};
   const ver=(e,edge)=>{const a=e.getBoundingClientRect(),x=(edge==='left'?a.left:a.right)-b.left;return line(b,x,a.top-b.top,x,a.bottom-b.top)};
   if(toolbar){
-   divisions+=hor(toolbar,'bottom');
    const tb=toolbar.getBoundingClientRect();
+   // One uninterrupted projected divider across all three desktop panels.
+   divisions+=desktopOptics.matches?line(b,l,tb.bottom-b.top,r,tb.bottom-b.top):hor(toolbar,'bottom');
    const toolbarDivider=x=>line(b,x-b.left,tb.top-b.top,x-b.left,tb.bottom-b.top);
    const picker=$('.tr-sample-picker')?.getBoundingClientRect(),nav=$('#atlas-next')?.getBoundingClientRect();
    if(picker)divisions+=toolbarDivider(picker.left)+toolbarDivider(picker.right);
@@ -178,8 +179,11 @@ export function installMineralAtlas(root,experiment=null){
   else {if(left)divisions+=ver(left,'right');if(right)divisions+=ver(right,'left')}
   // Match every control background and divider to the common projected surface.
   const visible=e=>e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
-  for(const e of root.querySelectorAll('.tr-map-controls,.tr-compact-row,#atlas-number'))if(visible(e))divisions+=hor(e,'bottom');
-  if(!mobile.matches){for(const e of root.querySelectorAll('.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel=object]'))if(visible(e))divisions+=hor(e,'bottom')}
+  for(const e of root.querySelectorAll('.tr-map-controls,.tr-compact-row,#atlas-number'))if(visible(e)&&!(desktopOptics.matches&&e.id==='atlas-number'))divisions+=hor(e,'bottom');
+  if(desktopOptics.matches){
+   const label=$('.tr-instrument-left>.tr-pixel-label');if(visible(label)&&left){const y=label.getBoundingClientRect().bottom-b.top;divisions+=line(b,l,y,left.getBoundingClientRect().right-b.left,y)}
+   const object=$('.tr-instrument-right>[data-panel=object]');if(visible(object))divisions+=hor(object,'bottom');
+  }else if(!mobile.matches){for(const e of root.querySelectorAll('.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel=object]'))if(visible(e))divisions+=hor(e,'bottom')}
   for(const e of root.querySelectorAll('.tr-map-actions,.tr-map-resolution .tr-map-control,.tr-map-actions .tr-map-control+.tr-map-control'))if(visible(e))divisions+=ver(e,'left');
   for(const e of root.querySelectorAll('#atlas-specimen-menu button,.tr-map-control'))if(visible(e)){
    e.style.setProperty('--tr-optical-shape',opticalShape(e));
@@ -320,6 +324,9 @@ export function installMineralAtlas(root,experiment=null){
   const u=n=>gl.getUniformLocation(program,n);gl.uniform1i(u('baseTex'),0);gl.uniform1i(u('depthTex'),1);
   const originU=u('origin'),sizeU=u('size'),screenU=u('screenSize'),bowU=u('bow'),depthU=u('depthOn'),interiorU=u('interior');
   presentStage=(baseChanged=true)=>{
+   // Scientific micrograph remains perpendicular to the viewer on desktop.
+   // Keep the frame, palette, typography and ruler endpoints on the CRT surface.
+   if(desktopOptics.matches){if(stageProjected){stageProjected=false;canvas.classList.remove('tr-stage-source');depth.classList.remove('tr-stage-source');stageLens.classList.remove('is-ready')}return}
    if(!canvas.width||!canvas.height||gl.isContextLost())return;
    const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
    if(stageLens.width!==canvas.width||stageLens.height!==canvas.height){stageLens.width=canvas.width;stageLens.height=canvas.height;baseChanged=true}
@@ -332,36 +339,8 @@ export function installMineralAtlas(root,experiment=null){
   };
   stageLens.addEventListener('webglcontextlost',()=>{stageProjected=false;canvas.classList.remove('tr-stage-source');depth.classList.remove('tr-stage-source');stageLens.classList.remove('is-ready');presentStage=()=>{};installFallbackLens()});
  }catch(e){stageLens.remove();installFallbackLens()}
- // Some Chrome configurations disable WebGL. Project the analytical canvas and
- // depth canvas through a cached SVG displacement map instead; it is regenerated
- // only when the screen geometry changes, never during pointer movement.
- function installFallbackLens(){
-  if(!desktopOptics.matches)return;
-  fallbackLens=true;
-  const defsSvg=document.createElementNS(ns,'svg');defsSvg.setAttribute('width','0');defsSvg.setAttribute('height','0');defsSvg.setAttribute('aria-hidden','true');defsSvg.style.position='absolute';defsSvg.style.pointerEvents='none';
-  const defs=document.createElementNS(ns,'defs'),filter=document.createElementNS(ns,'filter'),image=document.createElementNS(ns,'feImage'),warp=document.createElementNS(ns,'feDisplacementMap');
-  filter.id='tr-atlas-fallback-lens';filter.setAttribute('filterUnits','userSpaceOnUse');filter.setAttribute('primitiveUnits','userSpaceOnUse');filter.setAttribute('color-interpolation-filters','sRGB');
-  image.setAttribute('preserveAspectRatio','none');image.setAttribute('result','lens-map');
-  warp.setAttribute('in','SourceGraphic');warp.setAttribute('in2','lens-map');warp.setAttribute('xChannelSelector','R');warp.setAttribute('yChannelSelector','G');warp.setAttribute('scale','96');
-  filter.append(image,warp);defs.append(filter);defsSvg.append(defs);document.body.append(defsSvg);
-  const map=document.createElement('canvas');map.width=192;map.height=192;const mc=map.getContext('2d'),im=mc.createImageData(map.width,map.height);
-  let mapKey='';
-  presentStage=()=>{
-   const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
-   const key=[b.left,b.top,b.width,b.height,lensRect.left,lensRect.top,lensRect.width,lensRect.height,lensBow,lensInterior].join('/');
-   if(key!==mapKey){
-    mapKey=key;
-    for(const node of [filter,image,warp]){node.setAttribute('x','0');node.setAttribute('y','0');node.setAttribute('width',String(b.width));node.setAttribute('height',String(b.height))}
-    for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++){
-     const px=b.left+(x+.5)/map.width*b.width,py=b.top+(y+.5)/map.height*b.height,[sx,sy]=unproject(px,py),i=(y*map.width+x)*4;
-     im.data[i]=Math.round(255*(.5+(sx-px)/96));im.data[i+1]=Math.round(255*(.5+(sy-py)/96));im.data[i+2]=128;im.data[i+3]=255;
-    }
-    mc.putImageData(im,0,0);image.setAttribute('href',map.toDataURL());image.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',map.toDataURL());
-    canvas.style.filter='url(#tr-atlas-fallback-lens)';depth.style.filter='url(#tr-atlas-fallback-lens)';
-    canvas.classList.add('tr-stage-fallback');stageProjected=true;
-   }
-  };
- }
+ // Without WebGL, the original measurement canvas remains visible and interactive.
+ function installFallbackLens(){stageProjected=false;fallbackLens=false;}
 
  let edgeKey='',depthActive=false,lastDepthDraw=-Infinity,depthBuffer=null,edgeCells=[],contourKey='',contourPath=null,lastContourDraw=-Infinity;
  const hashDepth=(n,seed)=>{let k=Math.imul(n+1,0x45d9f3b)^Math.imul(seed+31,0x27d4eb2d);k=Math.imul(k^(k>>>16),0x45d9f3b);return ((k^(k>>>16))>>>0)/4294967296};
@@ -372,10 +351,10 @@ export function installMineralAtlas(root,experiment=null){
  function drawContour(x,y,iw,ih){
   if(reducedMotion.matches)return;
   const {w:gw,h:gh}=experiment?.gridSize?.()||{w:128,h:128},dx=iw/gw,dy=ih/gh;
-  const now=performance.now(),key=[index,x,y,iw,ih,gw,gh].join('/');
-  if(!contourPath||key!==contourKey||now-lastContourDraw>=150){
+  const now=performance.now(),speed=desktopOptics.matches?1.8:1,key=[index,x,y,iw,ih,gw,gh].join('/');
+  if(!contourPath||key!==contourKey||now-lastContourDraw>=150/speed){
    contourKey=key;lastContourDraw=now;contourPath=new Path2D();
-   const t=now/3900,epoch=Math.floor(t),blend=smoothDepth(t-epoch);
+   const t=now*speed/3900,epoch=Math.floor(t),blend=smoothDepth(t-epoch);
    for(let side=0;side<2;side++){
     const count=side?gh:gw, max=Math.max(2,Math.round(Math.min(gw,gh)*.045)),seed=index*47+side*997+6151;
     const field=(p,sc,offset)=>depthNoise(p*sc,seed+offset+epoch*1013)*(1-blend)+depthNoise(p*sc,seed+offset+(epoch+1)*1013)*blend;
@@ -396,8 +375,8 @@ export function installMineralAtlas(root,experiment=null){
  function drawDepth(x,y,iw,ih,w,h){
   const d=Math.min(iw*.11,x-6,h-y-ih-16,52),gridSize=experiment?.gridSize?.()||{w:128,h:128},gw=gridSize.w,gh=gridSize.h,dx=iw/gw,dy=ih/gh;
   const maxSteps=Math.floor(d/Math.max(dx,dy));if(maxSteps<1){depth.hidden=true;return}
-  const now=performance.now(),key=[index,w,h,x,y,iw,ih,gw,gh,maxSteps].join('/'),changed=key!==edgeKey;
-  if(!changed&&!depth.hidden&&now-lastDepthDraw<80)return;lastDepthDraw=now;
+  const now=performance.now(),speed=desktopOptics.matches?1.8:1,key=[index,w,h,x,y,iw,ih,gw,gh,maxSteps].join('/'),changed=key!==edgeKey;
+  if(!changed&&!depth.hidden&&now-lastDepthDraw<80/speed)return;lastDepthDraw=now;
   const vw=gw+maxSteps,vh=gh+maxSteps;
   if(changed){
    edgeKey=key;volume.width=vw;volume.height=vh;depthBuffer=vc.createImageData(vw,vh);edgeCells=[];
@@ -414,7 +393,7 @@ export function installMineralAtlas(root,experiment=null){
   if(depth.width!==dw||depth.height!==dh){depth.width=dw;depth.height=dh}
   dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h);
   const out=depthBuffer.data;out.fill(0);
-  const clock=now/3900,epoch=Math.floor(now/260);
+  const clock=now*speed/3900,epoch=Math.floor(now*speed/260);
   // Evolve the silhouette in place, blending independent spatial fields rather than cycling waves.
   const field=(p,t,seed)=>{const k=Math.floor(t),f=smoothDepth(t-k);return depthNoise(p,seed+k*1013)*(1-f)+depthNoise(p,seed+(k+1)*1013)*f};
   for(const s of edgeCells){
@@ -423,14 +402,14 @@ export function installMineralAtlas(root,experiment=null){
    // Long coherent lobes with smaller irregular facets along the silhouette.
    const broad=field(p*8+clock*.12,clock,seed),detail=field(p*25-clock*.17,clock*.77,seed+21);
    const length=Math.max(0,Math.min(1,-.15+1.16*broad+.35*detail));
-   const grow=smoothDepth(age/1400),steps=Math.floor(maxSteps*length*grow);
+   const grow=smoothDepth(age*speed/1400),steps=Math.floor(maxSteps*length*grow);
    for(let k=1;k<=steps;k++){
     const edge=k/Math.max(1,steps),grain=hashDepth(s.i*37+k*13,seed+epoch);
     // Loss and regrowth happen at the outermost square blocks, not as a smooth trail.
     if(edge>.82&&grain<.09)continue;
     const xx=s.side?maxSteps+s.i-k:maxSteps-k, yy=s.side?gh+k-1:s.i+k;
     if(xx<0||yy<0||xx>=vw||yy>=vh)continue;
-    const j=(yy*vw+xx)*4,f=.75+.17*field(p*18+k*.09,now/7300,seed+41)+.04*grain;
+    const j=(yy*vw+xx)*4,f=.75+.17*field(p*18+k*.09,now*speed/7300,seed+41)+.04*grain;
     out[j]=Math.round(s.c[0]*f);out[j+1]=Math.round(s.c[1]*f);out[j+2]=Math.round(s.c[2]*f);
     out[j+3]=Math.round(255*(.93-.29*k/Math.max(1,maxSteps)));
    }
@@ -440,7 +419,7 @@ export function installMineralAtlas(root,experiment=null){
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();depthDirty=true;if(!drawingStage)presentStage(false);
  }
  let lastBackground=-Infinity;
- setInterval(()=>{if(benchmarkMode==='no-stage'||document.hidden||root.hidden||!rect||swap||frame||entryPending||sampleReveal)return;const now=performance.now(),busy=inputBusy();if(now-lastBackground<(busy?320:170))return;lastBackground=now;const dropout=experiment?.tickDropouts?.();if(dropout||depthActive&&!reducedMotion.matches){drawStage()}},85);
+ setInterval(()=>{if(benchmarkMode==='no-stage'||document.hidden||root.hidden||!rect||swap||frame||entryPending||sampleReveal)return;const now=performance.now(),busy=inputBusy();const speed=desktopOptics.matches?1.8:1;if(now-lastBackground<(busy?320:170)/speed)return;lastBackground=now;const dropout=experiment?.tickDropouts?.();if(dropout||depthActive&&!reducedMotion.matches){drawStage()}},desktopOptics.matches?48:85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text){if(el.matches(textSelector))prepareText(el,text,true);else el.textContent=text}};
@@ -463,7 +442,7 @@ export function installMineralAtlas(root,experiment=null){
  function nearest(x,y){let d=.065,found=-1;def().forEach((group,i)=>group.points.forEach(([u,v])=>{const t=Math.hypot(u-x/sample.width,v-y/sample.height);if(t<d){d=t;found=i}}));return found}
  function fit(){
   let b=canvas.getBoundingClientRect();if(b.width<2||b.height<2)return null;
-  const dpr=Math.min(devicePixelRatio||1,fallbackLens?1:2),w=b.width,portrait=mobile.matches;
+  const dpr=Math.min(devicePixelRatio||1,desktopOptics.matches?1.5:fallbackLens?1:2),w=b.width,portrait=mobile.matches;
   const g=grid.getBoundingClientRect();
   // Match the projected guides to the same quadratic frame geometry, keeping
   // the solid indicators inside all three coloured edge strokes.
@@ -479,7 +458,7 @@ export function installMineralAtlas(root,experiment=null){
    // tab. Fit the image without stretching; anchor rulers to its physical
    // origin and balance any fractional vertical interval at the edges.
    const m=scaleMetrics(),aspect=sample.height/sample.width;
-   const targetW=Math.max(1,Math.min(w-left-right,(h-top-bottom)/aspect));
+   const targetW=Math.max(1,Math.min(w-left-right,(h-top-bottom)/aspect)*(desktopOptics.matches?.9:1));
    const targetPitch=targetW*m.minor/m.totalX;
    if(targetPitch>=1){
     const countX=Math.max(2,Math.ceil(w/targetPitch)),pitchX=w/countX;
@@ -489,6 +468,9 @@ export function installMineralAtlas(root,experiment=null){
     y=edgeY+Math.round(((h-ih)/2-edgeY)/pitchY)*pitchY;
    }else{
     iw=targetW;ih=iw*aspect;x=(w-iw)/2;y=(h-ih)/2;
+   }
+   if(desktopOptics.matches){ // Optical depth extends downwards: re-center the combined object.
+    y=Math.max(top*.72,y-Math.min(24,h*.029));
    }
   }
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
@@ -543,7 +525,6 @@ export function installMineralAtlas(root,experiment=null){
   ctx.save();ctx.globalAlpha*=gridProgress;ctx.beginPath();
   const crossStep=desktopOptics.matches?major/2:major;
   lattice(totalX,crossStep,x,iw,w,(nx,a)=>lattice(totalY,crossStep,y,ih,h,(ny,b)=>{
-   if(desktopOptics.matches&&(nx+ny)%2!==0)return;
    if(a<10||a>w-32||b<34||b>h-31||a>w*gridProgress)return;
    ctx.moveTo(a-3,b);ctx.lineTo(a+3,b);ctx.moveTo(a,b-3);ctx.lineTo(a,b+3);
   }));

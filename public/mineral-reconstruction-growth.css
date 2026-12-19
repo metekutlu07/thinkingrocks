@@ -506,3 +506,20 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 }
 
 @media (min-width:901px) and (hover:hover) and (pointer:fine){#minerals .tr-cursor-layer{will-change:transform;transform:translateZ(0)}#minerals .tr-compact-swatch{transition:none!important;touch-action:manipulation}#minerals .tr-compact-swatch:hover:not([aria-pressed=true]){outline:1px solid #fff;outline-offset:1px}}
+
+/* Desktop instrument: shared title baseline and uninterrupted optical rules. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-lens-geometry .tr-instrument-left{padding-top:0}
+ #minerals .tr-lens-geometry .tr-instrument-right>[data-panel=object]{padding-top:0}
+ html body.archive-page[data-public-view="minerals"] #minerals .tr-instrument-left>.tr-instrument-label:first-child,
+ html body.archive-page[data-public-view="minerals"] #minerals .tr-instrument-right #atlas-number{
+   display:flex;align-items:center;box-sizing:border-box;flex:0 0 36px;height:36px;
+   font:400 14px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace!important;
+   letter-spacing:.025em!important;padding:4px 0 0!important;margin:0 0 6px!important;
+   border-color:transparent!important;white-space:nowrap;overflow:visible!important;
+ }
+ #minerals .tr-instrument-toolbar>.tr-sample-caption{padding-top:4px!important;padding-bottom:0!important}
+ #minerals .tr-instrument-toolbar .tr-sample-picker #atlas-specimen{padding-top:4px!important;padding-bottom:0!important}
+ #minerals .tr-chunk-label{top:12px;left:13px;font-size:16px!important;line-height:1.28}
+ #minerals .tr-chunk-label small{font-size:13px!important;line-height:1.25}
+}
