@@ -216,14 +216,15 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
 #minerals .tr-instrument-toolbar{box-shadow:inset 0 -1px #777}
 #minerals .tr-instrument-tabs{border-top-color:#777;border-bottom-color:#777}
 #minerals.tr-atlas-entering:not(.tr-atlas-lines-ready) .tr-instrument-toolbar{box-shadow:none}
-body[data-public-view="minerals"] .tr-experiment-header .tr-atlas-wordmark{text-shadow:-1.55px -1px #d02e3c,1.55px 1px #2787ff!important}
-body[data-public-view="minerals"] .tr-experiment-header #tr-menu-toggle svg{filter:drop-shadow(-1.6px -1px 0 #e52c42) drop-shadow(1.6px 1px 0 #218bff)}
-#minerals .tr-instrument-toolbar>.tr-sample-caption,#minerals #atlas-prev,#minerals #atlas-next,#minerals .tr-pixel-sample{text-shadow:-.8px -.4px #d44050, .8px .4px #3992ed}
+body[data-public-view="minerals"] .tr-experiment-header .tr-atlas-wordmark{text-shadow:-2.02px -1.3px #d02e3c,2.02px 1.3px #2787ff!important}
+body[data-public-view="minerals"] .tr-experiment-header #tr-menu-toggle svg{filter:drop-shadow(-2.08px -1.3px 0 #e52c42) drop-shadow(2.08px 1.3px 0 #218bff)}
+#minerals .tr-instrument-toolbar>.tr-sample-caption,#minerals #atlas-prev,#minerals #atlas-next,#minerals .tr-pixel-sample{text-shadow:-1.04px -.52px #d44050, 1.04px .52px #3992ed}
 #minerals #atlas-palette>.tr-palette-core{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
 #minerals #atlas-palette>.tr-palette-bloom{will-change:opacity}
 
 body[data-public-view="minerals"] .tr-crt-glass{position:fixed;inset:0;z-index:10000;pointer-events:none;overflow:hidden;
- background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0px,rgba(0,0,0,.14) .45px,transparent .8px,transparent 5px),
+ background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0px,rgba(0,0,0,.07) .22px,transparent .48px,transparent 2.5px),
+  repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0px,transparent .4px,transparent 3px),
  radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.31) 100%);
 }
 body[data-public-view="minerals"] .tr-crt-glass::before{content:"";position:absolute;inset:-20px;pointer-events:none;
