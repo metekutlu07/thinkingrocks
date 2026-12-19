@@ -129,9 +129,9 @@ export function installMineralAtlas(root,experiment=null){
   makeCellPaths(w,h);
   for(let i=0;i<cellColors.length;i++){
    const c=cellColors[i];if(!c)continue;
-   const age=swap?(swap.phase==='palette'?PIXEL_ENTRY_DURATION*(1-swap.progress)-(cellDelays[i]||0):-1):entering?(ignitionStart?now-ignitionStart-(cellDelays[i]||0):-1):Infinity;if(age<0)continue;
-   const ignition=Math.min(1,age/80),glowIgnition=Math.max(0,Math.min(1,(age-115)/210));
-   let power=1,heat=age<312?Math.max(0,1-Math.abs(age-70)/242)*.22:0,alpha=ignition;
+   const age=swap?1185*(1-swap.progress)-(cellDelays[i]||0):entering?(ignitionStart?now-ignitionStart-(cellDelays[i]||0):-1):Infinity;if(age<0)continue;
+   const ignition=Math.min(1,age/80),glowIgnition=swap?ignition:Math.max(0,Math.min(1,(age-115)/210));
+   let power=1,heat=!swap&&age<312?Math.max(0,1-Math.abs(age-70)/242)*.22:0,alpha=ignition;
    const event=effects.get(i);
    if(event){const phase=Math.min(1,(now-event.start)/event.duration),p=Math.sin(Math.PI*phase);
     if(phase>=1)effects.delete(i);
@@ -229,7 +229,7 @@ export function installMineralAtlas(root,experiment=null){
   dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();
  }
- setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(swap){if(swap.phase==='palette'&&depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h);return}if(experiment?.tickDropouts?.()&&!frame&&!entryPending&&!sampleReveal)drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
+ setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(swap)return;if(experiment?.tickDropouts?.()&&!frame&&!entryPending&&!sampleReveal)drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
@@ -253,6 +253,14 @@ export function installMineralAtlas(root,experiment=null){
  function fit(){
   let b=canvas.getBoundingClientRect();if(b.width<2||b.height<2)return null;
   const dpr=Math.min(devicePixelRatio||1,2),w=b.width,portrait=mobile.matches;
+  const g=grid.getBoundingClientRect();
+  // Match the projected guides to the same quadratic frame geometry, keeping
+  // the solid indicators inside all three coloured edge strokes.
+  const inset=(p,length)=>{const a=clamp((p-7.44)/Math.max(1,length-14.88),0,1);return 2.15+6.79*(2*a-1)**2};
+  const leftAt=p=>Math.max(1,g.left-b.left+inset(b.top-g.top+p,g.height));
+  const rightAt=p=>Math.min(w-1,g.right-b.left-inset(b.top-g.top+p,g.height));
+  const topAt=p=>Math.max(1,g.top-b.top+inset(b.left-g.left+p,g.width));
+  const bottomAt=p=>Math.min(b.height-1,g.bottom-b.top-inset(b.left-g.left+p,g.width));
   const left=portrait?26:42,right=left,top=portrait?42:46,bottom=top;
   let h=b.height,iw=0,ih=0,x=0,y=0;
   if(photo){
@@ -274,7 +282,7 @@ export function installMineralAtlas(root,experiment=null){
   }
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
   ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-  return {w,h,x,y,iw,ih,left,top,right,bottom};
+  return {w,h,x,y,iw,ih,left,top,right,bottom,leftAt,rightAt,topAt,bottomAt};
  }
  // Retain the former Atlas's colour-connected, interpretive region outlines.
  function outline(i){
@@ -334,31 +342,33 @@ export function installMineralAtlas(root,experiment=null){
   ctx.beginPath();ctx.textAlign='center';ctx.textBaseline='top';
   lattice(totalX,minor,x,iw,w,(n,pos,inImage)=>{
    if(pos<.5||pos>w-.5||pos>w*tickProgress)return;
-   ctx.moveTo(pos,h);ctx.lineTo(pos,h-tickLength(n,inImage));
-   if(n%4===0&&inImage)ctx.fillText(mm(n*minor),pos,h-23);
+   const edge=rect.bottomAt(pos);ctx.moveTo(pos,edge);ctx.lineTo(pos,edge-tickLength(n,inImage));
+   if(n%4===0&&inImage)ctx.fillText(mm(n*minor),pos,edge-23);
   });
   ctx.textAlign='right';ctx.textBaseline='middle';
   lattice(totalY,minor,y,ih,h,(n,pos,inImage)=>{
    if(pos<.5||pos>h-Math.max(.5,maxTick)||pos>h*tickProgress)return;
-   ctx.moveTo(w,pos);ctx.lineTo(w-tickLength(n,inImage),pos);
-   if(n%4===0&&inImage)ctx.fillText(mm(n*minor),w-14,pos);
+   const edge=rect.rightAt(pos);ctx.moveTo(edge,pos);ctx.lineTo(edge-tickLength(n,inImage),pos);
+   if(n%4===0&&inImage)ctx.fillText(mm(n*minor),edge-14,pos);
   });
-  ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';if(tickProgress===1)ctx.fillText(unit,w-17,h-12);
+  ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';if(tickProgress===1)ctx.fillText(unit,rect.rightAt(h-12)-17,rect.bottomAt(w-17)-12);
   if(entering){ctx.restore();queue();return}
   if(!experiment?.suppressRegistered?.()&&pinned>=0){ctx.fillStyle='rgba(255,255,255,.82)';for(const [u,v,s,t] of outline(pinned))ctx.fillRect(x+u*iw,y+v*ih,Math.max(1,s*iw),Math.max(1,t*ih))}
   if(!experiment?.suppressRegistered?.()&&markers&&markerGroup>=0){ctx.lineWidth=1;for(const [u,v] of def()[markerGroup].points){const a=x+u*iw,b=y+v*ih;ctx.strokeStyle='#fff';ctx.fillStyle=rgb(color(u*sample.width,v*sample.height));ctx.fillRect(a-3,b-3,6,6);ctx.strokeRect(a-4,b-4,8,8)}}
   const a=x+px/sample.width*iw,b=y+py/sample.height*ih,half=halfRegion(),corner=half*22/70;
   ctx.save();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=.8;ctx.setLineDash([3,3]);ctx.beginPath();
-  if(b-half>0){ctx.moveTo(a,0);ctx.lineTo(a,b-half)}if(b+half<h){ctx.moveTo(a,b+half);ctx.lineTo(a,h)}
-  if(a-half>0){ctx.moveTo(0,b);ctx.lineTo(a-half,b)}if(a+half<w){ctx.moveTo(a+half,b);ctx.lineTo(w,b)}ctx.stroke();ctx.setLineDash([]);
+  const topEdge=rect.topAt(a),bottomEdge=rect.bottomAt(a),leftEdge=rect.leftAt(b),rightEdge=rect.rightAt(b);
+  if(b-half>topEdge){ctx.moveTo(a,topEdge);ctx.lineTo(a,b-half)}if(b+half<bottomEdge){ctx.moveTo(a,b+half);ctx.lineTo(a,bottomEdge)}
+  if(a-half>leftEdge){ctx.moveTo(leftEdge,b);ctx.lineTo(a-half,b)}if(a+half<rightEdge){ctx.moveTo(a+half,b);ctx.lineTo(rightEdge,b)}ctx.stroke();ctx.setLineDash([]);
   // Four open corners, and an independent cross with an empty centre.
   ctx.strokeStyle='#fff';ctx.lineWidth=1.35;ctx.beginPath();
   for(const dx of [-1,1])for(const dy of [-1,1]){const xx=a+dx*half,yy=b+dy*half;ctx.moveTo(xx-dx*corner,yy);ctx.lineTo(xx,yy);ctx.lineTo(xx,yy-dy*corner)}
   for(const d of [-1,1]){ctx.moveTo(a+d*3,b);ctx.lineTo(a+d*10,b);ctx.moveTo(a,b+d*3);ctx.lineTo(a,b+d*10)}ctx.stroke();
   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(position(px,py),clamp(a+half+5,rect.left,w-rect.right-100),clamp(b+half+5,rect.top,h-rect.bottom-12));
   // Solid triangular indicators mark the cursor's projected positions.
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(a,h-11);ctx.lineTo(a-4,h);ctx.lineTo(a+4,h);ctx.closePath();ctx.fill();
-  ctx.beginPath();ctx.moveTo(w-11,b);ctx.lineTo(w,b-4);ctx.lineTo(w,b+4);ctx.closePath();ctx.fill();ctx.restore();ctx.restore();
+  const bottomBase=Math.min(rect.bottomAt(a-4),bottomEdge,rect.bottomAt(a+4)),rightBase=Math.min(rect.rightAt(b-4),rightEdge,rect.rightAt(b+4));
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(a,bottomBase-11);ctx.lineTo(a-4,bottomBase);ctx.lineTo(a+4,bottomBase);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(rightBase-11,b);ctx.lineTo(rightBase,b-4);ctx.lineTo(rightBase,b+4);ctx.closePath();ctx.fill();ctx.restore();ctx.restore();
  }
  function drawPalette(){
   if(!rect||rect.iw<=0)return;
@@ -419,9 +429,10 @@ export function installMineralAtlas(root,experiment=null){
  canvas.addEventListener('pointermove',hideHint,{passive:true});
  canvas.addEventListener('pointerdown',hideHint,{passive:true});
  canvas.addEventListener('keydown',hideHint);
- function move(e){if(swap||!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=p.x-b.left,v=p.y-b.top;const inside=u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih;canvas.classList.toggle('is-sampling',inside);if(!inside){if(e.pointerType!=='touch'){experiment?.hover?.(null,null);queue()}return}lastOpticalMotion=performance.now();experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||e.pointerType==='touch');lastPointer={u,v};queue()}
- canvas.addEventListener('pointerleave',e=>{canvas.classList.remove('is-sampling');if(e.pointerType!=='touch'){experiment?.hover?.(null,null);queue()}});canvas.addEventListener('click',e=>{if(touchDragged&&performance.now()-lastTouchEnd<800)return;if(!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=(p.x-b.left-rect.x)/rect.iw,v=(p.y-b.top-rect.y)/rect.ih;if(u>=0&&u<=1&&v>=0&&v<=1)experiment?.pick?.(u,v)});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touchStart&&Math.hypot(e.clientX-touchStart[0],e.clientY-touchStart[1])>7)touchDragged=true;move(e)},{passive:true});
- canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchStart=[e.clientX,e.clientY];touchDragged=false;canvas.setPointerCapture?.(e.pointerId)}move(e)},{passive:true});
+ function clearRegion(){if(swap)return;lastPointer=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.clearRegion?.();$('#atlas-chunk-label').hidden=true;queue()}
+ function move(e){if(swap||!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=p.x-b.left,v=p.y-b.top;const inside=u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih;canvas.classList.toggle('is-sampling',inside);if(!inside){experiment?.hover?.(null,null);lastPointer=null;queue();return}lastOpticalMotion=performance.now();experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||e.pointerType==='touch');lastPointer={u,v};queue()}
+ canvas.addEventListener('pointerleave',e=>{canvas.classList.remove('is-sampling');if(e.pointerType!=='touch'){experiment?.hover?.(null,null);queue()}});canvas.addEventListener('click',e=>{if(touchDragged&&performance.now()-lastTouchEnd<800)return;if(swap||!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=(p.x-b.left-rect.x)/rect.iw,v=(p.y-b.top-rect.y)/rect.ih;if(u>=0&&u<=1&&v>=0&&v<=1)experiment?.pick?.(u,v);else clearRegion()});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touchStart&&Math.hypot(e.clientX-touchStart[0],e.clientY-touchStart[1])>7)touchDragged=true;move(e)},{passive:true});
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchStart=[e.clientX,e.clientY];touchDragged=false;canvas.setPointerCapture?.(e.pointerId);if(photo&&rect){const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=p.x-b.left,v=p.y-b.top;if(u<rect.x||u>rect.x+rect.iw||v<rect.y||v>rect.y+rect.ih)clearRegion()}}move(e)},{passive:true});
  canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){lastTouchEnd=performance.now();touchStart=null}});
  canvas.addEventListener('pointercancel',e=>{if(e.pointerType==='touch'){touchDragged=true;lastTouchEnd=performance.now();touchStart=null}});
  canvas.addEventListener('keydown',e=>{if(pixels&&(e.key==='Enter'||e.key===' ')){e.preventDefault();experiment?.pick?.(px/sample.width,py/sample.height);return}if(!pixels||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const step=e.shiftKey?16:4;px=clamp(px+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0),0,sample.width-1);py=clamp(py+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0),0,sample.height-1);selected=nearest(px,py);if(selected>=0)markerGroup=selected;queue()});
@@ -443,20 +454,13 @@ export function installMineralAtlas(root,experiment=null){
   if(!photo||!pixels||reducedMotion.matches||experiment?.isGrowing?.()){loadNow(n);return}
   hideHint();clearEntry();sampleReveal=false;effects.clear();experiment?.resetDropouts?.();lastPointer=null;
   const next=new Image();next.src='/assets/bg/'+catalogue[n][0];
-  const startedAt=performance.now();swap={phase:'palette',progress:0,start:startedAt,startedAt};
-  const paletteDuration=cellColors.length&&palette.getClientRects().length?PIXEL_ENTRY_DURATION:0,imageDuration=2100;
-  let last=-Infinity;
+  const startedAt=performance.now();swap={phase:'image',progress:0,start:startedAt,startedAt};
+  const duration=2100;let last=-Infinity;
   function step(now){
    if(!swap)return;
-   if(swap.phase==='palette'){
-    swap.progress=paletteDuration?Math.min(1,(now-swap.start)/paletteDuration):1;
-    drawBloom();if(now-swap.startedAt<680&&now-last>=30){last=now;drawStage()}
-    if(swap.progress>=1){swap.phase='image';swap.start=now;swap.progress=0;drawBloom();drawStage()}
-   }else{
-    swap.progress=Math.min(1,(now-swap.start)/imageDuration);
-    if(now-last>=30||swap.progress>=1){last=now;drawStage()}
-    if(swap.progress>=1){swap=null;loadNow(n,next);return}
-   }
+   swap.progress=Math.min(1,(now-swap.start)/duration);
+   if(now-last>=30||swap.progress>=1){last=now;drawBloom();drawStage()}
+   if(swap.progress>=1){swap=null;loadNow(n,next);return}
    requestAnimationFrame(step);
   }
   requestAnimationFrame(step);

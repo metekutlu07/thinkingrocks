@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=30';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=31';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -344,6 +344,7 @@ function createStudy(root){
   previewHover=showPreview;hovered=id;hoverU=u;hoverV=v;
   if(changed){if(chunkMode)describeChunk();queue()}
  }
+ function clearRegion(){hovered=-1;previewHover=false;hoverU=hoverV=null;if(chunkPicks.size||chunkFiltering){chunkPicks.clear();chunkFiltering=false;lastFrame=-1}if(chunkMode)describeChunk();queue()}
  function hoverInfo(){
   if(!cluster||hovered<0||(!chunkMode&&!previewHover))return null;
   const c=cluster.chunks.get(hovered);if(!c)return null;
@@ -597,7 +598,7 @@ function createStudy(root){
   const age=elapsed-arrivalTime[i]*schedule.unit;
   return reverseTime!==null&&age>=0?age+1400*reverseTime/(schedule.end+TEXTURE_LAG):age;
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 
