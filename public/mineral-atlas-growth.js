@@ -44,17 +44,50 @@ export function installMineralAtlas(root,experiment=null){
  const rulerFactor=()=>rulerUnit()==='µm'?1000:1;
  const coordinate=n=>rulerUnit()==='µm'?String(Math.round(n)):mm(n);
  const position=(x,y)=>scale()?coordinate(x/sample.width*scale().width*rulerFactor())+' / '+coordinate(y/sample.width*scale().width*rulerFactor())+' '+rulerUnit():Math.round(x/sample.width*100)+' / '+Math.round(y/sample.height*100)+'%';
+ const scaleMetrics=()=>{
+  const calibration=scale(),factor=rulerFactor(),unit=rulerUnit(),totalX=calibration?calibration.width*factor:100,totalY=calibration?totalX*sample.height/sample.width:100;
+  const target=totalX/6,p=10**Math.floor(Math.log10(target));
+  const major=[1,2,2.5,5,10].map(n=>n*p).reduce((best,n)=>Math.abs(Math.log(n/target))<Math.abs(Math.log(best/target))?n:best);
+  return {calibration,unit,totalX,totalY,major,minor:major/4};
+ };
+ const frameGrid=$('.tr-instrument-grid'),toolbar=$('.tr-instrument-toolbar'),tabs=$('.tr-instrument-tabs');
  const halfRegion=()=>Math.min(58,Math.max(22,rect.iw*70/1536));
  const rgb=c=>'rgb('+c.join(',')+')';
  function nearest(x,y){let d=.065,found=-1;def().forEach((group,i)=>group.points.forEach(([u,v])=>{const t=Math.hypot(u-x/sample.width,v-y/sample.height);if(t<d){d=t;found=i}}));return found}
  function fit(){
-  const b=canvas.getBoundingClientRect();if(b.width<2||b.height<2)return null;
-  const dpr=Math.min(devicePixelRatio||1,2),w=b.width,h=b.height;
+  let b=canvas.getBoundingClientRect();if(b.width<2||b.height<2)return null;
+  const dpr=Math.min(devicePixelRatio||1,2),w=b.width,portrait=mobile.matches;
+  const left=portrait?34:42,right=left,top=portrait?55:46,bottom=top;
+  let h=b.height,iw=0,ih=0,x=0,y=0;
+  if(photo){
+   // Snap the actual observation frame to whole physical minor intervals.
+   // Adjust its height a little, rather than stretching the photograph or
+   // altering the measured scale. The lower mobile panel absorbs the change.
+   const s=getComputedStyle(root),available=root.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)-2-toolbar.getBoundingClientRect().height-(portrait?tabs.getBoundingClientRect().height+Math.max(155,innerHeight*.25):0);
+   const targetH=Math.max(2,available),m=scaleMetrics(),aspect=sample.height/sample.width;
+   const targetW=Math.max(1,Math.min(w-left-right,(targetH-top-bottom)/aspect));
+   const targetPitch=targetW*m.minor/m.totalX;
+   if(targetPitch>=1){
+    const countX=Math.max(2,Math.ceil(w/targetPitch)),pitchX=w/countX;
+    iw=pitchX*m.totalX/m.minor;ih=iw*aspect;
+    const pitchY=ih*m.minor/m.totalY,countY=Math.max(1,Math.floor(targetH/pitchY+1e-7));
+    const snappedH=countY*pitchY;
+    const height=snappedH.toFixed(5)+'px';
+    if(frameGrid.style.getPropertyValue('--atlas-viewport-height')!==height){
+     frameGrid.style.setProperty('--atlas-viewport-height',height);
+     frameGrid.style.setProperty('--atlas-grid-height',(snappedH+38)+'px');
+     frameGrid.style.setProperty('--atlas-stage-height',(snappedH+34)+'px');
+    }
+    b=canvas.getBoundingClientRect();h=b.height;
+    x=Math.round((w-iw)/2/pitchX)*pitchX;y=Math.round((h-ih)/2/pitchY)*pitchY;
+   }else{
+    frameGrid.style.removeProperty('--atlas-viewport-height');frameGrid.style.removeProperty('--atlas-grid-height');frameGrid.style.removeProperty('--atlas-stage-height');b=canvas.getBoundingClientRect();h=b.height;
+    iw=targetW;ih=iw*aspect;x=(w-iw)/2;y=(h-ih)/2;
+   }
+  }
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const left=mobile.matches?34:42,right=left,top=mobile.matches?55:46,bottom=top;
-  const a=photo?Math.min(Math.max(1,w-left-right)/sample.width,Math.max(1,h-top-bottom)/sample.height):0,iw=Math.max(0,sample.width*a),ih=Math.max(0,sample.height*a);
-  return {w,h,x:(w-iw)/2,y:(h-ih)/2,iw,ih,left,top,right,bottom};
+  ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+  return {w,h,x,y,iw,ih,left,top,right,bottom};
  }
  // Retain the former Atlas's colour-connected, interpretive region outlines.
  function outline(i){
@@ -78,35 +111,35 @@ export function installMineralAtlas(root,experiment=null){
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
   if(photo&&pixels&&iw>0&&ih>0)(experiment?experiment.draw(ctx,sample,x,y,iw,ih):ctx.drawImage(sample,x,y,iw,ih));
   if(!photo||!pixels||iw<=0||ih<=0)return;
-  // A single physical lattice governs the two rulers and the cross grid.
-  // Choose about six major divisions across the calibrated image width.
-  const calibration=scale(),factor=rulerFactor(),unit=rulerUnit(),totalX=calibration?calibration.width*factor:100,totalY=calibration?totalX*sample.height/sample.width:100;
-  const niceStep=(total,target)=>{const a=total/target,p=10**Math.floor(Math.log10(a));return [1,2,2.5,5,10].map(n=>n*p).reduce((best,n)=>Math.abs(Math.log(n/a))<Math.abs(Math.log(best/a))?n:best)};
-  const major=niceStep(totalX,6),minor=major/4,gridStep=major/2;
+  // Common physical grid. Major crosses are kept away from ruler labels
+  // and the frame boundaries; the calibrated zero remains the image origin.
+  const {calibration,unit,totalX,totalY,major,minor}=scaleMetrics();
   const lattice=(total,step,origin,extent,edge,fn)=>{
    const spacing=extent*step/total,start=Math.ceil(-origin/spacing-1e-8),end=Math.floor((edge-origin)/spacing+1e-8);
    for(let n=start;n<=end;n++)fn(n,origin+n*spacing,n>=0&&n*step<=total+1e-6);
   };
   ctx.save();ctx.beginPath();
-  lattice(totalX,gridStep,x,iw,w,(_,a)=>lattice(totalY,gridStep,y,ih,h,(_,b)=>{
+  lattice(totalX,major,x,iw,w,(_,a)=>lattice(totalY,major,y,ih,h,(_,b)=>{
+   if(a<10||a>w-32||b<34||b>h-31)return;
    ctx.moveTo(a-3,b);ctx.lineTo(a+3,b);ctx.moveTo(a,b-3);ctx.lineTo(a,b+3);
   }));
-  // Dark under-stroke keeps the light marks legible on bright minerals.
   ctx.strokeStyle='rgba(0,0,0,.52)';ctx.lineWidth=1.8;ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=.8;ctx.stroke();ctx.restore();
-  // Ticks meet the actual frame edge, not an inset baseline.
+  // Frame corners themselves are the terminal marks, not extra ticks.
+  const pitchX=iw*minor/totalX,pitchY=ih*minor/totalY,maxTick=Math.min(11,pitchX*.75,pitchY*.75);
+  const tickLength=(n,inImage)=>Math.min(maxTick,inImage?(n%4===0?11:n%2===0?7:4):4);
   ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#fff';ctx.strokeStyle='#aaa';ctx.lineWidth=1;
   ctx.beginPath();ctx.textAlign='center';ctx.textBaseline='top';
   lattice(totalX,minor,x,iw,w,(n,pos,inImage)=>{
-   const main=n%4===0,mid=n%2===0;
-   ctx.moveTo(pos,h);ctx.lineTo(pos,h-(main?11:mid?7:4));
-   if(main&&inImage)ctx.fillText(mm(n*minor),pos,h-23);
+   if(pos<.5||pos>w-.5)return;
+   ctx.moveTo(pos,h);ctx.lineTo(pos,h-tickLength(n,inImage));
+   if(n%4===0&&inImage)ctx.fillText(mm(n*minor),pos,h-23);
   });
   ctx.textAlign='right';ctx.textBaseline='middle';
   lattice(totalY,minor,y,ih,h,(n,pos,inImage)=>{
-   const main=n%4===0,mid=n%2===0;
-   ctx.moveTo(w,pos);ctx.lineTo(w-(main?11:mid?7:4),pos);
-   if(main&&inImage)ctx.fillText(mm(n*minor),w-14,pos);
+   if(pos<.5||pos>h-.5)return;
+   ctx.moveTo(w,pos);ctx.lineTo(w-tickLength(n,inImage),pos);
+   if(n%4===0&&inImage)ctx.fillText(mm(n*minor),w-14,pos);
   });
   ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((calibration?.approx?'≈':'')+unit,w-17,h-12);
   ctx.strokeStyle='#666';ctx.strokeRect(x,y,iw,ih);
