@@ -1,3 +1,4 @@
+import {setAtlasSample} from '/public-soundtrack.js?v=2';
 import { specimens, formulas } from '/mineral-map.js?v=1';
 import { createPaletteRenderer } from '/mineral-palette-renderer.js?v=1';
 const catalogue=[
@@ -770,6 +771,12 @@ export function installMineralAtlas(root,experiment=null){
  }
  function updateHUD(){
   const hud=$('#atlas-chunk-label'),info=experiment?.hoverInfo?.();setElements(info?.name);
+   // Only update musical targets at the existing readout cadence, never per animation frame.
+   if(localStorage.getItem('tr-sound')==='on'&&cellColors.length){
+    let brightness=0,saturation=0,warmth=0,sum2=0,n=0;
+    for(let i=0;i<cellColors.length;i+=8){const [r,g,b]=cellColors[i],max=Math.max(r,g,b),min=Math.min(r,g,b),l=(.2126*r+.7152*g+.0722*b)/255;brightness+=l;sum2+=l*l;saturation+=max?(max-min)/max:0;warmth+=(r-b+255)/510;n++}
+    const mean=brightness/n;setAtlasSample({name:info?.name||def()[selected]?.name||'',brightness:mean,saturation:saturation/n,warmth:warmth/n,contrast:Math.min(1,Math.sqrt(Math.max(0,sum2/n-mean*mean))*3.3)});
+   }
   if(hud.hidden===!!info)hud.hidden=!info;
   if(info){const name=info.name||'Mineral candidate',formula=info.name?(detail(catalogue[index][0],info.name)||'Interpretive mapped region'):'Interpretive mapped region';
    const key=name+'|'+formula+'|'+lensRect.width+'|'+lensRect.height;

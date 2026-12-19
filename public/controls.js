@@ -1,5 +1,5 @@
 let soundscape=null;
-import("/public-soundtrack.js?v=1").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
+import("/public-soundtrack.js?v=2").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
 const $=id=>document.getElementById(id),dict={en:['Language','Sound','Full screen','On','Off','Enter','Studio','Install web app','In Safari, tap Share, then Add to Home Screen. In other browsers, use the install option in the menu.'],fr:['Langue','Son','Plein écran','Oui','Non','Entrer','Studio','Installer l’application','Dans Safari, touchez Partager, puis Sur l’écran d’accueil.'],tr:['Dil','Ses','Tam ekran','Açık','Kapalı','Giriş','Stüdyo','Web uygulamasını yükle','Safari’de Paylaş, ardından Ana Ekrana Ekle seçeneğini kullanın.'],zh:['语言','声音','全屏','开启','关闭','进入','工作室','安装网页应用','在 Safari 中点击分享，然后选择添加到主屏幕。']},keys=['language','sound','fullscreen','on','off','enter','studio','install'];
 // Cherokee locale is staged; keep unreviewed interface strings in English.
 dict.en[6]='Ulu Studio';dict.en[7]='Install app';if(localStorage.getItem('tr-language')==='chr')localStorage.setItem('tr-language','en');
@@ -82,7 +82,7 @@ async function showScene(next,push=true,destination){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=82');
+   if(!archiveModule)archiveModule=import('/archive.js?v=83');
    await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();

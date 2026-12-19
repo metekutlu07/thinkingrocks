@@ -3,6 +3,7 @@
  const html=document.documentElement, reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const delay=ms=>new Promise(r=>setTimeout(r,reduced.matches?0:ms));
  const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ const audio=(kind,duration)=>document.dispatchEvent(new CustomEvent('tr-route-audio-'+kind,{detail:{duration:reduced.matches?50:duration}}));
  const classes=['tr-route-boot','tr-route-black-out','tr-route-body-fade','tr-route-home-text-hidden','tr-route-home-text-fade','tr-route-atlas-header-hidden','tr-route-atlas-header-fade'];
  let busy=false,replaying=false,serial=0,lastView=null,atlasPromise=null;
  const clear=()=>html.classList.remove(...classes);
@@ -25,6 +26,7 @@
    await frame();if(id!==serial){veil.remove();return}
    html.classList.remove('tr-route-boot');
    await frame();if(id!==serial){veil.remove();return}
+   audio('in',900);
    const a=!reduced.matches&&veil.animate?veil.animate([{opacity:1},{opacity:0}],{duration:900,easing:'ease-in-out',fill:'both'}):null;
    if(a){try{await a.finished}catch{}}
    veil.remove();if(id!==serial)return;
@@ -35,7 +37,7 @@
    document.dispatchEvent(new Event('tr-home-reveal-end'));return;
   }
   await frame();if(id!==serial)return;
-  html.classList.add('tr-route-body-fade');html.classList.remove('tr-route-boot');
+  html.classList.add('tr-route-body-fade');html.classList.remove('tr-route-boot');audio('in',460);
   await delay(460);if(id!==serial)return;
   clear();html.classList.remove('tr-route-revealing');busy=false;
  }
@@ -47,6 +49,7 @@
    project?.();html.classList.add('tr-route-atlas-header-hidden','tr-route-atlas-header-fade');
    await frame();html.classList.remove('tr-route-boot','tr-route-black-out');
    await frame();
+   audio('in',1000);
    const header=document.querySelector('.tr-experiment-header');
    // Explicit compositor keyframes: never depend on style-transition coalescing.
    const fade=!reduced.matches&&header?.animate?header.animate([{opacity:0},{opacity:1}],{duration:720,easing:'ease-in-out',fill:'both'}):null;
@@ -67,7 +70,8 @@
   if(document.body.classList.contains('controls-page'))return;
   e.preventDefault();e.stopImmediatePropagation();if(busy)return;
   busy=true;++serial;html.classList.remove('tr-route-revealing','tr-route-boot','tr-route-body-fade','tr-route-atlas-header-hidden','tr-route-atlas-header-fade');
-  if(document.body.dataset.publicView==='public-home'&&document.body.classList.contains('archive-page')){
+  const leavingHome=document.body.dataset.publicView==='public-home'&&document.body.classList.contains('archive-page');audio('out',leavingHome?1070:420);
+  if(leavingHome){
    html.classList.add('tr-route-home-text-fade','tr-route-home-text-hidden');
    await delay(650);
   }

@@ -1,11 +1,51 @@
-// Public soundtrack: fixed Stable Audio recording; generative versions are isolated in Sound Laboratory.
-let audio,installed=false;
+// Route-aware music: fixed soundtrack on public pages, interactive Lithic Breath in the Atlas.
+import {startAtlasSound,fadeAtlasSound,stopAtlasSound,setAtlasSample,atlasSoundStatus} from '/mineral-atlas-sound.js?v=1';
+export {setAtlasSample};
+let audio,homeCtx,homeGain,installed=false,mode='',homeTimer=0,homeRamp=0,routeReady=!document.documentElement.classList.contains('tr-route-boot'),routeLeaving=false;
 function enabled(){return localStorage.getItem('tr-sound')==='on'}
-function wanted(){return enabled()&&!document.hidden&&document.body.classList.contains('archive-page')}
-function player(){if(!audio){audio=new Audio('/assets/stable-audio-01.wav');audio.loop=true;audio.preload='auto';audio.volume=1;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}}return audio}
-function sync(){if(!wanted()){audio?.pause();return}const a=player();if(a.paused)void a.play().catch(e=>console.warn('Soundtrack playback awaiting gesture',e))}
-export function installSoundscape(){if(installed)return;installed=true;document.addEventListener('pointerdown',sync,{capture:true,passive:true});document.addEventListener('click',sync);document.addEventListener('touchend',sync,{passive:true});document.addEventListener('keydown',sync);document.addEventListener('public-preferences',sync);document.addEventListener('visibilitychange',sync);new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});window.addEventListener('pagehide',()=>audio?.pause());window.addEventListener('pageshow',sync)}
-export function prepareSoundscape(){if(!enabled()){audio?.pause();return}const a=player();if(wanted())sync();else { // unlock playback during entry gesture, pause immediately unless public scene has opened
- const promise=a.play();if(!wanted())a.pause();promise?.catch(()=>{});}}
+function isAtlas(){return document.body.dataset.publicView==='minerals'}
+function wanted(){return enabled()&&!document.hidden&&document.body.classList.contains('archive-page')&&routeReady&&!routeLeaving}
+function player(){
+ if(audio)return audio;
+ audio=new Audio('/assets/stable-audio-01.wav');audio.loop=true;audio.preload='auto';audio.volume=0;
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){homeCtx=new AC();const input=homeCtx.createMediaElementSource(audio);homeGain=homeCtx.createGain();homeGain.gain.value=0;input.connect(homeGain).connect(homeCtx.destination);audio.volume=1}}catch{homeCtx=null;homeGain=null;audio.volume=0}
+ return audio
+}
+function rampHome(to,seconds){
+ if(!audio)return;cancelAnimationFrame(homeRamp);
+ if(homeGain&&homeCtx){const g=homeGain.gain,t=homeCtx.currentTime;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{const v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t)}g.linearRampToValueAtTime(to,t+Math.max(.02,seconds));return}
+ const from=audio.volume,t0=performance.now();function step(now){const p=Math.min(1,(now-t0)/(seconds*1000||1));audio.volume=from+(to-from)*p;if(p<1)homeRamp=requestAnimationFrame(step)}homeRamp=requestAnimationFrame(step)
+}
+function fadeHome(seconds=.42){clearTimeout(homeTimer);if(!audio)return;rampHome(0,seconds);homeTimer=setTimeout(()=>{if(mode!=='home'||!wanted())audio.pause()},seconds*1000+25)}
+function stopEverything(immediate=false){mode='';if(immediate){clearTimeout(homeTimer);cancelAnimationFrame(homeRamp);audio?.pause();if(homeGain&&homeCtx){homeGain.gain.cancelScheduledValues(homeCtx.currentTime);homeGain.gain.setValueAtTime(0,homeCtx.currentTime)}stopAtlasSound()}else{fadeHome(.28);fadeAtlasSound(.28)}}
+function sync(duration=.85){
+ if(!wanted()){if(mode)stopEverything(document.hidden);return}
+ const next=isAtlas()?'atlas':'home',changing=mode!==next;mode=next;
+ if(next==='atlas'){
+  if(changing)fadeHome(.25);
+  if(changing||!atlasSoundStatus().active)void startAtlasSound(duration).then(ok=>{if(mode==='atlas'&&wanted())document.body.dataset.atlasSound=ok?'playing':'awaiting-gesture'});
+  return
+ }
+ if(changing)fadeAtlasSound(.25);clearTimeout(homeTimer);
+ const a=player();if(homeCtx?.state!=='running')void homeCtx?.resume().catch(()=>{});
+ if(changing||a.paused){rampHome(1,duration);void a.play().catch(e=>console.warn('Soundtrack playback awaiting gesture',e))}
+}
+export function installSoundscape(){
+ if(installed)return;installed=true;
+ for(const e of ['pointerdown','click','touchend','keydown','public-preferences'])document.addEventListener(e,()=>sync(),{passive:true,capture:e==='pointerdown'});
+ document.addEventListener('tr-route-audio-out',e=>{routeLeaving=true;routeReady=false;const seconds=(e.detail?.duration||420)/1000;mode='';fadeHome(seconds);fadeAtlasSound(seconds)});
+ document.addEventListener('tr-route-audio-in',e=>{routeLeaving=false;routeReady=true;sync((e.detail?.duration||850)/1000)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopEverything(true);else sync()});
+ new MutationObserver(()=>sync()).observe(document.body,{attributes:true,attributeFilter:['class']});
+ window.addEventListener('storage',e=>{if(e.key==='tr-sound')sync()});
+ window.addEventListener('pagehide',()=>stopEverything(true));window.addEventListener('pageshow',e=>{if(!e.persisted)sync()})
+}
+export function prepareSoundscape(){
+ if(!enabled())return;
+ if(isAtlas()){if(wanted())sync();return}
+ const a=player();if(homeCtx?.state!=='running')void homeCtx?.resume().catch(()=>{});
+ if(wanted())sync();else{const p=a.play();p?.then(()=>{if(!wanted())a.pause()}).catch(()=>{})}
+}
 export function startSoundscape(){sync()}
 export function opticalResonance(){}
