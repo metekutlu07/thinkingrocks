@@ -204,21 +204,23 @@ export function installMineralAtlas(root,experiment=null){
   if(depth.width!==dw||depth.height!==dh){depth.width=dw;depth.height=dh}
   dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h);
   const out=depthBuffer.data;out.fill(0);
-  const clock=now/6700,epoch=Math.floor(now/140);
+  const clock=now/22000,epoch=Math.floor(now/260);
+  // Evolve the silhouette in place, blending independent spatial fields rather than cycling waves.
+  const field=(p,t,seed)=>{const k=Math.floor(t),f=smoothDepth(t-k);return depthNoise(p,seed+k*1013)*(1-f)+depthNoise(p,seed+(k+1)*1013)*f};
   for(const s of edgeCells){
    const age=experiment?.edgeAge?.(s.u,s.v)??now;if(age<0)continue;
    const p=s.i/s.count,seed=s.seed;
    // Long coherent lobes with smaller irregular facets along the silhouette.
-   const broad=depthNoise(p*8+clock*.45,seed),detail=depthNoise(p*25-clock*.55,seed+21);
+   const broad=field(p*8,clock,seed),detail=field(p*25,clock*.77,seed+21);
    const length=Math.max(0,Math.min(1,.16+.91*broad+.35*detail-.21));
    const grow=smoothDepth(age/1400),steps=Math.floor(maxSteps*length*grow);
    for(let k=1;k<=steps;k++){
-    const edge=k/Math.max(1,steps),grain=hashDepth(s.i*37+k*13,seed+epoch%3);
+    const edge=k/Math.max(1,steps),grain=hashDepth(s.i*37+k*13,seed+epoch);
     // Loss and regrowth happen at the outermost square blocks, not as a smooth trail.
-    if(edge>.72&&grain<.16)continue;
+    if(edge>.82&&grain<.09)continue;
     const xx=s.side?maxSteps+s.i-k:maxSteps-k, yy=s.side?gh+k-1:s.i+k;
     if(xx<0||yy<0||xx>=vw||yy>=vh)continue;
-    const j=(yy*vw+xx)*4,f=.78+.12*Math.sin(clock*4+p*27+k*.6)+.06*grain;
+    const j=(yy*vw+xx)*4,f=.75+.17*field(p*18+k*.09,now/7300,seed+41)+.04*grain;
     out[j]=Math.round(s.c[0]*f);out[j+1]=Math.round(s.c[1]*f);out[j+2]=Math.round(s.c[2]*f);
     out[j+3]=Math.round(255*(.93-.29*k/Math.max(1,maxSteps)));
    }
@@ -227,7 +229,7 @@ export function installMineralAtlas(root,experiment=null){
   dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();
  }
- setInterval(()=>{if(depthActive&&rect&&!document.hidden&&!root.hidden&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
+ setInterval(()=>{if(document.hidden||root.hidden||reducedMotion.matches||!rect)return;if(experiment?.tickDropouts?.()&&!frame&&!entryPending)drawStage();else if(depthActive)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};

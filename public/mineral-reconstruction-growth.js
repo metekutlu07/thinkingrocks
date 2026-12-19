@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=26';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=27';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -187,9 +187,44 @@ function createStudy(root){
  const textureButton=root.querySelector('#atlas-texture'),toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
  let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],groupButtons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,previewHover=false,hoverU=null,hoverV=null,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null,reference=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let dropouts=[],nextDropout=0;
+ function resetDropouts(){dropouts=[];nextDropout=0}
+ const dropoutReady=()=>!!labels&&!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic&&!reduced.matches;
+ function tickDropouts(){
+  if(!dropoutReady()){resetDropouts();return false}
+  const now=performance.now();
+  if(!nextDropout){nextDropout=now+1500+Math.random()*1800;return false}
+  const was=dropouts.length;dropouts=dropouts.filter(e=>now<e.start+e.duration);
+  if(now>=nextDropout){
+   const count=Math.random()<.30?2:1;
+   for(let j=0;j<count&&dropouts.length<3;j++){
+    const cx=5+Math.floor(Math.random()*Math.max(1,w-10)),cy=5+Math.floor(Math.random()*Math.max(1,h-10));
+    const rx=2+Math.random()*2,ry=1.5+Math.random()*2.2,tiles=[];
+    for(let b=-Math.ceil(ry);b<=Math.ceil(ry);b++)for(let a=-Math.ceil(rx);a<=Math.ceil(rx);a++){
+     const d=(a/rx)**2+(b/ry)**2;
+     if(d> .62+Math.random()*.55)continue;
+     const tx=cx+a,ty=cy+b;if(tx<0||tx>=w||ty<0||ty>=h)continue;
+     tiles.push({x:tx,y:ty,off:Math.floor(d*90+Math.random()*150),on:Math.floor((1-Math.min(1,d))*130+Math.random()*180)});
+    }
+    if(tiles.length)dropouts.push({start:now+j*120,duration:640+Math.random()*380,tiles});
+   }
+   nextDropout=now+1300+Math.random()*2300;
+  }
+  return !!(was||dropouts.length);
+ }
+ function drawDropouts(ctx,x,y,iw,ih){
+  if(!dropoutReady()||!dropouts.length)return;
+  const now=performance.now(),dx=iw/w,dy=ih/h;
+  ctx.fillStyle='#000';
+  for(const e of dropouts){const age=now-e.start;for(const t of e.tiles){
+   if(age<t.off||age>=e.duration-t.on)continue;
+   if(hoverU!==null&&hoverV!==null&&Math.hypot((t.x+.5)/w-hoverU,(t.y+.5)/h-hoverV)<.065)continue;
+   ctx.fillRect(x+t.x*dx,y+t.y*dy,dx+.05,dy+.05);
+  }}
+ }
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
- function reset(){resetChunks();sourceRef=groupsRef=null;reference=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
- function replayAnimation(delay=0){if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now()+(Number.isFinite(delay)?delay:0);lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
+ function reset(){resetDropouts();resetChunks();sourceRef=groupsRef=null;reference=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
+ function replayAnimation(delay=0){resetDropouts();if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now()+(Number.isFinite(delay)?delay:0);lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
  replay.onclick=replayAnimation;
  textureButton.onclick=()=>{textured=!textured;textureButton.setAttribute('aria-pressed',String(textured));replayAnimation()};
  function setChunkView(){message(showMosaic?'Chunks · pixel mosaic':'Chunks · original micrograph');describeChunk()}
@@ -292,7 +327,7 @@ function createStudy(root){
   return {w:rw,h:rh,total,ids,tiles,arrival,stats,swatches:representativeSwatches(raw,source.width,source.height,classifyFine)};
  }
  function prepare(source,groups,selection=null,chunkState=null,entryDelay=0){
-  sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;
+  resetDropouts();sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;
   if(!reference)reference=buildReference(source,groups);
   const master=reference;
   let localArrival;
@@ -461,7 +496,7 @@ function createStudy(root){
   }
   ctx.save();ctx.imageSmoothingEnabled=false;
   if(chunkMode&&!showMosaic){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih);return}
-  if(!playing&&!filtering&&!chunkFiltering){ctx.imageSmoothingEnabled=!showMosaic;ctx.drawImage(showMosaic?map:source,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih);return}
+  if(!playing&&!filtering&&!chunkFiltering){ctx.imageSmoothingEnabled=!showMosaic;ctx.drawImage(showMosaic?map:source,x,y,iw,ih);if(!showMosaic)drawDropouts(ctx,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih);return}
   ctx.fillStyle='#000';ctx.fillRect(x,y,iw,ih);
   if(!playing){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.imageSmoothingEnabled=false;ctx.fillStyle='rgba(0,0,0,.87)';ctx.fillRect(x,y,iw,ih)}
   if(fineMode&&filtering&&!playing){drawTexture(ctx,source,x,y,iw,ih,0,true)}
@@ -489,7 +524,7 @@ function createStudy(root){
   const i=Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w)));
   return elapsed-arrivalTime[i]*schedule.unit;
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,tickDropouts,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 
