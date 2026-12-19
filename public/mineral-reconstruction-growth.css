@@ -289,3 +289,17 @@ body[data-public-view="minerals"] .tr-crt-glass::after{content:"";position:absol
 #minerals .tr-instrument-hint{opacity:0!important;animation:none!important;transition:opacity .55s ease;pointer-events:none}
 #minerals .tr-instrument-hint.is-hint-visible{opacity:1!important}
 @media(prefers-reduced-motion:reduce){#minerals .tr-instrument-hint{transition:none}}
+
+/* Consistent specimen information and an anchored colour readout. */
+#minerals .tr-instrument-right>[data-panel=object] #atlas-description{display:block;margin:6px 0 10px}
+#minerals .tr-instrument-right>[data-panel=object] :is(#atlas-dimensions,#atlas-credit,#atlas-magnification){display:block;white-space:normal;margin:5px 0}
+#minerals #atlas-magnification[hidden]{display:none!important}
+#minerals .tr-map-instruction{font:10px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;color:#ddd;margin:7px 0 5px}
+#minerals .tr-compact-map #atlas-map-status{margin-top:auto;padding-top:10px;padding-bottom:5px;text-align:left;flex:none}
+@media(min-width:701px), (orientation:landscape){
+ #minerals .tr-instrument-right>.tr-compact-map{display:flex;flex-direction:column;flex:1}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #minerals[data-analysis-tab=material] .tr-instrument-right{display:flex;flex-direction:column}
+ #minerals[data-analysis-tab=material] .tr-instrument-right>.tr-compact-map{display:flex;flex-direction:column;flex:1}
+}

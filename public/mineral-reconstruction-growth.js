@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=29';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=30';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -263,9 +263,24 @@ function createStudy(root){
   }
   ctx.imageSmoothingEnabled=false;ctx.drawImage(lossMask,x,y,iw,ih);
  }
+ const selectedBefore=new Set(),selectionStarts=new Map(),selectionReveal=new Float32Array(families.length);
+ let selectionBucket=1000;
+ function resetSelectionGrowth(){selectedBefore.clear();selectionStarts.clear();selectionReveal.fill(1);selectionBucket=1000}
+ function startSelectionGrowth(){
+  const now=performance.now();
+  for(const id of selectionStarts.keys())if(!chosen.has(id))selectionStarts.delete(id);
+  for(const id of chosen)if(!filtering||!selectedBefore.has(id)){if(!reduced.matches)selectionStarts.set(id,now);else selectionStarts.delete(id)}
+  selectedBefore.clear();for(const id of chosen)selectedBefore.add(id);
+ }
+ function selectionTiming(){
+  selectionReveal.fill(1);const now=performance.now();let growing=false;
+  for(const [id,start] of selectionStarts){const progress=Math.min(1,(now-start)/1150);selectionReveal[id]=progress;if(progress>=1)selectionStarts.delete(id);else growing=true}
+  selectionBucket=growing?3000+Math.floor(now/40):1000;return growing;
+ }
+ function selectionCellVisible(i){const id=labels[i];if(!chosen.has(id))return false;const p=selectionReveal[id];return p>=1||p>0&&arrivalTime[i]<=schedule.starts[id]+p*(schedule.ends[id]-schedule.starts[id])}
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
- function reset(){reverseTime=null;resetDropouts();resetChunks();sourceRef=groupsRef=null;reference=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
- function replayAnimation(delay=0){reverseTime=null;resetDropouts();if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now()+(Number.isFinite(delay)?delay:0);lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
+ function reset(){resetSelectionGrowth();reverseTime=null;resetDropouts();resetChunks();sourceRef=groupsRef=null;reference=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
+ function replayAnimation(delay=0){resetSelectionGrowth();reverseTime=null;resetDropouts();if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now()+(Number.isFinite(delay)?delay:0);lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
  replay.onclick=replayAnimation;
  textureButton.onclick=()=>{textured=!textured;textureButton.setAttribute('aria-pressed',String(textured));replayAnimation()};
  function setChunkView(){message(showMosaic?'Chunks · pixel mosaic':'Chunks · original micrograph');describeChunk()}
@@ -282,9 +297,9 @@ function createStudy(root){
   if(!chosen.size){mapStatus.textContent='No colours selected';return}
   const pct=(100*active.reduce((sum,{s,id})=>sum+(chosen.has(id)?s.count:0),0)/(reference?.total||w*h)).toFixed(1)+'%';
   const group=groupButtons.find(({ids})=>ids.length===chosen.size&&ids.every(id=>chosen.has(id)));
-  mapStatus.textContent=(chosen.size===1?families[[...chosen][0]]:group?group.name:chosen.size+' colours')+' · '+pct;
+  mapStatus.textContent=(chosen.size===1?families[[...chosen][0]]:group?group.name:chosen.size+' colours') + ': '+pct+' of sample';
  }
- function updateSelection(){resetChunks();playing=false;filtering=true;lastFrame=textureFrame=-1;showMosaic=true;toggle.setAttribute('aria-pressed','true');message(chosen.size===0?'No colours selected':chosen.size===active.length?'All colour families selected':chosen.size===1?families[[...chosen][0]]+(fineMode?' · fine surface mask':' · solid block surface'):chosen.size+' colour families selected');syncButtons();queue()}
+ function updateSelection(){startSelectionGrowth();resetChunks();playing=false;filtering=true;lastFrame=textureFrame=-1;showMosaic=true;toggle.setAttribute('aria-pressed','true');message(chosen.size===0?'No colours selected':chosen.size===active.length?'All colour families selected':chosen.size===1?families[[...chosen][0]]+(fineMode?' · fine surface mask':' · solid block surface'):chosen.size+' colour families selected');syncButtons();queue()}
  function selectGroup(ids){
   if(!filtering)chosen.clear();
   const all=ids.every(id=>chosen.has(id)),exact=all&&chosen.size===ids.length;
@@ -314,7 +329,7 @@ function createStudy(root){
   if(sourceRef)prepare(sourceRef,groupsRef,selection,chunkState);
  }
  fineButton.onclick=()=>switchMode(true);largeButton.onclick=()=>switchMode(false);
- allButton.onclick=()=>{if(!labels)return;resetChunks();playing=false;filtering=false;chosen.clear();showMosaic=false;lastFrame=textureFrame=-1;toggle.setAttribute('aria-pressed','false');message('Original micrograph');syncButtons();queue()};
+ allButton.onclick=()=>{if(!labels)return;resetSelectionGrowth();resetChunks();playing=false;filtering=false;chosen.clear();showMosaic=false;lastFrame=textureFrame=-1;toggle.setAttribute('aria-pressed','false');message('Original micrograph');syncButtons();queue()};
  function resetChunks(){chunkMode=false;chunkFiltering=false;chunkPicks.clear();hovered=-1;previewHover=false;hoverU=hoverV=null;pickButton.setAttribute('aria-pressed','false');chunkStatus.textContent='Hover or select chunks. Use Pixels to switch the background.';lastFrame=-1}
  function describeChunk(){if(!cluster)return;const c=cluster.chunks.get(hovered);const total=chunkPicks.size;chunkStatus.textContent=(total?total+' selected · ':'')+(c?families[c.family]+' chunk '+(c.id+1)+' · '+c.cells.length+' blocks':'Hover or click to outline a chunk. Pixels switches the background.')}
  function beginChunks(picks=[]){
@@ -340,10 +355,10 @@ function createStudy(root){
   return {name,family:families[c.family]};
  }
  function pick(u,v){if(!chunkMode||!cluster)return;const id=pointId(u,v);if(id<0)return;if(chunkPicks.has(id))chunkPicks.delete(id);else chunkPicks.add(id);chunkFiltering=chunkPicks.size>0;lastFrame=-1;describeChunk();queue()}
- function drawHover(ctx,x,y,iw,ih){
+ function drawHover(ctx,x,y,iw,ih,guideAlpha=1){
   if((!chunkMode&&!previewHover)||!cluster)return;
   const ids=new Set(chunkMode?chunkPicks:[]);if(hovered>=0)ids.add(hovered);
-  ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=showMosaic?1:3;ctx.lineJoin='round';ctx.beginPath();
+  ctx.save();ctx.globalAlpha*=guideAlpha;ctx.strokeStyle='#fff';ctx.lineWidth=showMosaic?1:3;ctx.lineJoin='round';ctx.beginPath();
   for(const id of ids){const c=cluster.chunks.get(id);if(!c)continue;for(const [a,b,d,e] of c.edges){ctx.moveTo(x+a*iw/chunkW,y+b*ih/chunkH);ctx.lineTo(x+d*iw/chunkW,y+e*ih/chunkH)}}
   ctx.stroke();ctx.restore();
  }
@@ -368,7 +383,7 @@ function createStudy(root){
   return {w:rw,h:rh,total,ids,tiles,arrival,stats,swatches:representativeSwatches(raw,source.width,source.height,classifyFine)};
  }
  function prepare(source,groups,selection=null,chunkState=null,entryDelay=0){
-  reverseTime=null;resetDropouts();sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;
+  resetSelectionGrowth();reverseTime=null;resetDropouts();sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;
   if(!reference)reference=buildReference(source,groups);
   const master=reference;
   let localArrival;
@@ -507,11 +522,11 @@ function createStudy(root){
   if(time<0&&!selection)return;
   const sw=Math.min(source.width,Math.max(1,Math.ceil(iw*Math.min(devicePixelRatio||1,2)))),sh=Math.max(1,Math.round(sw*source.height/source.width));
   if(textureSurface.width!==sw||textureSurface.height!==sh){textureSurface.width=sw;textureSurface.height=sh;textureFrame=-1}
-  const bucket=selection?1000:Math.floor(time*64);
+  const bucket=selection?selectionBucket:Math.floor(time*64);
   if(textureFrame!==bucket){
    textureFrame=bucket;
    const mask=tm.createImageData(w,h);
-   for(let i=0;i<labels.length;i++)mask.data[i*4+3]=(selection?chosen.has(labels[i]):arrivalTime[i]<=time)?255:0;
+   for(let i=0;i<labels.length;i++)mask.data[i*4+3]=(selection?selectionCellVisible(i):arrivalTime[i]<=time)?255:0;
    tm.putImageData(mask,0,0);
    ts.globalCompositeOperation='source-over';ts.clearRect(0,0,sw,sh);
    ts.imageSmoothingEnabled=false;ts.drawImage(textureMask,0,0,sw,sh);
@@ -519,9 +534,9 @@ function createStudy(root){
   }
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(textureSurface,x,y,iw,ih);ctx.restore();
  }
- function draw(ctx,source,x,y,iw,ih){
+ function draw(ctx,source,x,y,iw,ih,guideAlpha=1){
   if(!labels){ctx.drawImage(source,x,y,iw,ih);return}
-  let time=-1;
+  let time=-1;const selecting=filtering&&selectionTiming();
   if(playing){
    const elapsed=performance.now()-started-150;
    time=elapsed/schedule.unit;
@@ -536,24 +551,24 @@ function createStudy(root){
    }
   }
   ctx.save();ctx.imageSmoothingEnabled=false;
-  if(chunkMode&&!showMosaic){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih);return}
-  if(!playing&&!filtering&&!chunkFiltering){ctx.imageSmoothingEnabled=!showMosaic;ctx.drawImage(showMosaic?map:source,x,y,iw,ih);if(!showMosaic)drawDropouts(ctx,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih);return}
+  if(chunkMode&&!showMosaic){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih,guideAlpha);return}
+  if(!playing&&!filtering&&!chunkFiltering){ctx.imageSmoothingEnabled=!showMosaic;ctx.drawImage(showMosaic?map:source,x,y,iw,ih);if(!showMosaic)drawDropouts(ctx,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih,guideAlpha);return}
   ctx.fillStyle='#000';ctx.fillRect(x,y,iw,ih);
   if(!playing){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.imageSmoothingEnabled=false;ctx.fillStyle='rgba(0,0,0,.87)';ctx.fillRect(x,y,iw,ih)}
   if(fineMode&&filtering&&!playing){drawTexture(ctx,source,x,y,iw,ih,0,true)}
   else if(time>=0||filtering||chunkFiltering){
-   const bucket=chunkFiltering?2000:filtering?1000:Math.min(active.length*64,Math.floor(time*64));
+   const bucket=chunkFiltering?2000:filtering?selectionBucket:Math.min(active.length*64,Math.floor(time*64));
    if(lastFrame!==bucket){
     lastFrame=bucket;
     const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
-    for(let i=0;i<labels.length;i++)frame.data[i*4+3]=chunkFiltering?(chunkPicks.has(chunkRaster[i])?255:0):filtering?(chosen.has(labels[i])?255:0):(arrivalTime[i]<=time?255:0);
+    for(let i=0;i<labels.length;i++)frame.data[i*4+3]=chunkFiltering?(chunkPicks.has(chunkRaster[i])?255:0):filtering?(selectionCellVisible(i)?255:0):(arrivalTime[i]<=time?255:0);
     cc.putImageData(frame,0,0);if(playing)updateTrails(frame);
    }
    if(playing&&!reduced.matches)drawGrowthTrails(ctx,x,y,iw,ih);
    ctx.drawImage(cells,x,y,iw,ih);
   }
   if(playing&&textured)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
-  ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
+  ctx.restore();drawHover(ctx,x,y,iw,ih,guideAlpha);if(playing||selecting)queue();
  }
  function reverseDraw(ctx,source,x,y,iw,ih,progress){
   if(!labels||!schedule)return;
