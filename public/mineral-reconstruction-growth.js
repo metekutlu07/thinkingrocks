@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=31';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=40';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -189,7 +189,7 @@ function createStudy(root){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  // Separate low-resolution optical loss mask. It never modifies specimen pixels or classification.
  const lossMask=document.createElement('canvas'),lossCtx=lossMask.getContext('2d');
- let dropouts=[],nextDropout=0,lossFrame=null,lossBucket=-1,reverseTime=null;
+ let dropouts=[],nextDropout=0,lossFrame=null,lossBucket=-1,reverseTime=null,reverseArrival=null,reverseTail=0;
  const lossClamp=n=>Math.max(0,Math.min(1,n));
  const lossSmooth=n=>{n=lossClamp(n);return n*n*(3-2*n)};
  const lossHash=(x,y,s)=>{let n=Math.imul(x+731,0x45d9f3b)^Math.imul(y+271,0x27d4eb2d)^Math.imul(s+31,0x165667b1);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296};
@@ -488,6 +488,10 @@ function createStudy(root){
   active=master.stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
   const rendered=new Set(labels);
   schedule=scheduleGrowth(labels,active.filter(({id})=>rendered.has(id)),localArrival);arrivalTime=schedule.times;prepareTrails();
+  // Give coincident seed pixels independent sub-unit disappearance times.
+  // Reserve about 300 ms for the last discrete blocks, not a full-image fade.
+  reverseTail=300/schedule.unit;
+  reverseArrival=Float32Array.from(arrivalTime,(t,i)=>t-Math.max(0,1-t/(reverseTail*1.6))*reverseTail*(.12+.78*growthNoise(i%w,(i/w)|0,991)));
   const swatches=master.swatches;
   // A global optical colour mask appears once, under the strongest registered
   // association. Shared colours are not mineral-specific chemical detections.
@@ -573,13 +577,13 @@ function createStudy(root){
  }
  function reverseDraw(ctx,source,x,y,iw,ih,progress){
   if(!labels||!schedule)return;
-  resetDropouts();reverseTime=(1-lossClamp(progress))*(schedule.end+TEXTURE_LAG);
+  resetDropouts();const total=schedule.end+TEXTURE_LAG;reverseTime=total-lossClamp(progress)*(total+reverseTail);
   if(progress>=1)return;
-  const time=reverseTime,bucket=Math.floor(time*64);
+  const time=reverseTime,bucket=100000+Math.floor(time*128);
   if(lastFrame!==bucket){
    lastFrame=bucket;
    const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
-   for(let i=0;i<labels.length;i++)frame.data[i*4+3]=arrivalTime[i]<=time?255:0;
+   for(let i=0;i<labels.length;i++)frame.data[i*4+3]=reverseArrival[i]<=time?255:0;
    cc.putImageData(frame,0,0);updateTrails(frame);
   }
   ctx.save();ctx.imageSmoothingEnabled=false;
@@ -595,8 +599,8 @@ function createStudy(root){
   if(!schedule||!textured||filtering||chunkFiltering||chunkMode||reduced.matches)return -1;
   const elapsed=reverseTime===null?performance.now()-started-150:reverseTime*schedule.unit;
   const i=Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w)));
-  const age=elapsed-arrivalTime[i]*schedule.unit;
-  return reverseTime!==null&&age>=0?age+1400*reverseTime/(schedule.end+TEXTURE_LAG):age;
+  const age=elapsed-(reverseTime===null?arrivalTime[i]:reverseArrival[i])*schedule.unit;
+  return reverseTime!==null&&age>=0?age+1400*Math.max(0,reverseTime)/(schedule.end+TEXTURE_LAG):age;
  }
  return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }

@@ -179,10 +179,36 @@ export function installMineralAtlas(root,experiment=null){
  // is the same size as the corresponding growth cell, and all movement is discrete.
  const depth=document.createElement('canvas');depth.className='tr-depth-filaments';depth.setAttribute('aria-hidden','true');canvas.after(depth);depth.hidden=true;
  const dc=depth.getContext('2d'),volume=document.createElement('canvas'),vc=volume.getContext('2d');
- let edgeKey='',depthActive=false,lastDepthDraw=-Infinity,depthBuffer=null,edgeCells=[];
+ let edgeKey='',depthActive=false,lastDepthDraw=-Infinity,depthBuffer=null,edgeCells=[],contourKey='',contourPath=null,lastContourDraw=-Infinity;
  const hashDepth=(n,seed)=>{let k=Math.imul(n+1,0x45d9f3b)^Math.imul(seed+31,0x27d4eb2d);k=Math.imul(k^(k>>>16),0x45d9f3b);return ((k^(k>>>16))>>>0)/4294967296};
  const smoothDepth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
  const depthNoise=(p,seed)=>{const k=Math.floor(p),t=smoothDepth(p-k);return hashDepth(k,seed)*(1-t)+hashDepth(k+1,seed)*t};
+ // The far edges lose actual square image blocks in place. No shifted image or new
+ // material is drawn outside the original bounds; only the silhouette changes.
+ function drawContour(x,y,iw,ih){
+  if(reducedMotion.matches)return;
+  const {w:gw,h:gh}=experiment?.gridSize?.()||{w:128,h:128},dx=iw/gw,dy=ih/gh;
+  const now=performance.now(),key=[index,x,y,iw,ih,gw,gh].join('/');
+  if(!contourPath||key!==contourKey||now-lastContourDraw>=150){
+   contourKey=key;lastContourDraw=now;contourPath=new Path2D();
+   const t=now/3900,epoch=Math.floor(t),blend=smoothDepth(t-epoch);
+   for(let side=0;side<2;side++){
+    const count=side?gh:gw, max=Math.max(2,Math.round(Math.min(gw,gh)*.045)),seed=index*47+side*997+6151;
+    const field=(p,sc,offset)=>depthNoise(p*sc,seed+offset+epoch*1013)*(1-blend)+depthNoise(p*sc,seed+offset+(epoch+1)*1013)*blend;
+    for(let i=0;i<count;i++){
+     const p=i/count,broad=field(p,9,0),detail=field(p,33,197);
+     const amount=Math.max(0,Math.min(1,(broad-.19)*1.25+(detail-.5)*.38));
+     const n=Math.floor(max*amount+(.32*hashDepth(i,seed)));
+     if(n>0){if(side)contourPath.rect(x+iw-n*dx,y+i*dy,n*dx+.15,dy+.15);else contourPath.rect(x+i*dx,y,dx+.15,n*dy+.15)}
+     if(n>0&&field(p,49,621)>.76&&hashDepth(i,seed+31)>.55){
+      if(side)contourPath.rect(x+iw-(n+2)*dx,y+i*dy,dx+.15,dy+.15);
+      else contourPath.rect(x+i*dx,y+(n+1)*dy,dx+.15,dy+.15);
+     }
+    }
+   }
+  }
+  ctx.save();ctx.fillStyle='#000';ctx.fill(contourPath);ctx.restore();
+ }
  function drawDepth(x,y,iw,ih,w,h){
   const d=Math.min(iw*.11,x-6,h-y-ih-16,52),gridSize=experiment?.gridSize?.()||{w:128,h:128},gw=gridSize.w,gh=gridSize.h,dx=iw/gw,dy=ih/gh;
   const maxSteps=Math.floor(d/Math.max(dx,dy));if(maxSteps<1){depth.hidden=true;return}
@@ -229,7 +255,7 @@ export function installMineralAtlas(root,experiment=null){
   dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();
  }
- setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(swap)return;if(experiment?.tickDropouts?.()&&!frame&&!entryPending&&!sampleReveal)drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
+ setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(swap)return;const dropout=experiment?.tickDropouts?.();if(!frame&&!entryPending&&!sampleReveal&&(dropout||depthActive&&!reducedMotion.matches&&performance.now()-lastContourDraw>=150))drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
@@ -317,7 +343,7 @@ export function installMineralAtlas(root,experiment=null){
    if(entryAge>=LABEL_TIME&&!root.classList.contains('tr-atlas-labels-ready'))root.classList.add('tr-atlas-labels-ready');
    if(!entering&&!root.classList.contains('tr-atlas-object-ready')){root.classList.add('tr-atlas-object-ready');experiment?.startEntry?.(0)}
   }
-  if(!entering&&photo&&pixels&&iw>0&&ih>0){if(swap?.phase==='image'){experiment?.reverseDraw?.(ctx,sample,x,y,iw,ih,swap.progress)}else (experiment?experiment.draw(ctx,sample,x,y,iw,ih,guideAlpha):ctx.drawImage(sample,x,y,iw,ih));depthActive=swap?.phase==='image'?swap.progress<1:!experiment||experiment.hasEdgeTrails?.();if(depthActive)drawDepth(x,y,iw,ih,w,h);else depth.hidden=true}else{depthActive=false;depth.hidden=true}
+  if(!entering&&photo&&pixels&&iw>0&&ih>0){if(swap?.phase==='image'){experiment?.reverseDraw?.(ctx,sample,x,y,iw,ih,swap.progress)}else (experiment?experiment.draw(ctx,sample,x,y,iw,ih,guideAlpha):ctx.drawImage(sample,x,y,iw,ih));depthActive=swap?.phase==='image'?swap.progress<1:!experiment||experiment.hasEdgeTrails?.();if(depthActive){drawContour(x,y,iw,ih);drawDepth(x,y,iw,ih,w,h)}else depth.hidden=true}else{depthActive=false;depth.hidden=true}
   if(!photo||!pixels||iw<=0||ih<=0)return;
   // Common physical grid. Major crosses are kept away from ruler labels
   // and the frame boundaries; the calibrated zero remains the image origin.
@@ -415,7 +441,7 @@ export function installMineralAtlas(root,experiment=null){
    if(entryElapsed<ENTRY_DURATION||experiment?.isGrowing?.())return;
    if(!root.classList.contains('tr-atlas-data-ready')){ignitionStart=performance.now();showHint();drawPalette();root.classList.add('tr-atlas-data-ready');const token=request;setTimeout(()=>{if(token===request)clearEntry()},PIXEL_ENTRY_DURATION)}
   }
-  if(sampleReveal){if(experiment?.isGrowing?.())return;if(!ignitionStart){ignitionStart=performance.now();const token=request;setTimeout(()=>{if(token===request)sampleReveal=false},PIXEL_ENTRY_DURATION)}}
+  if(sampleReveal&&!ignitionStart){ignitionStart=performance.now()+150;const token=request;setTimeout(()=>{if(token===request)sampleReveal=false},PIXEL_ENTRY_DURATION+150)}
   drawPalette();material();
   const hud=$('#atlas-chunk-label'),info=experiment?.hoverInfo?.();
   hud.hidden=!info;
