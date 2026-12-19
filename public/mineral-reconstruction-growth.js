@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=2';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=3';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
 const families=['Pink','Green','Yellow','Red','Orange','Cyan','Blue','Violet','Brown','Neutral','Dark'];
@@ -153,7 +153,7 @@ function createStudy(root){
  const mc=map.getContext('2d'),cc=cells.getContext('2d'),tm=textureMask.getContext('2d'),ts=textureSurface.getContext('2d');
  const fineButton=root.querySelector('#atlas-fine'),largeButton=root.querySelector('#atlas-large'),multiButton=root.querySelector('#atlas-multiple'),modeHint=root.querySelector('#atlas-mode-hint');
  const textureButton=root.querySelector('#atlas-texture'),toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
- let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null;
+ let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,previewHover=false,hoverU=null,hoverV=null,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
  function reset(){resetChunks();sourceRef=groupsRef=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();allButton.textContent='Select all';allButton.setAttribute('aria-pressed','false');message('Preparing colour classification…')}
@@ -191,7 +191,7 @@ function createStudy(root){
  }
  fineButton.onclick=()=>switchMode(true);largeButton.onclick=()=>switchMode(false);
  allButton.onclick=()=>{if(!labels)return;if(chosen.size===active.length&&filtering)chosen.clear();else{chosen.clear();active.forEach(({id})=>chosen.add(id))}updateSelection()};
- function resetChunks(){chunkMode=false;chunkFiltering=false;chunkPicks.clear();hovered=-1;pickButton.setAttribute('aria-pressed','false');chunkStatus.textContent='Hover or select chunks. Use Pixels to switch the background.';lastFrame=-1}
+ function resetChunks(){chunkMode=false;chunkFiltering=false;chunkPicks.clear();hovered=-1;previewHover=false;hoverU=hoverV=null;pickButton.setAttribute('aria-pressed','false');chunkStatus.textContent='Hover or select chunks. Use Pixels to switch the background.';lastFrame=-1}
  function describeChunk(){if(!cluster)return;const c=cluster.chunks.get(hovered);const total=chunkPicks.size;chunkStatus.textContent=(total?total+' selected · ':'')+(c?families[c.family]+' chunk '+(c.id+1)+' · '+c.cells.length+' blocks':'Hover or click to outline a chunk. Pixels switches the background.')}
  function beginChunks(picks=[]){
   if(playing)showMosaic=!textured;
@@ -200,11 +200,26 @@ function createStudy(root){
  }
  pickButton.onclick=()=>{if(!cluster)return;if(chunkMode){resetChunks();message(showMosaic?(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'):'Original micrograph');queue()}else beginChunks()};
  function pointId(u,v){return cluster&&u!=null&&v!=null?cluster.chunkIds[Math.min(chunkH-1,Math.max(0,Math.floor(v*chunkH)))*chunkW+Math.min(chunkW-1,Math.max(0,Math.floor(u*chunkW)))]:-1}
- function hover(u,v){if(!chunkMode)return;const id=pointId(u,v);if(hovered!==id){hovered=id;describeChunk();queue()}}
+ function hover(u,v,preview=false){
+  if(!chunkMode&&!preview&&!previewHover)return;
+  const id=pointId(u,v),changed=id!==hovered||previewHover!==preview;
+  previewHover=preview&&id>=0;hovered=id;hoverU=u;hoverV=v;
+  if(changed){if(chunkMode)describeChunk();queue()}
+ }
+ function hoverInfo(){
+  if(!cluster||hovered<0||(!chunkMode&&!previewHover))return null;
+  const c=cluster.chunks.get(hovered);if(!c)return null;
+  let name=null,best=Infinity;
+  for(const group of groupsRef||[])for(const [u,v] of group.points){
+   if(pointId(u,v)!==hovered)continue;
+   const d=Math.hypot(u-hoverU,v-hoverV);if(d<best){best=d;name=group.name}
+  }
+  return {name,family:families[c.family]};
+ }
  function pick(u,v){if(!chunkMode||!cluster)return;const id=pointId(u,v);if(id<0)return;if(chunkPicks.has(id))chunkPicks.delete(id);else chunkPicks.add(id);chunkFiltering=chunkPicks.size>0;lastFrame=-1;describeChunk();queue()}
  function drawHover(ctx,x,y,iw,ih){
-  if(!chunkMode||!cluster)return;
-  const ids=new Set(chunkPicks);if(hovered>=0)ids.add(hovered);
+  if((!chunkMode&&!previewHover)||!cluster)return;
+  const ids=new Set(chunkMode?chunkPicks:[]);if(hovered>=0)ids.add(hovered);
   ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=showMosaic?1:3;ctx.lineJoin='round';ctx.beginPath();
   for(const id of ids){const c=cluster.chunks.get(id);if(!c)continue;for(const [a,b,d,e] of c.edges){ctx.moveTo(x+a*iw/chunkW,y+b*ih/chunkH);ctx.lineTo(x+d*iw/chunkW,y+e*ih/chunkH)}}
   ctx.stroke();ctx.restore();
@@ -374,6 +389,6 @@ function createStudy(root){
   if(playing&&textured)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
   ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,hover,pick,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));

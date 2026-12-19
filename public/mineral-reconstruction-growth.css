@@ -60,3 +60,21 @@
  #minerals #atlas-swatch{width:22px;height:22px}
  #minerals .tr-pixel-sample>div{font-size:7px}
 }
+
+/* Outer ruler gutters and local touch identification. */
+#minerals .tr-instrument-hint{bottom:27px;left:8px;right:43px;background:none}
+#minerals .tr-chunk-label{position:absolute;z-index:1;top:5px;left:12px;right:44px;pointer-events:none;color:#fff;line-height:1.25;font:11px/1.25 ui-monospace,monospace}
+#minerals .tr-chunk-label[hidden]{display:none}
+#minerals .tr-chunk-label strong,#minerals .tr-chunk-label small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+#minerals .tr-chunk-label small{font-size:9px;color:#ddd}
+@media(max-width:700px) and (orientation:portrait){
+ #minerals .tr-instrument-hint{bottom:29px;left:6px;right:43px;font-size:clamp(7px,2.1vw,9px);line-height:1.25}
+ #minerals .tr-instrument-hint span{display:block;white-space:nowrap}
+ #minerals .tr-pixel-sample>div{grid-template-columns:7ch 19ch minmax(0,1fr);column-gap:7px;grid-template-rows:auto;font-size:clamp(7px,2.1vw,9px)}
+ #minerals #atlas-rgb,#minerals #atlas-xy{min-width:0;white-space:nowrap}
+ #minerals .tr-instrument-tabs button{font-size:clamp(9px,2.7vw,12px)}
+}
+@media(max-width:350px) and (orientation:portrait){
+ #minerals .tr-pixel-sample>div{grid-template-columns:7ch minmax(0,1fr);grid-template-rows:auto auto;gap:2px 6px}
+ #minerals #atlas-xy{grid-column:1/-1}
+}
