@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=65';
+import {installMineralAtlas,mineralFormula} from '/mineral-atlas-growth.js?v=66';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -151,7 +151,7 @@ function identifyChunks(labels,w,h){
 
 function createStudy(root){
  const list=root.querySelector('#atlas-families'),phase=root.querySelector('#atlas-phase'),replay=root.querySelector('#atlas-replay'),allButton=root.querySelector('#atlas-all-colors');
- const mapStatus=root.querySelector('#atlas-map-status');
+ const mapStatus=root.querySelector('#atlas-map-status'),singleButton=root.querySelector('#atlas-single');
  const map=makeCanvas(),cells=makeCanvas(),textureMask=makeCanvas(),textureSurface=makeCanvas();
  const trailA=makeCanvas(),trailB=makeCanvas(),ta=trailA.getContext('2d'),tb=trailB.getContext('2d');
  let trailMask=null,trailFrameA=null,trailFrameB=null;
@@ -298,7 +298,7 @@ function createStudy(root){
   if(!chosen.size){mapStatus.textContent='No colours selected';return}
   const pct=(100*active.reduce((sum,{s,id})=>sum+(chosen.has(id)?s.count:0),0)/(reference?.total||w*h)).toFixed(1)+'%';
   const group=groupButtons.find(({ids})=>ids.length===chosen.size&&ids.every(id=>chosen.has(id)));
-  mapStatus.textContent=(chosen.size===1?families[[...chosen][0]]:group?group.name:chosen.size+' colours') + ': '+pct+' of sample';
+  mapStatus.textContent=(chosen.size===1?families[[...chosen][0]]:group?group.name:chosen.size+' colours') + ': '+pct+' of image area';
  }
  function updateSelection(){startSelectionGrowth();resetChunks();playing=false;filtering=true;lastFrame=textureFrame=-1;showMosaic=true;toggle.setAttribute('aria-pressed','true');message(chosen.size===0?'No colours selected':chosen.size===active.length?'All colour families selected':chosen.size===1?families[[...chosen][0]]+(fineMode?' · fine surface mask':' · solid block surface'):chosen.size+' colour families selected');syncButtons();queue()}
  function selectGroup(ids){
@@ -315,11 +315,15 @@ function createStudy(root){
   updateSelection();
  }
  multiButton.onclick=()=>{
-  multiple=!multiple;multiButton.setAttribute('aria-pressed',String(multiple));
+  setMultiple(!multiple);
+ };
+ function setMultiple(enabled){
+  multiple=enabled;multiButton.setAttribute('aria-pressed',String(multiple));singleButton?.setAttribute('aria-pressed',String(!multiple));
   if(!multiple&&filtering&&chosen.size>1&&chosen.size!==active.length){
    const last=[...chosen].pop();chosen.clear();chosen.add(last);updateSelection();
   }
- };
+ }
+ if(singleButton)singleButton.onclick=()=>setMultiple(false);
  function switchMode(fine){
   if(fineMode===fine)return;
   const selection=filtering?{ids:[...chosen],all:chosen.size===active.length}:null;
@@ -513,7 +517,7 @@ function createStudy(root){
    const row=document.createElement('div');row.className='tr-compact-row';if(group.entries.length>=5)row.classList.add('tr-compact-wide');
    const groupButton=document.createElement('button');groupButton.type='button';groupButton.className='tr-compact-group';groupButton.textContent=group.name;groupButton.setAttribute('aria-pressed','false');
    const ids=group.entries.map(({id})=>id);groupButton.title='Reveal associated optical colours';groupButton.onclick=()=>selectGroup(ids);
-   const formula=document.createElement('span');formula.className='tr-compact-formula';formula.textContent=formulas[group.name]||'';formula.hidden=!formula.textContent;
+   const formula=document.createElement('span');formula.className='tr-compact-formula';formula.textContent=mineralFormula(group.name);formula.hidden=!formula.textContent;
    const squares=document.createElement('div');squares.className='tr-compact-swatches';
    for(const {s,id} of group.entries){
     const button=document.createElement('button');button.type='button';button.className='tr-compact-swatch';button.setAttribute('aria-pressed','false');
