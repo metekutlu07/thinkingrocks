@@ -196,28 +196,28 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
    Draw the actual outer edges independently, rather than clipping the whole grid. */
 /* The flat data plane stays crisp. Only separate light fields are blurred. */
 #minerals #atlas-palette{position:relative;isolation:isolate;overflow:visible}
-#minerals #atlas-palette>i{background:var(--atlas-cell,#000);box-shadow:none}
+#minerals #atlas-palette>i{background:var(--atlas-cell,#000);box-shadow:none;transition:transform .28s ease-in-out}
 #minerals #atlas-palette>.tr-palette-bloom{
  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;
  mix-blend-mode:screen;image-rendering:auto;display:block;
 }
-#minerals #atlas-palette>.tr-bloom-near{filter:blur(2.4px);opacity:.94}
-#minerals #atlas-palette>.tr-bloom-far{filter:blur(9px);opacity:.62}
+#minerals #atlas-palette>.tr-bloom-near{filter:blur(2.9px);opacity:1}
+#minerals #atlas-palette>.tr-bloom-far{filter:blur(10px);opacity:.83}
 #minerals .tr-instrument-grid{position:relative;isolation:isolate;text-shadow:.3px 0 #f35f8429,-.3px 0 #60c6ff29}
-#minerals .tr-instrument-grid::after{
- content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
- background-image:var(--atlas-grain,none),
- repeating-linear-gradient(0deg,#00000008 0px,#00000008 .6px,transparent 1px,transparent 4px),
- radial-gradient(ellipse at 0% 0%,#a3475420,transparent 22%),
- radial-gradient(ellipse at 100% 0%,#286b9425,transparent 20%),
- radial-gradient(ellipse at 0% 100%,#1d548926,transparent 20%),
- radial-gradient(ellipse at 100% 100%,#a75d3225,transparent 23%);
- background-size:128px 128px,auto,auto,auto,auto,auto;opacity:.65;
+/* Glass sits above the entire page, not inside the instrument's frame. */
+.tr-crt-defs{position:absolute;width:0;height:0;pointer-events:none;overflow:hidden}
+body[data-public-view="minerals"] main.tr-crt-screen{filter:url(#tr-crt-lens);background:#000}
+body[data-public-view="minerals"] .tr-crt-glass{position:fixed;inset:0;z-index:10000;pointer-events:none;overflow:hidden;
+ background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0px,rgba(0,0,0,.16) .65px,transparent 1px,transparent 4px),
+ repeating-linear-gradient(0deg,#00000013 0px,#00000013 .6px,transparent 1px,transparent 3px),
+ radial-gradient(ellipse at center,transparent 57%,rgba(0,0,0,.44) 100%);
 }
-/* Peripheral refraction of the screen's light, not of its measured geometry. */
-#minerals .tr-instrument-grid::after{
- box-shadow:inset 4px 3px 13px -10px #ff627c88,inset -4px -3px 13px -10px #5ac6ff88;
+body[data-public-view="minerals"] .tr-crt-glass::before{content:"";position:absolute;inset:-20px;pointer-events:none;
+ background-image:var(--atlas-grain,none);background-size:128px 128px;opacity:.72;
 }
+@keyframes tr-crt-grain{0%{transform:translate(0,0)}20%{transform:translate(-9px,5px)}40%{transform:translate(7px,-11px)}60%{transform:translate(-12px,-6px)}80%{transform:translate(10px,9px)}100%{transform:translate(0,0)}}
+@media(prefers-reduced-motion:no-preference){body[data-public-view="minerals"] .tr-crt-glass::before{animation:tr-crt-grain .55s steps(1,end) infinite}}
+@media(prefers-reduced-motion:reduce){#minerals #atlas-palette>i{transition:none}}
 @keyframes tr-atlas-cell-pulse{
  0%,100%{filter:brightness(1) saturate(1) hue-rotate(0deg)}
  48%{filter:brightness(1.38) saturate(1.26) hue-rotate(13deg)}
@@ -235,9 +235,6 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
  #minerals:not(.tr-atlas-entering) #atlas-palette>i.tr-cell-pulse{animation:tr-atlas-cell-pulse var(--atlas-effect-duration,2.4s) ease-in-out}
  #minerals:not(.tr-atlas-entering) #atlas-palette>i.tr-cell-dropout{animation:tr-atlas-cell-dropout var(--atlas-effect-duration,.45s) ease-in-out}
  #minerals:not(.tr-atlas-entering) #atlas-palette>i.tr-cell-overlight{animation:tr-atlas-cell-overlight var(--atlas-effect-duration,.65s) ease-in-out}
- #minerals.tr-atlas-entering #atlas-palette>.tr-palette-bloom{opacity:0}
- #minerals.tr-atlas-entering.tr-atlas-data-ready #atlas-palette>.tr-bloom-near{--bloom-opacity:.94;animation:tr-atlas-bloom-in 1.15s ease .18s both}
- #minerals.tr-atlas-entering.tr-atlas-data-ready #atlas-palette>.tr-bloom-far{--bloom-opacity:.62;animation:tr-atlas-bloom-in 1.15s ease .18s both}
 }
 @keyframes tr-atlas-divider-in{from{border-color:transparent}to{border-color:#555}}
 @keyframes tr-atlas-panel-in{from{opacity:0}to{opacity:1}}
