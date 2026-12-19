@@ -1,0 +1,19 @@
+/* One black compositing surface, with a staged Home transition. */
+html{background:#000}
+html.tr-route-boot body{opacity:0!important;transition:none!important}
+html.tr-route-body-fade body{transition:opacity 460ms ease!important}
+html.tr-route-black-out body{opacity:0!important;transition:opacity 420ms ease!important;pointer-events:none}
+html.tr-route-home-text-fade body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){
+ transition:opacity 650ms ease!important;
+}
+html.tr-route-home-text-hidden body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){
+ opacity:0!important;pointer-events:none!important;
+}
+/* The existing caption keyframe keeps running underneath the route fade. */
+html.tr-route-home-text-fade:not(.tr-route-home-text-hidden) body.archive-page[data-public-view="public-home"] #public-home>.tr-mineral-caption[data-ready=true]:not(.tr-caption-changing){opacity:1!important}
+html.tr-route-atlas-header-fade body[data-public-view="minerals"] .tr-experiment-header{transition:opacity 430ms ease!important}
+html.tr-route-atlas-header-hidden body[data-public-view="minerals"] .tr-experiment-header{opacity:0!important;pointer-events:none!important}
+@media(prefers-reduced-motion:reduce){
+ html.tr-route-body-fade body,html.tr-route-black-out body,html.tr-route-atlas-header-fade body[data-public-view="minerals"] .tr-experiment-header,
+ html.tr-route-home-text-fade body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){transition:none!important}
+}

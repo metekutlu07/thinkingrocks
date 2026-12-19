@@ -82,15 +82,15 @@ async function showScene(next,push=true,destination){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=80');
+   if(!archiveModule)archiveModule=import('/archive.js?v=81');
    await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
   }
   if(next==='archive'||next==='studio')sessionStorage.setItem('tr-entered','1');
-  scene=next;window.scrollTo(0,0);
+  scene=next;window.scrollTo(0,0);if(next!=='archive')void window.TRPageTransition?.reveal(next);
 
- }catch(e){console.error(e);document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;scene='controls';}
+ }catch(e){console.error(e);document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;scene='controls';void window.TRPageTransition?.reveal('controls',true);}
  finally{changing=false}
 }
 const sceneForLocation=()=>new URLSearchParams(location.search).get('scene')==='studio'?'studio':location.pathname.replace(/\/$/,'')==='/controls'?'controls':'archive';
@@ -102,7 +102,7 @@ const sceneForLocation=()=>new URLSearchParams(location.search).get('scene')==='
   fullHost=document.createElement('iframe');fullHost.id='tr-fullscreen-host';fullHost.title='Thinking Rocks';fullHost.allow='fullscreen';fullHost.src=url.pathname+url.search+url.hash;
   document.body.className='tr-fullscreen-host-page';
   for(const id of ['entry-gate','archive-scene','studio-scene']) $(id).hidden=true;
-  document.body.append(fullHost);scene='host';
+  document.body.append(fullHost);scene='host';window.TRPageTransition?.hostReady();
   const syncLocation=()=>{try{const u=fullHost.contentWindow.location;if(u.origin===location.origin&&(u.pathname+u.search+u.hash!==location.pathname+location.search+location.hash))history.replaceState({scene:'host'},'',u.pathname+u.search+u.hash)}catch{}};
   fullHost.addEventListener('load',syncLocation);
   setInterval(syncLocation,350);
@@ -129,9 +129,12 @@ document.addEventListener('click',e=>{
 });
 window.addEventListener('popstate',()=>{if(!fullHost)void showScene(sceneForLocation(),false)});
 document.addEventListener('studio-signed-out',()=>{document.dispatchEvent(new Event('studio-access'))});
-// Restore the original welcome controls once per browsing session, but do
-// not intercept direct links to public sections or returning home within the site.
-if(location.pathname==='/'&&!location.search&&!location.hash&&!sessionStorage.getItem('tr-entered')&&!(document.referrer&&new URL(document.referrer).origin===location.origin)){
+// Direct visits start at the welcome controls; internal Home navigation bypasses it.
+let returningHome=false;
+try{const stamp=Number(sessionStorage.getItem('tr-home-nav'));returningHome=stamp>0&&Date.now()-stamp<30000;sessionStorage.removeItem('tr-home-nav')}catch{}
+const backForward=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
+const plainRoot=[...new URLSearchParams(location.search).keys()].every(key=>key==='revision');
+if(!framed&&location.pathname==='/'&&plainRoot&&!location.hash&&!returningHome&&!backForward){
  history.replaceState({scene:'controls'},'','/controls');
 }
 void showScene(sceneForLocation(),false);

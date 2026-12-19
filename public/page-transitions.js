@@ -1,0 +1,73 @@
+/* Route choreography is independent of the Atlas renderer. Only compositor opacity changes. */
+(()=>{
+ const html=document.documentElement, reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const delay=ms=>new Promise(r=>setTimeout(r,reduced.matches?0:ms));
+ const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ const classes=['tr-route-boot','tr-route-black-out','tr-route-body-fade','tr-route-home-text-hidden','tr-route-home-text-fade','tr-route-atlas-header-hidden','tr-route-atlas-header-fade'];
+ let busy=false,replaying=false,serial=0,lastView=null,atlasPromise=null;
+ const clear=()=>html.classList.remove(...classes);
+ function hold(){html.classList.add('tr-route-boot');html.classList.remove('tr-route-black-out','tr-route-body-fade')}
+ function waitHome(){
+  const home=document.getElementById('public-home');
+  if(!home||home.classList.contains('tr-weave-ready'))return Promise.resolve();
+  return new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);observer.disconnect();resolve()};const observer=new MutationObserver(()=>{if(home.classList.contains('tr-weave-ready'))done()});observer.observe(home,{attributes:true,attributeFilter:['class']});timer=setTimeout(done,5000)});
+ }
+ async function reveal(view,force=false){
+  if(!force&&lastView===view&&!busy&&!html.classList.contains('tr-route-boot'))return;
+  if(!force&&lastView===view&&html.classList.contains('tr-route-revealing'))return;
+  lastView=view;const id=++serial;html.classList.add('tr-route-revealing');hold();
+  if(view==='public-home'){
+   html.classList.add('tr-route-home-text-hidden','tr-route-home-text-fade');
+   await waitHome();if(id!==serial)return;
+  }
+  await frame();if(id!==serial)return;
+  html.classList.add('tr-route-body-fade');html.classList.remove('tr-route-boot');
+  await delay(460);if(id!==serial)return;
+  if(view==='public-home'){
+   html.classList.remove('tr-route-home-text-hidden');await delay(650);if(id!==serial)return;
+  }
+  clear();html.classList.remove('tr-route-revealing');busy=false;
+ }
+ function atlasReady(project){
+  if(atlasPromise)return atlasPromise;
+  atlasPromise=(async()=>{
+   ++serial;lastView='minerals';
+   if(document.fonts?.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1400))]);
+   project?.();html.classList.add('tr-route-atlas-header-hidden','tr-route-atlas-header-fade');
+   await frame();html.classList.remove('tr-route-boot','tr-route-black-out');
+   await frame();html.classList.remove('tr-route-atlas-header-hidden');
+   await delay(430);html.classList.remove('tr-route-atlas-header-fade');busy=false;
+  })();
+  return atlasPromise;
+ }
+ const routePath=u=>u.pathname.replace(/\/$/,'')||'/';
+ const routes=new Set(['/','/project','/appalachian-diaries','/mineral-atlas','/studio','/controls']);
+ document.addEventListener('click',async e=>{
+  if(replaying||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+  const a=e.target.closest?.('a[href]');if(!a||a.download||a.target&&a.target!=='_self')return;
+  const u=new URL(a.href,location.href),path=routePath(u);
+  if(u.origin!==location.origin||u.hash||!routes.has(path)||path===routePath(location))return;
+  // The Enter gesture must retain its native fullscreen and audio activation.
+  if(document.body.classList.contains('controls-page'))return;
+  e.preventDefault();e.stopImmediatePropagation();if(busy)return;
+  busy=true;++serial;html.classList.remove('tr-route-revealing','tr-route-boot','tr-route-body-fade','tr-route-atlas-header-hidden','tr-route-atlas-header-fade');
+  if(document.body.dataset.publicView==='public-home'&&document.body.classList.contains('archive-page')){
+   html.classList.add('tr-route-home-text-fade','tr-route-home-text-hidden');
+   await delay(650);
+  }
+  html.classList.add('tr-route-black-out');await delay(420);await delay(45);
+  if(path==='/'&&!document.body.classList.contains('controls-page')&&(!document.querySelector('#archive-scene')||document.body.dataset.publicView==='minerals')){
+   try{sessionStorage.setItem('tr-home-nav',String(Date.now()))}catch{}
+  }
+  replaying=true;try{if(a.isConnected)a.click();else location.assign(u.href)}finally{replaying=false}
+  // A cancelled or failed navigation should never leave the current page black.
+  const ticket=serial;setTimeout(()=>{if(ticket===serial&&busy)reveal(lastView||document.body.dataset.publicView||'other',true)},5000);
+ },true);
+ function hostReady(){++serial;clear();html.classList.remove('tr-route-revealing');busy=false;lastView='host'}
+ window.TRPageTransition={reveal,atlasReady,hostReady};
+ document.addEventListener('DOMContentLoaded',()=>{
+  if(!document.body.dataset.shell&&document.body.classList.contains('studio-page'))void reveal('studio');
+ });
+ window.addEventListener('pageshow',e=>{if(e.persisted){busy=false;void reveal(document.body.dataset.publicView||lastView||'other',true)}});
+ setTimeout(()=>{if(html.classList.contains('tr-route-boot')&&!html.classList.contains('tr-route-revealing')&&!atlasPromise)void reveal(document.body.dataset.publicView||'other',true)},9000);
+})();
