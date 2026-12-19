@@ -158,55 +158,54 @@ export function installMineralAtlas(root,experiment=null){
  function syncMapLabels(){const res=$('.tr-map-resolution>span');res.textContent=desktopOptics.matches?'Mapping resolution':'Resolution';
   for(const button of root.querySelectorAll('.tr-map-control')){const span=button.querySelector('.tr-optical-text');const name=desktopOptics.matches&&button.dataset.desktopLabel?button.dataset.desktopLabel:button.dataset.mobileLabel;if(span.textContent!==name)span.textContent=name}}
  syncMapLabels();desktopOptics.addEventListener?.('change',()=>{syncMapLabels();scheduleGeometry()});
- const elementGrid=$('#atlas-elements'),elementSlots=[];
- if(elementGrid)for(let i=0;i<96;i++){
-  const slot=document.createElement('span'),ink=document.createElement('span');
-  slot.className='tr-element-slot';ink.className='tr-element-ink';
-  ink.style.setProperty('--element-opacity',String(.48+((i*19+7)%10)*.05));
-  slot.append(ink);elementGrid.append(slot);elementSlots.push(ink)
- }
+ const elementGrid=$('#atlas-elements'),elementCanvas=document.createElement('canvas'),elementCtx=elementCanvas.getContext('2d');
+ const elementSlots=Array.from({length:96},(_,i)=>({sym:'',opacity:.58+((i*19+7)%10)*.04,color:'#ddd'}));
+ let elementBox=null,elementPositions=[],elementFont=10;
+ if(elementGrid){elementGrid.append(elementCanvas);elementCanvas.className='tr-element-canvas'}
  const knownElements=new Set(['Si','O','Al','K','Na','Ca','Mg','Fe','Mn','H','F','Li','B','C','Cr','Ti']);
  function symbolsFor(name,file){const f=mineralFormula(name,file).split(' · ')[0];return /[₀-₉]/.test(f)?[...new Set((f.match(/[A-Z][a-z]?/g)||[]).filter(s=>knownElements.has(s)))]:[]}
- let elementKey='',elementPool=[],elementStep=0,elementMotion=0,lastElementXY='';
- // Match the three code columns to the first three chromatic columns.
- // Update at the symbol cadence, not every palette/animation frame.
+ let elementKey='',elementPool=[],elementStep=0,elementMotion=0,lastElementXY='',elementFile='',elementFallback=[];
+ function sizeElementCanvas(){
+  if(!elementGrid||!desktopOptics.matches)return;
+  const b=elementGrid.getBoundingClientRect();if(!b.width||!b.height)return;
+  elementBox=b;const dp=Math.min(devicePixelRatio||1,1.5),pad=16;
+  const w=Math.round((b.width+pad*2)*dp),h=Math.round((b.height+pad*2)*dp);
+  if(elementCanvas.width!==w||elementCanvas.height!==h){elementCanvas.width=w;elementCanvas.height=h}
+  elementCtx.setTransform(dp,0,0,dp,0,0);elementFont=Math.max(8,Math.min(12,innerWidth*.008));
+  elementPositions=elementSlots.map((_,i)=>{const x=b.width*((i%3)+.5)/3,y=b.height*(Math.floor(i/3)+.5)/32,p=localPoint(b,x,y),q=localPoint(b,x+1,y);return [p[0]+pad,p[1]+pad,Math.atan2(q[1]-p[1],q[0]-p[0])]});
+ }
  function tintElements(){
   if(!desktopOptics.matches||bloomCols!==4||!bloomRows||!cellColors.length)return;
   const bodyRows=Math.max(1,bloomRows-4);
   for(let i=0;i<elementSlots.length;i++){
-   const row=Math.min(bodyRows-1,Math.floor((Math.floor(i/3)+.5)*bodyRows/32)),idx=(i%3)*bloomRows+row;
-   const c=cellColors[idx];if(!c)continue;
-   const j=(idx+1)*4;
-   const rendered=paletteRGBA[j+3]>0?[paletteRGBA[j],paletteRGBA[j+1],paletteRGBA[j+2]]:c;
-   // A small luminance floor preserves legibility without bleaching saturated colors.
-   const peak=Math.max(...rendered),gain=Math.max(1,155/Math.max(1,peak));
-   const css='rgb('+rendered.map(v=>Math.min(255,Math.round((Math.min(255,v*gain)*.8+51)/4)*4)).join(',')+')',ink=elementSlots[i];
-   if(ink.dataset.tint!==css){ink.dataset.tint=css;ink.style.setProperty('--element-color',css)}
+   const row=Math.min(bodyRows-1,Math.floor((Math.floor(i/3)+.5)*bodyRows/32)),idx=(i%3)*bloomRows+row,c=cellColors[idx];if(!c)continue;
+   const j=(idx+1)*4,rr=paletteRGBA[j+3]?paletteRGBA[j]:c[0],gg=paletteRGBA[j+3]?paletteRGBA[j+1]:c[1],bb=paletteRGBA[j+3]?paletteRGBA[j+2]:c[2];
+   const gain=Math.max(1,175/Math.max(1,rr,gg,bb)),t=v=>Math.min(255,Math.round(Math.min(255,v*gain)*.8+51));
+   elementSlots[i].color='rgb('+t(rr)+','+t(gg)+','+t(bb)+')';
   }
+ }
+ function paintElements(){
+  if(!elementBox||!elementPositions.length)return;
+  const ec=elementCtx;ec.clearRect(0,0,elementBox.width+32,elementBox.height+32);ec.font=elementFont+'px ui-monospace,monospace';ec.textAlign='center';ec.textBaseline='middle';
+  for(let i=0;i<elementSlots.length;i++){const slot=elementSlots[i],p=elementPositions[i];if(!slot.sym)continue;ec.save();ec.translate(p[0],p[1]);ec.rotate(p[2]);ec.globalAlpha=slot.opacity;ec.fillStyle=slot.color;ec.fillText(slot.sym,0,0);ec.restore()}
  }
  function elementTick(){
-  if(!desktopOptics.matches||document.hidden||root.hidden||!elementGrid||!elementPool.length)return;
+  if(!desktopOptics.matches||document.hidden||root.hidden||!elementGrid||!elementPool.length||swap)return;
   const motion=performance.now()-elementMotion<260,amount=reducedMotion.matches?elementSlots.length:motion?30:14;
   for(let j=0;j<amount;j++){
-   const i=(elementStep*37+j*17)%elementSlots.length,ink=elementSlots[i],sym=elementPool[(elementStep*11+j*7+Math.floor(i/3)+Math.floor(Math.random()*elementPool.length))%elementPool.length];
-   if(ink.textContent!==sym)ink.textContent=sym;
-   if(!reducedMotion.matches)ink.style.setProperty('--element-opacity',(.52+Math.random()*.45).toFixed(2));
+   const i=(elementStep*37+j*17)%elementSlots.length,slot=elementSlots[i];slot.sym=elementPool[(elementStep*11+j*7+Math.floor(i/3)+Math.floor(Math.random()*elementPool.length))%elementPool.length];slot.opacity=.65+Math.random()*.32;
   }
-  elementStep++;if(elementStep%2===0)tintElements();
+  elementStep++;tintElements();paintElements();
  }
- if(elementGrid)setInterval(()=>{if(!reducedMotion.matches)elementTick()},95);
+ if(elementGrid)setInterval(()=>{if(!reducedMotion.matches)elementTick()},125);
  function setElements(name){
   if(!desktopOptics.matches||!elementGrid)return;
-  const file=catalogue[index][0],local=symbolsFor(name||'',file),all=[...new Set(specimenCandidates(file).flatMap(n=>symbolsFor(n,file)))];
-  const symbols=local.length?local:all;
-  const key=file+'|'+symbols.join(','),xy=px+'|'+py;
+  const file=catalogue[index][0];if(file!==elementFile){elementFile=file;elementFallback=[...new Set(specimenCandidates(file).flatMap(n=>symbolsFor(n,file)))]}
+  const local=symbolsFor(name||'',file),symbols=local.length?local:elementFallback,key=file+'|'+symbols.join(','),xy=px+'|'+py;
   if(xy!==lastElementXY){lastElementXY=xy;elementMotion=performance.now()}
   if(key===elementKey)return;
   elementKey=key;elementPool=symbols;elementMotion=performance.now();
-  if(!elementGrid.classList.contains('tr-elements-active')||reducedMotion.matches){
-   elementSlots.forEach((ink,i)=>ink.textContent=symbols.length?symbols[(i*7+Math.floor(i/3))%symbols.length]:'');
-  }else elementTick();
-  elementGrid.classList.toggle('tr-elements-active',symbols.length>0);
+  if(!elementSlots[0].sym||reducedMotion.matches){elementSlots.forEach((slot,i)=>slot.sym=symbols.length?symbols[(i*7+Math.floor(i/3))%symbols.length]:'');tintElements();paintElements()}
  }
  const specimenMeasure=document.createElement('canvas').getContext('2d');
  function fitSpecimenTitle(){
@@ -277,7 +276,7 @@ export function installMineralAtlas(root,experiment=null){
   // The anchors themselves retain their native keyboard and link behaviour.
   // Project their pointer targets from the same unwarped screen geometry.
   for(const a of screen.querySelectorAll('.tr-desktop-nav>a,.tr-atlas-wordmark')){if(visible(a))a.style.setProperty('--tr-header-hit',opticalShape(a,-5));}
-  projectElements([...objects,...glyphs]);cachedPaletteBox=palette.getBoundingClientRect();
+  projectElements([...objects,...glyphs]);cachedPaletteBox=palette.getBoundingClientRect();sizeElementCanvas();paintElements();
  }
  var cachedPaletteBox;
  sizeEdges();new ResizeObserver(sizeEdges).observe(grid);new ResizeObserver(sizeEdges).observe(screen);
@@ -340,7 +339,7 @@ export function installMineralAtlas(root,experiment=null){
   }
  }
  function drawBloom(){
-  if(!cellColors.length||!bloomCols||!bloomRows||!palette.clientWidth||!palette.clientHeight)return;
+  if(!cellColors.length||!bloomCols||!bloomRows||!cachedPaletteBox?.width||!cachedPaletteBox?.height)return;
   const now=performance.now(),entering=root.classList.contains('tr-atlas-entering')||sampleReveal;
   // Geometry is immutable between resizes; only colour lookup values change.
   const w=cachedPaletteBox?Math.round(cachedPaletteBox.width):palette.clientWidth,h=cachedPaletteBox?Math.round(cachedPaletteBox.height):palette.clientHeight;makeCellPaths(w,h);
@@ -367,7 +366,7 @@ export function installMineralAtlas(root,experiment=null){
    }
    paletteRGBA[j+3]=Math.round(alpha*255);glowRGBA[j+3]=glowIgnition>0?255:0;
   }
-  paletteRenderer.render(paletteRGBA,glowRGBA);if(reducedMotion.matches)tintElements();lastPaletteDraw=now;if(benchmarkStats){benchmarkStats.paints++;benchmarkStats.cpu+=performance.now()-now}
+  paletteRenderer.render(paletteRGBA,glowRGBA);if(reducedMotion.matches){tintElements();paintElements()}lastPaletteDraw=now;if(benchmarkStats){benchmarkStats.paints++;benchmarkStats.cpu+=performance.now()-now}
  }
  function opticalTick(){
   const moving=performance.now()-lastOpticalMotion<650;
@@ -383,7 +382,7 @@ export function installMineralAtlas(root,experiment=null){
   setTimeout(opticalTick,moving?260+Math.random()*200:370+Math.random()*300);
  }
  setTimeout(opticalTick,1000);
- setInterval(()=>{if(!document.hidden&&!root.hidden&&!reducedMotion.matches&&performance.now()-lastPaletteDraw>30&&palette.getClientRects().length&&cellColors.length&&(effects.size||swap||sampleReveal||root.classList.contains('tr-atlas-entering')))drawBloom()},33);
+ setInterval(()=>{if(!document.hidden&&!root.hidden&&!reducedMotion.matches&&performance.now()-lastPaletteDraw>45&&cachedPaletteBox?.width&&cellColors.length&&(effects.size||swap||sampleReveal||root.classList.contains('tr-atlas-entering')))drawBloom()},33);
  // A low-resolution extension of the reconstruction lattice itself. Every square
  // is the same size as the corresponding growth cell, and all movement is discrete.
  const depth=document.createElement('canvas');depth.className='tr-depth-filaments';depth.setAttribute('aria-hidden','true');canvas.after(depth);depth.hidden=true;
@@ -477,9 +476,9 @@ export function installMineralAtlas(root,experiment=null){
     }
    }
   }
-  depth.hidden=false;const dp=Math.min(devicePixelRatio||1,fallbackLens?1:1.5),dw=Math.round(w*dp),dh=Math.round(h*dp);
+  depth.hidden=false;const compact=desktopOptics.matches,dp=Math.min(devicePixelRatio||1,fallbackLens?1:1.5),dw=compact?vw:Math.round(w*dp),dh=compact?vh:Math.round(h*dp);
   if(depth.width!==dw||depth.height!==dh){depth.width=dw;depth.height=dh}
-  dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h);
+  if(compact){const style=depth.style;style.left=(x-maxSteps*dx)+'px';style.top=y+'px';style.width=(vw*dx)+'px';style.height=(vh*dy)+'px';style.right='auto';style.bottom='auto';style.imageRendering='pixelated'}else{depth.removeAttribute('style');dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h)}
   const out=depthBuffer.data;out.fill(0);
   const clock=now*speed/3900,epoch=Math.floor(now*speed/260),settled=!swap&&experiment?.isFullImage?.();
   // Evolve the silhouette in place, blending independent spatial fields rather than cycling waves.
@@ -516,7 +515,7 @@ export function installMineralAtlas(root,experiment=null){
     out[j+3]=Math.round(255*(.98-.94*fade));
    }
   }
-  vc.putImageData(depthBuffer,0,0);
+  if(compact){dc.putImageData(depthBuffer,0,0);return}vc.putImageData(depthBuffer,0,0);
   // Composite one continuous low-resolution volume across the join. Avoid
   // separately clipped, antialiased rectangles that created a black seam.
   dc.save();dc.imageSmoothingEnabled=false;
@@ -527,7 +526,7 @@ export function installMineralAtlas(root,experiment=null){
   // While the pointer is active, animate only the tiny depth buffer; never repaint
   // the full-resolution specimen, ruler or cursor. Resume the top/right contour
   // and internal optical dropouts when the input settles.
-  if(busy){if(depthActive&&!reducedMotion.matches){const {x,y,iw,ih,w,h}=rect;drawDepth(x,y,iw,ih,w,h)}return}
+  if(busy)return;
   const dropout=experiment?.tickDropouts?.();if(dropout||depthActive&&!reducedMotion.matches)drawStage()},desktopOptics.matches?48:85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -678,7 +677,7 @@ export function installMineralAtlas(root,experiment=null){
  // Cursor and outline follow the same lens without re-uploading the micrograph.
  function drawCursor(){
   if(!rect)return;
-  const {w,h,x,y,iw,ih}=rect,dp=Math.min(devicePixelRatio||1,fallbackLens?1:1.5),cw=Math.round(w*dp),ch=Math.round(h*dp);
+  const {w,h,x,y,iw,ih}=rect,dp=Math.min(devicePixelRatio||1,desktopOptics.matches?1:fallbackLens?1:1.5),cw=Math.round(w*dp),ch=Math.round(h*dp);
   if(cursorLayer.width!==cw||cursorLayer.height!==ch){cursorLayer.width=cw;cursorLayer.height=ch}
   const cc=cursorCtx;cc.setTransform(cw/w,0,0,ch/h,0,0);cc.clearRect(0,0,w,h);
   if(!photo||!pixels||!iw||!ih||entryPending||(entryStarted!==null&&entryElapsed<ENTRY_DURATION))return;
@@ -772,9 +771,9 @@ export function installMineralAtlas(root,experiment=null){
  let pointerFrame=0,readingTimer=0,lastReading=-Infinity;
  function readings(){
   if(swap||!pixels||entryPending||entryStarted!==null&&!root.classList.contains('tr-atlas-data-ready'))return;
-  const interval=desktopOptics.matches?125:65;
+  const interval=desktopOptics.matches?180:65;
   if(performance.now()-lastReading<interval){if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},interval);return}
-  lastReading=performance.now();drawPalette();material();updateHUD();
+  lastReading=performance.now();if(desktopOptics.matches){selected=nearest(px,py);if(selected>=0)markerGroup=selected}drawPalette();material();updateHUD();
  }
  function queuePointer(){
   if(!pointerFrame)pointerFrame=requestAnimationFrame(()=>{
@@ -785,7 +784,7 @@ export function installMineralAtlas(root,experiment=null){
    canvas.classList.toggle('is-sampling',inside);
    if(inside){
     lastOpticalMotion=performance.now();px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);
-    selected=nearest(px,py);if(selected>=0)markerGroup=selected;
+    if(!desktopOptics.matches){selected=nearest(px,py);if(selected>=0)markerGroup=selected}
     experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||event.pointerType==='touch',true);
    }else experiment?.hover?.(null,null,false,true);
    drawCursor();if(inside){if(!entryPending&&(entryStarted===null||root.classList.contains('tr-atlas-data-ready')))drawPalette(false);if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},desktopOptics.matches?50:0)}else updateHUD();if(markers)queue();
