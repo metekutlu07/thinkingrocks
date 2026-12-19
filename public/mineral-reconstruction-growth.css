@@ -194,38 +194,50 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
 
 /* A single calibration clock: frame, rulers, labels, specimen, chromatic readout.
    Draw the actual outer edges independently, rather than clipping the whole grid. */
-/* Optical readout: preserve each sampled colour's solid core and the original grid.
-   The surrounding light and static photographic texture are presentation only. */
-#minerals #atlas-palette{position:relative;isolation:isolate;overflow:hidden}
-#minerals #atlas-palette>i{
- background-color:var(--atlas-cell,#000);
- background-image:linear-gradient(180deg,rgba(255,255,255,.065),transparent 42%,rgba(0,0,0,.10));
- box-shadow:0 0 2px color-mix(in srgb,var(--atlas-cell,#000) 82%,transparent),
- 0 0 5px color-mix(in srgb,var(--atlas-cell,#000) 43%,transparent),
- inset .65px 0 color-mix(in srgb,var(--atlas-cell,#000) 88%,#ffb3a5),
- inset -.65px 0 color-mix(in srgb,var(--atlas-cell,#000) 88%,#7bcfff);
+/* The flat data plane stays crisp. Only separate light fields are blurred. */
+#minerals #atlas-palette{position:relative;isolation:isolate;overflow:visible}
+#minerals #atlas-palette>i{background:var(--atlas-cell,#000);box-shadow:none}
+#minerals #atlas-palette>.tr-palette-bloom{
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;
+ mix-blend-mode:screen;image-rendering:auto;display:block;
 }
-#minerals #atlas-palette::after{
- content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
- background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.17) 0px,rgba(0,0,0,.17) .7px,transparent 1px,transparent 3px),var(--atlas-grain,none);
- background-size:auto,64px 64px;mix-blend-mode:soft-light;opacity:.65;
+#minerals #atlas-palette>.tr-bloom-near{filter:blur(2.4px);opacity:.94}
+#minerals #atlas-palette>.tr-bloom-far{filter:blur(9px);opacity:.62}
+#minerals .tr-instrument-grid{position:relative;isolation:isolate;text-shadow:.3px 0 #f35f8429,-.3px 0 #60c6ff29}
+#minerals .tr-instrument-grid::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+ background-image:var(--atlas-grain,none),
+ repeating-linear-gradient(0deg,#00000008 0px,#00000008 .6px,transparent 1px,transparent 4px),
+ radial-gradient(ellipse at 0% 0%,#a3475420,transparent 22%),
+ radial-gradient(ellipse at 100% 0%,#286b9425,transparent 20%),
+ radial-gradient(ellipse at 0% 100%,#1d548926,transparent 20%),
+ radial-gradient(ellipse at 100% 100%,#a75d3225,transparent 23%);
+ background-size:128px 128px,auto,auto,auto,auto,auto;opacity:.65;
+}
+/* Peripheral refraction of the screen's light, not of its measured geometry. */
+#minerals .tr-instrument-grid::after{
+ box-shadow:inset 4px 3px 13px -10px #ff627c88,inset -4px -3px 13px -10px #5ac6ff88;
 }
 @keyframes tr-atlas-cell-pulse{
- 0%,100%{filter:brightness(1)}
- 45%{filter:brightness(1.32)}
+ 0%,100%{filter:brightness(1) saturate(1) hue-rotate(0deg)}
+ 48%{filter:brightness(1.38) saturate(1.26) hue-rotate(13deg)}
+ 75%{filter:brightness(.91) saturate(.9) hue-rotate(-6deg)}
 }
 @keyframes tr-atlas-cell-dropout{
- 0%,100%{opacity:1} 40%{opacity:.26} 55%{opacity:.26}
+ 0%,100%{opacity:1} 36%,60%{opacity:.04}
 }
 @keyframes tr-atlas-cell-overlight{
  0%,100%{background-color:var(--atlas-cell,#000)}
- 32%{background-color:color-mix(in srgb,var(--atlas-cell,#000) 28%,#fff5e9);
- box-shadow:0 0 3px var(--atlas-cell,#000),0 0 7px color-mix(in srgb,var(--atlas-cell,#000) 65%,#fff1d2)}
+ 40%{background-color:color-mix(in srgb,var(--atlas-cell,#000) 12%,#fff9f3)}
 }
+@keyframes tr-atlas-bloom-in{from{opacity:0}to{opacity:var(--bloom-opacity)}}
 @media(prefers-reduced-motion:no-preference){
- #minerals:not(.tr-atlas-entering) #atlas-palette>i.tr-cell-pulse{animation:tr-atlas-cell-pulse .94s ease-in-out}
- #minerals:not(.tr-atlas-entering) #atlas-palette>i.tr-cell-dropout{animation:tr-atlas-cell-dropout .43s ease-in-out}
- #minerals:not(.tr-atlas-entering) #atlas-palette>i.tr-cell-overlight{animation:tr-atlas-cell-overlight .47s ease-in-out}
+ #minerals:not(.tr-atlas-entering) #atlas-palette>i.tr-cell-pulse{animation:tr-atlas-cell-pulse var(--atlas-effect-duration,2.4s) ease-in-out}
+ #minerals:not(.tr-atlas-entering) #atlas-palette>i.tr-cell-dropout{animation:tr-atlas-cell-dropout var(--atlas-effect-duration,.45s) ease-in-out}
+ #minerals:not(.tr-atlas-entering) #atlas-palette>i.tr-cell-overlight{animation:tr-atlas-cell-overlight var(--atlas-effect-duration,.65s) ease-in-out}
+ #minerals.tr-atlas-entering #atlas-palette>.tr-palette-bloom{opacity:0}
+ #minerals.tr-atlas-entering.tr-atlas-data-ready #atlas-palette>.tr-bloom-near{--bloom-opacity:.94;animation:tr-atlas-bloom-in 1.15s ease .18s both}
+ #minerals.tr-atlas-entering.tr-atlas-data-ready #atlas-palette>.tr-bloom-far{--bloom-opacity:.62;animation:tr-atlas-bloom-in 1.15s ease .18s both}
 }
 @keyframes tr-atlas-divider-in{from{border-color:transparent}to{border-color:#555}}
 @keyframes tr-atlas-panel-in{from{opacity:0}to{opacity:1}}
