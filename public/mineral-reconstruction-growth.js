@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=20';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=21';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -152,6 +152,36 @@ function createStudy(root){
  const list=root.querySelector('#atlas-families'),phase=root.querySelector('#atlas-phase'),replay=root.querySelector('#atlas-replay'),allButton=root.querySelector('#atlas-all-colors');
  const mapStatus=root.querySelector('#atlas-map-status');
  const map=makeCanvas(),cells=makeCanvas(),textureMask=makeCanvas(),textureSurface=makeCanvas();
+ const trailA=makeCanvas(),trailB=makeCanvas(),ta=trailA.getContext('2d'),tb=trailB.getContext('2d');
+ let trailMask=null,trailFrameA=null,trailFrameB=null;
+ function prepareTrails(){
+  trailA.width=trailB.width=w;trailA.height=trailB.height=h;
+  trailMask=new Uint8Array(w*h);trailFrameA=ta.createImageData(w,h);trailFrameB=tb.createImageData(w,h);
+  trailFrameA.data.set(tileData.data);trailFrameB.data.set(tileData.data);
+  // A stable pseudorandom half of the blocks extend backwards into the optical field.
+  for(let i=0;i<trailMask.length;i++){let k=Math.imul(i+1,0x45d9f3b);k=Math.imul(k^(k>>>16),0x45d9f3b);trailMask[i]=(k^(k>>>16))&3;}
+ }
+ function updateTrails(frame){
+  if(!trailMask||trailMask.length!==labels.length)return;
+  for(let i=0;i<trailMask.length;i++){
+   const k=i*4+3,a=frame.data[k],m=trailMask[i];
+   trailFrameA.data[k]=m===0?a:0;trailFrameB.data[k]=m===1?a:0;
+  }
+  ta.putImageData(trailFrameA,0,0);tb.putImageData(trailFrameB,0,0);
+ }
+ function drawGrowthTrails(ctx,x,y,iw,ih){
+  const now=performance.now()/1500,d=Math.min(iw*.065,34);
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  for(let i=0;i<2;i++){
+   const surface=i?trailB:trailA,pulse=.8+.2*Math.sin(now+i*2.7),curvature=Math.sin(now*.73+i*3.1)*.25;
+   for(let s=8;s>=1;s--){
+    const u=s/8,length=d*(i?.7:1)*pulse*u;
+    ctx.globalAlpha=(.07+.22*(1-u))*(.8+.2*Math.sin(now+i));
+    ctx.drawImage(surface,x-length,y+length+length*curvature*u,iw,ih);
+   }
+  }
+  ctx.restore();
+ }
  const mc=map.getContext('2d'),cc=cells.getContext('2d'),tm=textureMask.getContext('2d'),ts=textureSurface.getContext('2d');
  const fineButton=root.querySelector('#atlas-fine'),largeButton=root.querySelector('#atlas-large'),multiButton=root.querySelector('#atlas-multiple'),modeHint=root.querySelector('#atlas-mode-hint');
  const textureButton=root.querySelector('#atlas-texture'),toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
@@ -365,7 +395,7 @@ function createStudy(root){
   const n=master.total;
   active=master.stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
   const rendered=new Set(labels);
-  schedule=scheduleGrowth(labels,active.filter(({id})=>rendered.has(id)),localArrival);arrivalTime=schedule.times;
+  schedule=scheduleGrowth(labels,active.filter(({id})=>rendered.has(id)),localArrival);arrivalTime=schedule.times;prepareTrails();
   const swatches=master.swatches;
   // A global optical colour mask appears once, under the strongest registered
   // association. Shared colours are not mineral-specific chemical detections.
@@ -441,14 +471,15 @@ function createStudy(root){
     lastFrame=bucket;
     const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
     for(let i=0;i<labels.length;i++)frame.data[i*4+3]=chunkFiltering?(chunkPicks.has(chunkRaster[i])?255:0):filtering?(chosen.has(labels[i])?255:0):(arrivalTime[i]<=time?255:0);
-    cc.putImageData(frame,0,0);
+    cc.putImageData(frame,0,0);if(playing)updateTrails(frame);
    }
+   if(playing&&!reduced.matches)drawGrowthTrails(ctx,x,y,iw,ih);
    ctx.drawImage(cells,x,y,iw,ih);
   }
   if(playing&&textured)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
   ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 

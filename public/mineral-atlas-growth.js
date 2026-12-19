@@ -39,10 +39,26 @@ export function installMineralAtlas(root,experiment=null){
  let index=0,request=0,loaded=false,photo=null,pixels=null,px=0,py=0,selected=-1,pinned=-1,markers=false,markerGroup=-1,rect=null,frame=0,lastPointer=null,touchStart=null,touchDragged=false,lastTouchEnd=0;
 
  // The optical display is independent of the measurement plane and sampled colours.
- const grain=document.createElement('canvas');grain.width=grain.height=128;
- const grainCtx=grain.getContext('2d'),noise=grainCtx.createImageData(128,128);
- for(let i=0;i<noise.data.length;i+=4){const tone=Math.random()<.5?0:255;noise.data[i]=noise.data[i+1]=noise.data[i+2]=tone;noise.data[i+3]=Math.round(Math.random()*28)}
+ // Fine, low-contrast photographic granularity plus sparse larger dust.
+ const grain=document.createElement('canvas');grain.width=grain.height=384;
+ const grainCtx=grain.getContext('2d'),noise=grainCtx.createImageData(384,384);
+ const globs=new Float32Array(96*96);for(let i=0;i<globs.length;i++)globs[i]=(Math.random()+Math.random()-1)*8;
+ for(let y=0;y<384;y++)for(let x=0;x<384;x++){
+  const i=(y*384+x)*4,fx=x/4,fy=y/4,gx=Math.floor(fx),gy=Math.floor(fy),u=fx-gx,v=fy-gy;
+  const g=(xx,yy)=>globs[(yy%96)*96+xx%96];
+  const soft=(g(gx,gy)*(1-u)+g(gx+1,gy)*u)*(1-v)+(g(gx,gy+1)*(1-u)+g(gx+1,gy+1)*u)*v;
+  const n=(Math.random()+Math.random()+Math.random()-1.5)*12+soft,tone=n>0?255:0;
+  noise.data[i]=tone;noise.data[i+1]=tone;noise.data[i+2]=tone;noise.data[i+3]=Math.min(33,Math.round(Math.abs(n)*1.45));
+ }
  grainCtx.putImageData(noise,0,0);document.body.style.setProperty('--atlas-grain',`url("${grain.toDataURL()}")`);
+ const dust=document.createElement('canvas');dust.width=dust.height=640;const dustCtx=dust.getContext('2d');
+ for(let i=0;i<31;i++){
+  const x=Math.random()*640,y=Math.random()*640,r=.35+Math.random()*1.25;
+  dustCtx.save();dustCtx.translate(x,y);dustCtx.rotate(Math.random()*Math.PI);
+  dustCtx.fillStyle=`rgba(${Math.random()<.76?'228,218,191':'17,14,12'},${.09+Math.random()*.22})`;
+  dustCtx.beginPath();dustCtx.moveTo(-r*.7,-r*.25);dustCtx.quadraticCurveTo(-r*.5,-r,r*.28,-r*.5);dustCtx.lineTo(r*.8,r*.1);dustCtx.quadraticCurveTo(r*.45,r*.8,-r*.2,r*.33);dustCtx.closePath();dustCtx.fill();dustCtx.restore();
+ }
+ document.body.style.setProperty('--atlas-dust',`url("${dust.toDataURL()}")`);
 
  // Separate the stationary CRT glass and frame from the live sampling plane.
  // An inexpensive curved SVG border provides continuous edges and spectral fringing.
@@ -55,7 +71,7 @@ export function installMineralAtlas(root,experiment=null){
   edgeSvg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   const path=(inset,bow)=>`M${inset+bow},${inset+bow} Q${w/2},${inset-bow} ${w-inset-bow},${inset+bow} Q${w-inset+bow},${h/2} ${w-inset-bow},${h-inset-bow} Q${w/2},${h-inset+bow} ${inset+bow},${h-inset-bow} Q${inset-bow},${h/2} ${inset+bow},${inset+bow} Z`;
   // Different curve radii separate the colour channels mostly at the corners.
-  edgePaths[0].setAttribute('d',path(.65,4.5));edgePaths[1].setAttribute('d',path(.65,.6));edgePaths[2].setAttribute('d',path(.65,2.4));
+  edgePaths[0].setAttribute('d',path(.65,5.22));edgePaths[1].setAttribute('d',path(.65,1.32));edgePaths[2].setAttribute('d',path(.65,3.12));
   grid.classList.add('tr-crt-frame-ready');
  }
  sizeEdges();new ResizeObserver(sizeEdges).observe(grid);
@@ -67,6 +83,25 @@ export function installMineralAtlas(root,experiment=null){
  const coreCtx=core.getContext('2d'),bloomCtx=nearBloom.getContext('2d'),farCtx=farBloom.getContext('2d');
  let cellColors=[],bloomCols=0,bloomRows=0,lastOpticalMotion=-Infinity,ignitionStart=0,cellDelays=[],lastPaletteDraw=-Infinity,paletteTimer=0;
  const effects=new Map();
+ let cellPaths=[],shapeKey='';
+ // Shared boundaries create fixed, gently curved columns with unequal widths.
+ // Geometry is cached and independent of the animated optical intensities.
+ function makeCellPaths(w,h){
+  const key=[w,h,bloomCols,bloomRows].join('/');if(shapeKey===key)return;shapeKey=key;cellPaths=[];
+  const pitchX=w/bloomCols,pitchY=h/bloomRows;
+  function boundary(c,r){
+   if(c===0||c===bloomCols)return c*pitchX;
+   const shift=.165*Math.sin(c*2.39)+.115*Math.sin(c*1.83+r/bloomRows*Math.PI*2)+.052*Math.cos(c*.77+r*.43);
+   return (c+shift)*pitchX;
+  }
+  for(let col=0;col<bloomCols;col++)for(let row=0;row<bloomRows;row++){
+   const height=pitchY*(.77+.12*(.5+.5*Math.sin(col*.91+row*.53))),y=row*pitchY+(pitchY-height)/2;
+   const start=y/pitchY,end=(y+height)/pitchY,mid=(start+end)/2,gap=Math.min(.85,pitchX*.07);
+   const l0=boundary(col,start)+gap,l1=boundary(col,end)+gap,lm=2*boundary(col,mid)-(l0+l1)/2+gap*2;
+   const r0=boundary(col+1,start)-gap,r1=boundary(col+1,end)-gap,rm=2*boundary(col+1,mid)-(r0+r1)/2-gap*2;
+   const p=new Path2D();p.moveTo(l0,y);p.lineTo(r0,y);p.quadraticCurveTo(rm,y+height/2,r1,y+height);p.lineTo(l1,y+height);p.quadraticCurveTo(lm,y+height/2,l0,y);p.closePath();cellPaths.push(p);
+  }
+ }
  function drawBloom(){
   if(!cellColors.length||!bloomCols||!bloomRows||!palette.clientWidth||!palette.clientHeight)return;
   const now=performance.now(),entering=root.classList.contains('tr-atlas-entering'),motion=!reducedMotion.matches;
@@ -79,17 +114,11 @@ export function installMineralAtlas(root,experiment=null){
   if(nearBloom.width!==bw||nearBloom.height!==bh){nearBloom.width=farBloom.width=bw;nearBloom.height=farBloom.height=bh}
   coreCtx.setTransform(dw/w,0,0,dh/h,0,0);bloomCtx.setTransform(bw/w,0,0,bh/h,0,0);
   coreCtx.clearRect(0,0,w,h);bloomCtx.clearRect(0,0,w,h);
-  const pitchX=w/bloomCols,pitchY=h/bloomRows,t=now/1400;
+  makeCellPaths(w,h);
   for(let i=0;i<cellColors.length;i++){
    const c=cellColors[i];if(!c)continue;
    const age=entering?(ignitionStart?now-ignitionStart-(cellDelays[i]||0):-1):Infinity;if(age<0)continue;
    const ignition=Math.min(1,age/80),glowIgnition=Math.max(0,Math.min(1,(age-115)/210));
-   const col=Math.floor(i/bloomRows),row=i%bloomRows;
-   const wave=motion?Math.sin(col*2.39+t*.70):0,bend=motion?Math.cos(row/bloomRows*Math.PI*2+t*.44+col*.87):0;
-   // Each cell stays strictly inside its own slot even at maximum motion.
-   const cw=Math.max(.5,(pitchX-1.6)*(.89+.07*wave+.035*bend)),ch=Math.max(.5,(pitchY-1)*(.86+.085*(motion?Math.sin(row*.28+col*1.03+t*.83):0)));
-   const dx=motion?Math.min(.4,(pitchX-cw)/4)*Math.sin(row/bloomRows*4.8+t*.56+col*1.8):0;
-   const x=col*pitchX+(pitchX-cw)/2+dx,y=row*pitchY+(pitchY-ch)/2;
    let power=1,heat=age<312?Math.max(0,1-Math.abs(age-70)/242)*.22:0,alpha=ignition;
    const event=effects.get(i);
    if(event){const phase=Math.min(1,(now-event.start)/event.duration),p=Math.sin(Math.PI*phase);
@@ -98,9 +127,9 @@ export function installMineralAtlas(root,experiment=null){
     else if(event.kind==='tr-cell-dropout'){alpha*=1-p*.96;power=1-p*.88}
     else power=1+p*.38;
    }
-   coreCtx.globalAlpha=alpha;coreCtx.fillStyle=rgb(c.map(n=>Math.round(Math.min(255,(n+(255-n)*heat)*power))));coreCtx.fillRect(x,y,cw,ch);
+   coreCtx.globalAlpha=alpha;coreCtx.fillStyle=rgb(c.map(n=>Math.round(Math.min(255,(n+(255-n)*heat)*power))));coreCtx.fill(cellPaths[i]);
    if(glowIgnition>0){const strength=Math.pow(Math.max(c[0],c[1],c[2])/255,1.4)*1.12*power*glowIgnition*alpha;
-    bloomCtx.fillStyle=rgb(c.map(n=>Math.round(Math.min(255,(n+(255-n)*heat)*strength))));bloomCtx.fillRect(x,y,cw,ch)}
+    bloomCtx.fillStyle=rgb(c.map(n=>Math.round(Math.min(255,(n+(255-n)*heat)*strength))));bloomCtx.fill(cellPaths[i])}
   }
   coreCtx.globalAlpha=1;
   farCtx.clearRect(0,0,bw,bh);farCtx.drawImage(nearBloom,0,0);
@@ -120,23 +149,41 @@ export function installMineralAtlas(root,experiment=null){
  }
  setTimeout(opticalTick,1000);
  setInterval(()=>{if(!document.hidden&&!root.hidden&&!reducedMotion.matches&&palette.getClientRects().length&&cellColors.length)drawBloom()},65);
- const sideLeft=document.createElement('canvas'),sideBottom=document.createElement('canvas');
+ // A separate light plane animates only the selected edge filaments.
+ // The image, guides and sample coordinates never need to be rerendered for this motion.
+ const depth=document.createElement('canvas');depth.className='tr-depth-filaments';depth.setAttribute('aria-hidden','true');canvas.after(depth);depth.hidden=true;
+ const dc=depth.getContext('2d');let edgeKey='',edgeStrands=[],depthActive=false,lastDepthDraw=-Infinity;
  function drawDepth(x,y,iw,ih,w,h){
-  // Stretch the actual displayed edge pixels diagonally down-left 45°.
-  // Read only the visual canvas, never change image geometry or sample data.
-  const d=Math.min(iw*.05,x-8,h-y-ih-26,32);if(d<2)return;
-  const rx=canvas.width/w,ry=canvas.height/h,sx=Math.round(x*rx),sy=Math.round(y*ry),sw=Math.max(1,Math.floor(iw*rx)),sh=Math.max(1,Math.floor(ih*ry));
-  const lw=1,lh=sh,bw=sw,bh=1;
-  if(sideLeft.height!==lh){sideLeft.width=lw;sideLeft.height=lh}
-  if(sideBottom.width!==bw){sideBottom.width=bw;sideBottom.height=bh}
-  const lc=sideLeft.getContext('2d'),bc=sideBottom.getContext('2d');
-  lc.drawImage(canvas,sx,sy,1,sh,0,0,lw,lh);bc.drawImage(canvas,sx,sy+sh-1,sw,1,0,0,bw,bh);
-  ctx.save();ctx.imageSmoothingEnabled=false;
-  ctx.save();ctx.translate(x,y);ctx.transform(-1,1,0,1,0,0);ctx.globalAlpha=.78;ctx.drawImage(sideLeft,0,0,d,ih);
-  ctx.globalAlpha=1;let shade=ctx.createLinearGradient(0,0,d,0);shade.addColorStop(0,'rgba(0,0,0,.12)');shade.addColorStop(1,'rgba(0,0,0,.66)');ctx.fillStyle=shade;ctx.fillRect(0,0,d,ih);ctx.restore();
-  ctx.save();ctx.translate(x,y+ih);ctx.transform(1,0,-1,1,0,0);ctx.globalAlpha=.84;ctx.drawImage(sideBottom,0,0,iw,d);
-  ctx.globalAlpha=1;shade=ctx.createLinearGradient(0,0,0,d);shade.addColorStop(0,'rgba(0,0,0,.08)');shade.addColorStop(1,'rgba(0,0,0,.62)');ctx.fillStyle=shade;ctx.fillRect(0,0,iw,d);ctx.restore();ctx.restore();
+  const d=Math.min(iw*.062,x-7,h-y-ih-26,32);if(d<2){depth.hidden=true;return}
+  const now=performance.now(),key=[index,w,h,x,y,iw,ih].join('/'),changed=key!==edgeKey;
+  if(changed){
+   edgeKey=key;edgeStrands=[];
+   const seed=i=>((Math.imul(i+1,1597334677)^Math.imul(index+19,2246822519))>>>0)/4294967296;
+   for(const side of ['left','bottom']){
+    const count=Math.ceil((side==='left'?ih:iw)/1.8);
+    for(let i=0;i<count;i++){
+     if(seed(i*7+(side==='left'?0:3))>=.5)continue;
+     const f=(i+.5)/count,c=side==='left'?color(0,f*(sample.height-1)):color(f*(sample.width-1),sample.height-1);
+     edgeStrands.push({side,f,c:rgb(c),phase:seed(i*13+2)*Math.PI*2,len:.38+.62*seed(i*17+4),width:(side==='left'?ih:iw)/count*.95});
+    }
+   }
+  }
+  if(!changed&&!depth.hidden&&now-lastDepthDraw<80)return;lastDepthDraw=now;
+  depth.hidden=false;const dp=Math.min(devicePixelRatio||1,1.5),dw=Math.round(w*dp),dh=Math.round(h*dp);
+  if(depth.width!==dw||depth.height!==dh){depth.width=dw;depth.height=dh}
+  dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h);
+  const t=reducedMotion.matches?0:now/1700;
+  dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();
+  dc.lineCap='butt';
+  for(const s of edgeStrands){
+   const wave=Math.sin(t+s.phase),length=d*s.len*(.88+.12*wave),bend=length*.22*Math.sin(t*.73+s.phase*1.4);
+   const a=s.side==='left'?x:x+iw*s.f,b=s.side==='left'?y+ih*s.f:y+ih,ex=a-length,ey=b+length+bend;
+   const grad=dc.createLinearGradient(a,b,ex,ey);grad.addColorStop(0,s.c);grad.addColorStop(.42,s.c);grad.addColorStop(1,'rgba(0,0,0,0)');
+   dc.strokeStyle=grad;dc.globalAlpha=.48+.22*wave;dc.lineWidth=s.width;dc.beginPath();dc.moveTo(a,b);dc.quadraticCurveTo(a-length*.48,b+length*.48-bend*.42,ex,ey);dc.stroke();
+  }
+  dc.restore();
  }
+ setInterval(()=>{if(depthActive&&rect&&!document.hidden&&!root.hidden&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
@@ -214,7 +261,7 @@ export function installMineralAtlas(root,experiment=null){
    if(entryAge>=LABEL_TIME&&!root.classList.contains('tr-atlas-labels-ready'))root.classList.add('tr-atlas-labels-ready');
    if(!entering&&!root.classList.contains('tr-atlas-object-ready')){root.classList.add('tr-atlas-object-ready');experiment?.startEntry?.(0)}
   }
-  if(!entering&&photo&&pixels&&iw>0&&ih>0){(experiment?experiment.draw(ctx,sample,x,y,iw,ih):ctx.drawImage(sample,x,y,iw,ih));drawDepth(x,y,iw,ih,w,h)}
+  if(!entering&&photo&&pixels&&iw>0&&ih>0){(experiment?experiment.draw(ctx,sample,x,y,iw,ih):ctx.drawImage(sample,x,y,iw,ih));depthActive=!experiment||experiment.isFullImage?.();if(depthActive)drawDepth(x,y,iw,ih,w,h);else depth.hidden=true}else{depthActive=false;depth.hidden=true}
   if(!photo||!pixels||iw<=0||ih<=0)return;
   // Common physical grid. Major crosses are kept away from ruler labels
   // and the frame boundaries; the calibrated zero remains the image origin.

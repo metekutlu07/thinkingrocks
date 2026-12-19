@@ -223,15 +223,17 @@ body[data-public-view="minerals"] .tr-experiment-header #tr-menu-toggle svg{filt
 #minerals #atlas-palette>.tr-palette-bloom{will-change:opacity}
 
 body[data-public-view="minerals"] .tr-crt-glass{position:fixed;inset:0;z-index:10000;pointer-events:none;overflow:hidden;
- background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0px,rgba(0,0,0,.16) .65px,transparent 1px,transparent 4px),
- repeating-linear-gradient(0deg,#00000013 0px,#00000013 .6px,transparent 1px,transparent 3px),
- radial-gradient(ellipse at center,transparent 57%,rgba(0,0,0,.44) 100%);
+ background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0px,rgba(0,0,0,.14) .45px,transparent .8px,transparent 5px),
+ radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.31) 100%);
 }
 body[data-public-view="minerals"] .tr-crt-glass::before{content:"";position:absolute;inset:-20px;pointer-events:none;
- background-image:var(--atlas-grain,none);background-size:128px 128px;opacity:.72;
+ background-image:var(--atlas-grain,none);background-size:288px 288px;opacity:.78;
 }
+body[data-public-view="minerals"] .tr-crt-glass::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--atlas-dust,none);background-size:640px 640px;opacity:.64}
+#minerals .tr-depth-filaments{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#minerals .tr-depth-filaments[hidden]{display:none!important}
 @keyframes tr-crt-grain{0%{transform:translate(0,0)}20%{transform:translate(-9px,5px)}40%{transform:translate(7px,-11px)}60%{transform:translate(-12px,-6px)}80%{transform:translate(10px,9px)}100%{transform:translate(0,0)}}
-@media(prefers-reduced-motion:no-preference){body[data-public-view="minerals"] .tr-crt-glass::before{animation:tr-crt-grain .55s steps(1,end) infinite}}
+@media(prefers-reduced-motion:no-preference){body[data-public-view="minerals"] .tr-crt-glass::before{animation:tr-crt-grain .78s steps(1,end) infinite}}
 @media(prefers-reduced-motion:reduce){#minerals #atlas-palette>i{transition:none}}
 @keyframes tr-atlas-cell-pulse{
  0%,100%{filter:brightness(1) saturate(1) hue-rotate(0deg)}
