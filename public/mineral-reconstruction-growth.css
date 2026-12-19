@@ -357,3 +357,33 @@ body[data-public-view="minerals"] .tr-atlas-wordmark{display:inline-block}
  #minerals .tr-lens-geometry .tr-instrument-tabs button[aria-selected=true]::before{content:"";position:absolute;inset:-26px;pointer-events:none;z-index:-1;background:#222;clip-path:var(--tr-active-shape,polygon(26px 26px,calc(100% - 26px) 26px,calc(100% - 26px) calc(100% - 26px),26px calc(100% - 26px)))}
  #minerals.tr-atlas-entering:not(.tr-atlas-labels-ready) .tr-instrument-tabs button[aria-selected=true]::before{opacity:0}
 }
+
+/* All secondary surfaces share the same screen-coordinate lens. */
+#minerals .tr-optical-text,#minerals .tr-optical-word{display:inline-block;position:relative;z-index:1}
+#minerals .tr-optical-word{white-space:nowrap;max-width:100%}
+#minerals .tr-lens-geometry :is(.tr-map-controls,.tr-map-actions,.tr-map-control,.tr-compact-row,#atlas-number){border-color:transparent!important}
+#minerals .tr-lens-geometry #atlas-specimen-menu{
+ margin:-26px;padding:26px;box-sizing:border-box;max-height:calc(min(50dvh,350px) + 52px);
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+#minerals .tr-lens-geometry :is(#atlas-specimen-menu button,.tr-map-control){
+ position:relative;isolation:isolate;overflow:visible;background:transparent!important;border-color:transparent!important;
+ --tr-optical-fill:#090909;
+}
+#minerals .tr-lens-geometry #atlas-specimen-menu button[aria-selected=true]{--tr-optical-fill:#333}
+#minerals .tr-lens-geometry #atlas-specimen-menu button:is(:hover,:focus-visible){--tr-optical-fill:#eee}
+#minerals .tr-lens-geometry .tr-map-control[aria-pressed=true]{--tr-optical-fill:#eee}
+#minerals .tr-lens-geometry .tr-map-control:hover:not([aria-pressed=true]){--tr-optical-fill:#242424}
+#minerals .tr-lens-geometry :is(#atlas-specimen-menu button,.tr-map-control)::before,
+#minerals .tr-lens-geometry :is(#atlas-specimen-menu button,.tr-map-control)::after{
+ content:"";position:absolute;inset:-26px;pointer-events:none;z-index:-1;
+ clip-path:var(--tr-optical-shape);
+ background:var(--tr-optical-fill);
+}
+#minerals .tr-lens-geometry #atlas-specimen-menu button::before{background:#555;z-index:-2}
+#minerals .tr-lens-geometry #atlas-specimen-menu button::after{clip-path:var(--tr-optical-inner)}
+#minerals .tr-lens-geometry .tr-map-control::after{content:none}
+@media(max-width:700px) and (orientation:portrait){
+ #minerals[data-analysis-tab=pixel] .tr-instrument-left>.tr-instrument-label:first-child{display:none!important}
+ #minerals[data-analysis-tab=pixel] #atlas-sample-meta{grid-area:1/1/2/3;text-align:right}
+}
