@@ -78,3 +78,12 @@
  #minerals .tr-pixel-sample>div{grid-template-columns:7ch minmax(0,1fr);grid-template-rows:auto auto;gap:2px 6px}
  #minerals #atlas-xy{grid-column:1/-1}
 }
+
+/* Edge-only rulers, a centered optical window and uninterrupted tab labels. */
+#minerals .tr-instrument-hint{left:43px;right:43px;text-shadow:0 0 3px #000,0 0 5px #000}
+#minerals .tr-chunk-label{text-shadow:0 0 3px #000,0 0 5px #000}
+@media(max-width:700px) and (orientation:portrait){
+ #minerals .tr-instrument-tabs{grid-template-columns:1.04fr 1.1fr .9fr}
+ #minerals .tr-instrument-tabs button{white-space:nowrap;min-width:0;padding-inline:2px}
+ #minerals .tr-instrument-hint{left:34px;right:34px}
+}

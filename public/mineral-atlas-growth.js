@@ -52,9 +52,9 @@ export function installMineralAtlas(root,experiment=null){
   const dpr=Math.min(devicePixelRatio||1,2),w=b.width,h=b.height;
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  const left=12,right=42,top=36,bottom=mobile.matches?61:46;
+  const left=mobile.matches?34:42,right=left,top=mobile.matches?55:46,bottom=top;
   const a=photo?Math.min(Math.max(1,w-left-right)/sample.width,Math.max(1,h-top-bottom)/sample.height):0,iw=Math.max(0,sample.width*a),ih=Math.max(0,sample.height*a);
-  return {w,h,x:left+(w-left-right-iw)/2,y:top+(h-top-bottom-ih)/2,iw,ih,left,top,right,bottom};
+  return {w,h,x:(w-iw)/2,y:(h-ih)/2,iw,ih,left,top,right,bottom};
  }
  // Retain the former Atlas's colour-connected, interpretive region outlines.
  function outline(i){
@@ -84,31 +84,38 @@ export function installMineralAtlas(root,experiment=null){
   ctx.strokeStyle='rgba(255,255,255,.32)';ctx.lineWidth=.7;ctx.beginPath();
   const firstX=x+Math.ceil((rect.left-x)/gapX)*gapX,firstY=y+Math.ceil((rect.top-y)/gapY)*gapY;
   for(let i=firstX;i<w-rect.right;i+=gapX)for(let j=firstY;j<h-rect.bottom;j+=gapY){ctx.moveTo(i-3,j);ctx.lineTo(i+3,j);ctx.moveTo(i,j-3);ctx.lineTo(i,j+3)}ctx.stroke();
-  // Outer bottom and right rulers: ticks are projected from the micrograph
-  // but the axes stay on the frame, regardless of image aspect ratio.
+  // Scale ticks span the full viewport edge. The zero and physical
+  // labels are anchored to the image origin; outside it, ticks continue
+  // without claiming a measured mineral surface beyond the photograph.
   const calibration=scale(),factor=rulerFactor(),unit=rulerUnit(),totalX=calibration?calibration.width*factor:100,totalY=calibration?totalX*sample.height/sample.width:100;
   const niceStep=(total,target)=>{const a=total/target,p=10**Math.floor(Math.log10(a));return [1,2,2.5,5,10].map(n=>n*p).reduce((best,n)=>Math.abs(Math.log(n/a))<Math.abs(Math.log(best/a))?n:best)};
-  const tick=(total,target,fn)=>{const step=niceStep(total,target);for(let n=0;n<=total/step+1e-6;n++)fn(n*step,n*step/total,n%2===0);};
-  const axisY=h-1,axisX=w-1,rulerTop=h-24,rulerLeft=w-38;
+  const tick=(total,target,origin,extent,edge,fn)=>{
+   const step=niceStep(total,target),spacing=extent*step/total;
+   const start=Math.ceil((-origin)/spacing-1e-8),end=Math.floor((edge-origin)/spacing+1e-8);
+   for(let n=start;n<=end;n++)fn(n*step,origin+n*spacing,n%2===0,n>=0&&n*step<=total+1e-6);
+  };
+  const axisY=h-1,axisX=w-1;
   ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#fff';ctx.strokeStyle='#888';ctx.lineWidth=.8;
-  ctx.beginPath();ctx.moveTo(0,rulerTop);ctx.lineTo(w,rulerTop);ctx.moveTo(rulerLeft,0);ctx.lineTo(rulerLeft,h);ctx.stroke();
   ctx.beginPath();ctx.textAlign='center';ctx.textBaseline='top';
-  tick(totalX,Math.max(4,Math.floor(iw/16)),(n,t,major)=>{const pos=x+t*iw;ctx.moveTo(pos,axisY);ctx.lineTo(pos,axisY-(major?7:4));if(major)ctx.fillText(mm(n),Math.max(12,pos),rulerTop+1)});
+  tick(totalX,Math.max(4,Math.floor(iw/16)),x,iw,w,(n,pos,major,inImage)=>{ctx.moveTo(pos,axisY);ctx.lineTo(pos,axisY-(major?7:4));if(major&&inImage)ctx.fillText(mm(n),pos,h-22)});
   ctx.textAlign='right';ctx.textBaseline='middle';
-  tick(totalY,Math.max(4,Math.floor(ih/13)),(n,t,major)=>{const pos=y+t*ih;ctx.moveTo(axisX,pos);ctx.lineTo(axisX-(major?7:4),pos);if(major)ctx.fillText(mm(n),axisX-9,pos)});
-  ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((calibration?.approx?'≈':'')+unit,(rulerLeft+w)/2,rulerTop+12);
+  tick(totalY,Math.max(4,Math.floor(ih/13)),y,ih,h,(n,pos,major,inImage)=>{ctx.moveTo(axisX,pos);ctx.lineTo(axisX-(major?7:4),pos);if(major&&inImage)ctx.fillText(mm(n),axisX-9,pos)});
+  ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((calibration?.approx?'≈':'')+unit,w-17,h-12);
   ctx.strokeStyle='#666';ctx.strokeRect(x,y,iw,ih);
   if(!experiment?.suppressRegistered?.()&&pinned>=0){ctx.fillStyle='rgba(255,255,255,.82)';for(const [u,v,s,t] of outline(pinned))ctx.fillRect(x+u*iw,y+v*ih,Math.max(1,s*iw),Math.max(1,t*ih))}
   if(!experiment?.suppressRegistered?.()&&markers&&markerGroup>=0){ctx.lineWidth=1;for(const [u,v] of def()[markerGroup].points){const a=x+u*iw,b=y+v*ih;ctx.strokeStyle='#fff';ctx.fillStyle=rgb(color(u*sample.width,v*sample.height));ctx.fillRect(a-3,b-3,6,6);ctx.strokeRect(a-4,b-4,8,8)}}
   const a=x+px/sample.width*iw,b=y+py/sample.height*ih,half=halfRegion(),corner=half*22/70;
   ctx.save();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=.8;ctx.setLineDash([3,3]);ctx.beginPath();
-  if(b-half>rect.top){ctx.moveTo(a,rect.top);ctx.lineTo(a,b-half)}if(b+half<h-rect.bottom){ctx.moveTo(a,b+half);ctx.lineTo(a,h-rect.bottom)}
-  if(a-half>rect.left){ctx.moveTo(rect.left,b);ctx.lineTo(a-half,b)}if(a+half<w-rect.right){ctx.moveTo(a+half,b);ctx.lineTo(w-rect.right,b)}ctx.stroke();ctx.setLineDash([]);
+  if(b-half>0){ctx.moveTo(a,0);ctx.lineTo(a,b-half)}if(b+half<h){ctx.moveTo(a,b+half);ctx.lineTo(a,h)}
+  if(a-half>0){ctx.moveTo(0,b);ctx.lineTo(a-half,b)}if(a+half<w){ctx.moveTo(a+half,b);ctx.lineTo(w,b)}ctx.stroke();ctx.setLineDash([]);
   // Four open corners, and an independent cross with an empty centre.
   ctx.strokeStyle='#fff';ctx.lineWidth=1.35;ctx.beginPath();
   for(const dx of [-1,1])for(const dy of [-1,1]){const xx=a+dx*half,yy=b+dy*half;ctx.moveTo(xx-dx*corner,yy);ctx.lineTo(xx,yy);ctx.lineTo(xx,yy-dy*corner)}
   for(const d of [-1,1]){ctx.moveTo(a+d*3,b);ctx.lineTo(a+d*10,b);ctx.moveTo(a,b+d*3);ctx.lineTo(a,b+d*10)}ctx.stroke();
-  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(position(px,py),clamp(a+half+5,rect.left,w-rect.right-100),clamp(b+half+5,rect.top,h-rect.bottom-12));ctx.restore();
+  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(position(px,py),clamp(a+half+5,rect.left,w-rect.right-100),clamp(b+half+5,rect.top,h-rect.bottom-12));
+  // Solid triangular indicators mark the cursor's projected positions.
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(a,h-11);ctx.lineTo(a-4,h);ctx.lineTo(a+4,h);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(w-11,b);ctx.lineTo(w,b-4);ctx.lineTo(w,b+4);ctx.closePath();ctx.fill();ctx.restore();
  }
  function drawPalette(){
   if(!rect||rect.iw<=0)return;
