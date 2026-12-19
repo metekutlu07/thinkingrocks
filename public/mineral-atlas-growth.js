@@ -56,7 +56,7 @@ export function installMineralAtlas(root,experiment=null){
  function fit(){
   let b=canvas.getBoundingClientRect();if(b.width<2||b.height<2)return null;
   const dpr=Math.min(devicePixelRatio||1,2),w=b.width,portrait=mobile.matches;
-  const left=portrait?34:42,right=left,top=portrait?55:46,bottom=top;
+  const left=portrait?26:42,right=left,top=portrait?42:46,bottom=top;
   let h=b.height,iw=0,ih=0,x=0,y=0;
   if(photo){
    // The viewing frame is fixed by CSS, independent of sample and analysis

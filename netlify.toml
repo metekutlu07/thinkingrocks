@@ -54,13 +54,13 @@
 
 [[redirects]]
   from = "/mineral-atlas"
-  to = "/index.html"
+  to = "/mineral-atlas/index.html"
   status = 200
   force = true
 
 [[redirects]]
   from = "/mineral-atlas/"
-  to = "/index.html"
+  to = "/mineral-atlas/index.html"
   status = 200
   force = true
 
