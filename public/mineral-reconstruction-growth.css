@@ -408,3 +408,8 @@ body[data-public-view="minerals"] .tr-atlas-wordmark{display:inline-block}
 #minerals .tr-lens-geometry #atlas-specimen-menu button:is([aria-selected=true],:hover,:focus-visible){color:var(--tr-selection-violet)!important;--tr-optical-fill:#090909!important;text-shadow:0 0 4px #a579cf55;outline:none}
 #minerals .tr-lens-geometry .tr-compact-group[aria-pressed=true]{color:var(--tr-selection-violet)}
 #minerals .tr-lens-geometry .tr-compact-swatch[aria-pressed=true]{outline-color:var(--tr-selection-violet)}
+
+/* The global header styles target nested spans; retain the original logo
+   typography and all inherited text properties inside the optical glyphs. */
+body[data-public-view="minerals"] .tr-brand-glyphs :is(.tr-optical-run,.tr-optical-word,.tr-optical-glyph){font:inherit!important;letter-spacing:inherit!important;line-height:inherit!important}
+#minerals :is(.tr-optical-run,.tr-optical-word,.tr-optical-glyph){font:inherit!important;letter-spacing:inherit!important;line-height:inherit!important}
