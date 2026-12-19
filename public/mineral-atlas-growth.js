@@ -204,15 +204,15 @@ export function installMineralAtlas(root,experiment=null){
   if(depth.width!==dw||depth.height!==dh){depth.width=dw;depth.height=dh}
   dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h);
   const out=depthBuffer.data;out.fill(0);
-  const clock=now/22000,epoch=Math.floor(now/260);
+  const clock=now/7333,epoch=Math.floor(now/260);
   // Evolve the silhouette in place, blending independent spatial fields rather than cycling waves.
   const field=(p,t,seed)=>{const k=Math.floor(t),f=smoothDepth(t-k);return depthNoise(p,seed+k*1013)*(1-f)+depthNoise(p,seed+(k+1)*1013)*f};
   for(const s of edgeCells){
    const age=experiment?.edgeAge?.(s.u,s.v)??now;if(age<0)continue;
    const p=s.i/s.count,seed=s.seed;
    // Long coherent lobes with smaller irregular facets along the silhouette.
-   const broad=field(p*8,clock,seed),detail=field(p*25,clock*.77,seed+21);
-   const length=Math.max(0,Math.min(1,.16+.91*broad+.35*detail-.21));
+   const broad=field(p*8+clock*.12,clock,seed),detail=field(p*25-clock*.17,clock*.77,seed+21);
+   const length=Math.max(0,Math.min(1,-.15+1.16*broad+.35*detail));
    const grow=smoothDepth(age/1400),steps=Math.floor(maxSteps*length*grow);
    for(let k=1;k<=steps;k++){
     const edge=k/Math.max(1,steps),grain=hashDepth(s.i*37+k*13,seed+epoch);
@@ -229,7 +229,7 @@ export function installMineralAtlas(root,experiment=null){
   dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();
  }
- setInterval(()=>{if(document.hidden||root.hidden||reducedMotion.matches||!rect)return;if(experiment?.tickDropouts?.()&&!frame&&!entryPending)drawStage();else if(depthActive)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
+ setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(experiment?.tickDropouts?.()&&!frame&&!entryPending)drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
