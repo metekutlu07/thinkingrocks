@@ -284,3 +284,8 @@ body[data-public-view="minerals"] .tr-crt-glass::after{content:"";position:absol
  #minerals.tr-atlas-entering.tr-atlas-data-ready #atlas-palette>i{animation:tr-atlas-pixel-ignite .312s ease-out var(--atlas-pixel-delay,0ms) both}
  #minerals.tr-atlas-entering.tr-atlas-data-ready :is(#atlas-sample-meta,.tr-pixel-sample){animation:tr-atlas-panel-in .35s ease .55s both}
 }
+
+/* Instruction appears only when the micrograph reconstruction is complete. */
+#minerals .tr-instrument-hint{opacity:0!important;animation:none!important;transition:opacity .55s ease;pointer-events:none}
+#minerals .tr-instrument-hint.is-hint-visible{opacity:1!important}
+@media(prefers-reduced-motion:reduce){#minerals .tr-instrument-hint{transition:none}}

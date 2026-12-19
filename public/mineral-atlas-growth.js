@@ -32,7 +32,7 @@ export function installMineralAtlas(root,experiment=null){
  select=$('#atlas-specimen'),menu=$('#atlas-specimen-menu'),tags=$('#atlas-tags'),status=$('#atlas-status'),mapButton=$('#atlas-map');
  const sample=document.createElement('canvas'),sctx=sample.getContext('2d',{willReadFrequently:true});
  const mobile=matchMedia('(max-width: 700px) and (orientation: portrait)'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
- const FRAME_DURATION=700,LABEL_TIME=1450,ENTRY_DURATION=1800,PIXEL_ENTRY_DURATION=1450;let entryStarted=null,entryElapsed=0,entryLastFrame=0,entryPending=false,paletteKey='';
+ const FRAME_DURATION=700,LABEL_TIME=1450,ENTRY_DURATION=1800,PIXEL_ENTRY_DURATION=1450;let entryStarted=null,entryElapsed=0,entryLastFrame=0,entryPending=false,paletteKey='',swap=null,sampleReveal=false;
  const entryClasses=['tr-atlas-entering','tr-atlas-running','tr-atlas-lines-ready','tr-atlas-labels-ready','tr-atlas-object-ready','tr-atlas-data-ready'];
  const clearEntry=()=>{entryPending=false;entryStarted=null;entryElapsed=entryLastFrame=0;root.style.removeProperty('--atlas-frame-first');root.style.removeProperty('--atlas-frame-last');root.classList.remove(...entryClasses)};
  if(reducedMotion.matches)root.classList.remove('tr-atlas-entering');
@@ -116,7 +116,7 @@ export function installMineralAtlas(root,experiment=null){
  }
  function drawBloom(){
   if(!cellColors.length||!bloomCols||!bloomRows||!palette.clientWidth||!palette.clientHeight)return;
-  const now=performance.now(),entering=root.classList.contains('tr-atlas-entering'),motion=!reducedMotion.matches;
+  const now=performance.now(),entering=root.classList.contains('tr-atlas-entering')||sampleReveal,motion=!reducedMotion.matches;
   // Limit display updates independently of pointer sampling and coalesce rapid events.
   if(now-lastPaletteDraw<40){if(!paletteTimer)paletteTimer=setTimeout(()=>{paletteTimer=0;drawBloom()},40);return}
   lastPaletteDraw=now;
@@ -129,7 +129,7 @@ export function installMineralAtlas(root,experiment=null){
   makeCellPaths(w,h);
   for(let i=0;i<cellColors.length;i++){
    const c=cellColors[i];if(!c)continue;
-   const age=entering?(ignitionStart?now-ignitionStart-(cellDelays[i]||0):-1):Infinity;if(age<0)continue;
+   const age=swap?(swap.phase==='palette'?PIXEL_ENTRY_DURATION*(1-swap.progress)-(cellDelays[i]||0):-1):entering?(ignitionStart?now-ignitionStart-(cellDelays[i]||0):-1):Infinity;if(age<0)continue;
    const ignition=Math.min(1,age/80),glowIgnition=Math.max(0,Math.min(1,(age-115)/210));
    let power=1,heat=age<312?Math.max(0,1-Math.abs(age-70)/242)*.22:0,alpha=ignition;
    const event=effects.get(i);
@@ -162,7 +162,7 @@ export function installMineralAtlas(root,experiment=null){
  }
  function opticalTick(){
   const moving=performance.now()-lastOpticalMotion<650;
-  if(!reducedMotion.matches&&!document.hidden&&!root.hidden&&!root.classList.contains('tr-atlas-entering')&&palette.getClientRects().length&&cellColors.length){
+  if(!reducedMotion.matches&&!document.hidden&&!root.hidden&&!swap&&!sampleReveal&&!root.classList.contains('tr-atlas-entering')&&palette.getClientRects().length&&cellColors.length){
    const count=2+(Math.random()<.8?1:0)+(Math.random()<.45?1:0);
    for(let j=0;j<count&&effects.size<18;j++){
     const i=Math.floor(Math.random()*cellColors.length);if(effects.has(i))continue;
@@ -204,7 +204,7 @@ export function installMineralAtlas(root,experiment=null){
   if(depth.width!==dw||depth.height!==dh){depth.width=dw;depth.height=dh}
   dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h);
   const out=depthBuffer.data;out.fill(0);
-  const clock=now/7333,epoch=Math.floor(now/260);
+  const clock=now/3900,epoch=Math.floor(now/260);
   // Evolve the silhouette in place, blending independent spatial fields rather than cycling waves.
   const field=(p,t,seed)=>{const k=Math.floor(t),f=smoothDepth(t-k);return depthNoise(p,seed+k*1013)*(1-f)+depthNoise(p,seed+(k+1)*1013)*f};
   for(const s of edgeCells){
@@ -229,7 +229,7 @@ export function installMineralAtlas(root,experiment=null){
   dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();
  }
- setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(experiment?.tickDropouts?.()&&!frame&&!entryPending)drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
+ setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(swap){if(swap.phase==='palette'&&depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h);return}if(experiment?.tickDropouts?.()&&!frame&&!entryPending&&!sampleReveal)drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
@@ -307,7 +307,7 @@ export function installMineralAtlas(root,experiment=null){
    if(entryAge>=LABEL_TIME&&!root.classList.contains('tr-atlas-labels-ready'))root.classList.add('tr-atlas-labels-ready');
    if(!entering&&!root.classList.contains('tr-atlas-object-ready')){root.classList.add('tr-atlas-object-ready');experiment?.startEntry?.(0)}
   }
-  if(!entering&&photo&&pixels&&iw>0&&ih>0){(experiment?experiment.draw(ctx,sample,x,y,iw,ih):ctx.drawImage(sample,x,y,iw,ih));depthActive=!experiment||experiment.hasEdgeTrails?.();if(depthActive)drawDepth(x,y,iw,ih,w,h);else depth.hidden=true}else{depthActive=false;depth.hidden=true}
+  if(!entering&&photo&&pixels&&iw>0&&ih>0){if(swap?.phase==='image'){experiment?.reverseDraw?.(ctx,sample,x,y,iw,ih,swap.progress)}else (experiment?experiment.draw(ctx,sample,x,y,iw,ih):ctx.drawImage(sample,x,y,iw,ih));depthActive=swap?.phase==='image'?swap.progress<1:!experiment||experiment.hasEdgeTrails?.();if(depthActive)drawDepth(x,y,iw,ih,w,h);else depth.hidden=true}else{depthActive=false;depth.hidden=true}
   if(!photo||!pixels||iw<=0||ih<=0)return;
   // Common physical grid. Major crosses are kept away from ruler labels
   // and the frame boundaries; the calibrated zero remains the image origin.
@@ -397,11 +397,12 @@ export function installMineralAtlas(root,experiment=null){
   [...tags.children].forEach((b,i)=>{const state=String(i===pinned);if(b.getAttribute('aria-pressed')!==state)b.setAttribute('aria-pressed',state)});
   value('#atlas-selection',pinned>=0?def()[pinned].name+' · '+def()[pinned].points.length+' mapped locations':'Select a mineral to reveal its mapped regions.');
  }
- function render(){if(!pixels||entryPending)return;drawStage();
+ function render(){if(!pixels||entryPending||swap)return;drawStage();
   if(entryStarted!==null){
    if(entryElapsed<ENTRY_DURATION||experiment?.isGrowing?.())return;
-   if(!root.classList.contains('tr-atlas-data-ready')){ignitionStart=performance.now();drawPalette();root.classList.add('tr-atlas-data-ready');const token=request;setTimeout(()=>{if(token===request)clearEntry()},PIXEL_ENTRY_DURATION)}
+   if(!root.classList.contains('tr-atlas-data-ready')){ignitionStart=performance.now();showHint();drawPalette();root.classList.add('tr-atlas-data-ready');const token=request;setTimeout(()=>{if(token===request)clearEntry()},PIXEL_ENTRY_DURATION)}
   }
+  if(sampleReveal){if(experiment?.isGrowing?.())return;if(!ignitionStart){ignitionStart=performance.now();const token=request;setTimeout(()=>{if(token===request)sampleReveal=false},PIXEL_ENTRY_DURATION)}}
   drawPalette();material();
   const hud=$('#atlas-chunk-label'),info=experiment?.hoverInfo?.();
   hud.hidden=!info;
@@ -409,11 +410,13 @@ export function installMineralAtlas(root,experiment=null){
  }
  function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(root.hidden)return;if(lastPointer&&rect&&photo){const {u,v}=lastPointer;lastPointer=null;px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);selected=nearest(px,py);if(selected>=0)markerGroup=selected}render()})}
  const hint=$('.tr-instrument-hint');
- const hideHint=()=>{hint.hidden=true};
- root.addEventListener('pointerdown',hideHint,{once:true,passive:true});
- canvas.addEventListener('pointermove',hideHint,{once:true,passive:true});
- canvas.addEventListener('keydown',hideHint,{once:true});
- function move(e){if(!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=p.x-b.left,v=p.y-b.top;const inside=u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih;canvas.classList.toggle('is-sampling',inside);if(!inside){if(e.pointerType!=='touch'){experiment?.hover?.(null,null);queue()}return}lastOpticalMotion=performance.now();experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||e.pointerType==='touch');lastPointer={u,v};queue()}
+ let hintShown=false,hintDismissed=false;
+ const showHint=()=>{if(!hintDismissed&&!hintShown){hintShown=true;hint.classList.add('is-hint-visible')}};
+ const hideHint=()=>{if(hintShown){hintDismissed=true;hint.classList.remove('is-hint-visible')}};
+ canvas.addEventListener('pointermove',hideHint,{passive:true});
+ canvas.addEventListener('pointerdown',hideHint,{passive:true});
+ canvas.addEventListener('keydown',hideHint);
+ function move(e){if(swap||!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=p.x-b.left,v=p.y-b.top;const inside=u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih;canvas.classList.toggle('is-sampling',inside);if(!inside){if(e.pointerType!=='touch'){experiment?.hover?.(null,null);queue()}return}lastOpticalMotion=performance.now();experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||e.pointerType==='touch');lastPointer={u,v};queue()}
  canvas.addEventListener('pointerleave',e=>{canvas.classList.remove('is-sampling');if(e.pointerType!=='touch'){experiment?.hover?.(null,null);queue()}});canvas.addEventListener('click',e=>{if(touchDragged&&performance.now()-lastTouchEnd<800)return;if(!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=(p.x-b.left-rect.x)/rect.iw,v=(p.y-b.top-rect.y)/rect.ih;if(u>=0&&u<=1&&v>=0&&v<=1)experiment?.pick?.(u,v)});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touchStart&&Math.hypot(e.clientX-touchStart[0],e.clientY-touchStart[1])>7)touchDragged=true;move(e)},{passive:true});
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchStart=[e.clientX,e.clientY];touchDragged=false;canvas.setPointerCapture?.(e.pointerId)}move(e)},{passive:true});
  canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){lastTouchEnd=performance.now();touchStart=null}});
@@ -422,13 +425,36 @@ export function installMineralAtlas(root,experiment=null){
  mapButton.onclick=()=>{markers=!markers;if(markerGroup<0)markerGroup=pinned>=0?pinned:selected>=0?selected:0;mapButton.setAttribute('aria-pressed',String(markers));queue()};
  experiment?.connect(queue);
  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{root.dataset.analysisTab=b.dataset.tab;root.querySelectorAll('[data-tab]').forEach(t=>t.setAttribute('aria-selected',String(t===b)));queue()});
+ function loadNow(n,preloaded=null){
+  const first=!loaded;clearEntry();sampleReveal=!first&&!reducedMotion.matches;paletteKey='';entryPending=first&&!reducedMotion.matches;if(entryPending)root.classList.add('tr-atlas-entering');
+  index=(n+catalogue.length)%catalogue.length;loaded=true;$('#atlas-specimen-name').textContent=catalogue[index][1];select.setAttribute('aria-label','Choose mineral sample: '+catalogue[index][1]);[...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(index===i)));photo=null;pixels=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.reset();$('#atlas-chunk-label').hidden=true;lastPointer=null;contours.clear();for(const id of ['#atlas-hex','#atlas-rgb','#atlas-xy','#atlas-dimensions'])value(id,'—');canvas.classList.remove('is-sampling');effects.clear();cellColors=[];cellDelays=[];ignitionStart=0;palette.replaceChildren();tags.replaceChildren();sc.fillStyle='#000';sc.fillRect(0,0,swatch.width,swatch.height);material();status.textContent='';drawStage();
+  const item=catalogue[index],token=++request,img=preloaded||new Image();value('#atlas-number','Mineral sample / '+String(index+1).padStart(3,'0'));value('#atlas-name',item[1]);value('#atlas-description',item[2]);value('#atlas-credit',item[3]||'Polarized-light micrograph');
+  let settled=false;img.onload=()=>{if(token!==request||settled)return;settled=true;photo=img;const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));sample.width=Math.max(1,Math.round(img.naturalWidth*k));sample.height=Math.max(1,Math.round(img.naturalHeight*k));sctx.drawImage(img,0,0,sample.width,sample.height);pixels=sctx.getImageData(0,0,sample.width,sample.height).data;
+  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();const entryDelay=entryPending?3600000:0;experiment?.prepare(sample,def(),null,null,entryDelay);value('#atlas-dimensions',scale()?'Field of view: '+mm(scale().width)+' × '+mm(scale().width*sample.height/sample.width)+' mm'+(scale().illustrative?' (illustrative, not measured)':scale().approx?' (estimated from print magnification)':''):'Physical scale not documented');status.textContent='';if(entryDelay){requestAnimationFrame(()=>{if(token!==request)return;entryPending=false;entryStarted=entryLastFrame=performance.now();entryElapsed=0;root.classList.add('tr-atlas-running');queue()})}else{if(first)showHint();render()}};
+  img.onerror=()=>{if(token===request&&!settled){settled=true;sampleReveal=false;clearEntry();status.textContent='Micrograph unavailable. Select another specimen.'}};if(preloaded&&img.complete){if(img.naturalWidth)img.onload();else img.onerror()}else if(!preloaded)img.src='/assets/bg/'+item[0];
+ }
  function load(n){
-  const first=!loaded;clearEntry();paletteKey='';entryPending=first&&!reducedMotion.matches;if(entryPending)root.classList.add('tr-atlas-entering');
-  index=(n+catalogue.length)%catalogue.length;loaded=true;$('#atlas-specimen-name').textContent=catalogue[index][1];select.setAttribute('aria-label','Choose mineral sample: '+catalogue[index][1]);[...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(index===i)));photo=null;pixels=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.reset();$('#atlas-chunk-label').hidden=true;lastPointer=null;contours.clear();for(const id of ['#atlas-hex','#atlas-rgb','#atlas-xy','#atlas-dimensions'])value(id,'—');canvas.classList.remove('is-sampling');effects.clear();cellColors=[];cellDelays=[];ignitionStart=0;palette.replaceChildren();tags.replaceChildren();sc.fillStyle='#000';sc.fillRect(0,0,swatch.width,swatch.height);material();status.textContent='Loading micrograph…';drawStage();
-  const item=catalogue[index],token=++request,img=new Image();value('#atlas-number','Mineral sample / '+String(index+1).padStart(3,'0'));value('#atlas-name',item[1]);value('#atlas-description',item[2]);value('#atlas-credit',item[3]||'Polarized-light micrograph');
-  img.onload=()=>{if(token!==request)return;photo=img;const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));sample.width=Math.max(1,Math.round(img.naturalWidth*k));sample.height=Math.max(1,Math.round(img.naturalHeight*k));sctx.drawImage(img,0,0,sample.width,sample.height);pixels=sctx.getImageData(0,0,sample.width,sample.height).data;
-  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();const entryDelay=entryPending?3600000:0;experiment?.prepare(sample,def(),null,null,entryDelay);value('#atlas-dimensions',scale()?'Field of view: '+mm(scale().width)+' × '+mm(scale().width*sample.height/sample.width)+' mm'+(scale().illustrative?' (illustrative, not measured)':scale().approx?' (estimated from print magnification)':''):'Physical scale not documented');status.textContent='';if(entryDelay){requestAnimationFrame(()=>{if(token!==request)return;entryPending=false;entryStarted=entryLastFrame=performance.now();entryElapsed=0;root.classList.add('tr-atlas-running');queue()})}else render()};
-  img.onerror=()=>{if(token===request){clearEntry();status.textContent='Micrograph unavailable. Select another specimen.'}};img.src='/assets/bg/'+item[0];
+  n=(n+catalogue.length)%catalogue.length;if(swap||loaded&&n===index)return;
+  if(!photo||!pixels||reducedMotion.matches||experiment?.isGrowing?.()){loadNow(n);return}
+  hideHint();clearEntry();sampleReveal=false;effects.clear();experiment?.resetDropouts?.();lastPointer=null;$('#atlas-chunk-label').hidden=true;
+  const next=new Image();next.src='/assets/bg/'+catalogue[n][0];
+  swap={phase:'palette',progress:0,start:performance.now()};
+  const paletteDuration=cellColors.length&&palette.getClientRects().length?PIXEL_ENTRY_DURATION:0,imageDuration=2100;
+  let last=-Infinity;
+  function step(now){
+   if(!swap)return;
+   if(swap.phase==='palette'){
+    swap.progress=paletteDuration?Math.min(1,(now-swap.start)/paletteDuration):1;
+    drawBloom();
+    if(swap.progress>=1){swap.phase='image';swap.start=now;swap.progress=0;drawBloom();drawStage()}
+   }else{
+    swap.progress=Math.min(1,(now-swap.start)/imageDuration);
+    if(now-last>=30||swap.progress>=1){last=now;drawStage()}
+    if(swap.progress>=1){swap=null;loadNow(n,next);return}
+   }
+   requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
  }
  function closeMenu(focus=false){menu.hidden=true;select.setAttribute('aria-expanded','false');if(focus)select.focus()}
  function openMenu(){menu.hidden=false;select.setAttribute('aria-expanded','true');menu.children[index]?.focus()}

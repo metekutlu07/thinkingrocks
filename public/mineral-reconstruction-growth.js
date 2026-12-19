@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=28';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=29';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -189,7 +189,7 @@ function createStudy(root){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  // Separate low-resolution optical loss mask. It never modifies specimen pixels or classification.
  const lossMask=document.createElement('canvas'),lossCtx=lossMask.getContext('2d');
- let dropouts=[],nextDropout=0,lossFrame=null,lossBucket=-1;
+ let dropouts=[],nextDropout=0,lossFrame=null,lossBucket=-1,reverseTime=null;
  const lossClamp=n=>Math.max(0,Math.min(1,n));
  const lossSmooth=n=>{n=lossClamp(n);return n*n*(3-2*n)};
  const lossHash=(x,y,s)=>{let n=Math.imul(x+731,0x45d9f3b)^Math.imul(y+271,0x27d4eb2d)^Math.imul(s+31,0x165667b1);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296};
@@ -198,7 +198,7 @@ function createStudy(root){
   return (lossHash(u,v,seed)*(1-a)+lossHash(u+1,v,seed)*a)*(1-b)+(lossHash(u,v+1,seed)*(1-a)+lossHash(u+1,v+1,seed)*a)*b;
  }
  function resetDropouts(){dropouts=[];nextDropout=0;lossBucket=-1}
- const dropoutReady=()=>!!labels&&!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic&&!reduced.matches;
+ const dropoutReady=()=>!!labels&&reverseTime===null&&!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic&&!reduced.matches;
  const lossSize=()=>({mw:Math.min(160,w),mh:Math.max(1,Math.round(h*Math.min(160,w)/w))});
  function tickDropouts(){
   if(!dropoutReady()){const was=dropouts.length;resetDropouts();return !!was}
@@ -211,14 +211,14 @@ function createStudy(root){
     const type=Math.random(),single=type<.13,stretch=type>.57,large=type>.84;
     const rx=single?.65:large?13+Math.random()*6:stretch?10+Math.random()*6:4+Math.random()*7;
     const ry=single?.65:large?7+Math.random()*5:stretch?2.5+Math.random()*3:3+Math.random()*6;
-    dropouts.push({start:now,duration:single?2100+Math.random()*1500:4800+Math.random()*3600,
+    dropouts.push({start:now,duration:single?4700+Math.random()*2800:11000+Math.random()*5500,
      cx:Math.round(mw*(.09+Math.random()*.82)),cy:Math.round(mh*(.09+Math.random()*.82)),
      rx,ry,angle:Math.random()*Math.PI,seed:Math.floor(Math.random()*1000000),single,
-     strength:single?.83+Math.random()*.17:.87+Math.random()*.13,
-     driftX:(Math.random()-.5)*8,driftY:(Math.random()-.5)*5});
+     flickerX:Math.floor(Math.random()*5)-2,flickerY:Math.floor(Math.random()*5)-2,
+     driftX:(Math.random()-.5)*4,driftY:(Math.random()-.5)*3});
     lossBucket=-1;
    }
-   nextDropout=now+3000+Math.random()*3800;
+   nextDropout=now+7000+Math.random()*5000;
   }
   if(was!==dropouts.length)lossBucket=-1;
   return !!(was||dropouts.length);
@@ -232,12 +232,12 @@ function createStudy(root){
    for(const e of dropouts){
     const t=lossClamp((now-e.start)/e.duration);
     // Gradual pixel-by-pixel signal loss, then gradual reconstruction; no hard cut.
-    const envelope=lossSmooth(t/.34)*lossSmooth((1-t)/.37);
+    const envelope=lossSmooth(t/.22)*lossSmooth((1-t)/.23);
     if(envelope<.004)continue;
     const drift=lossSmooth(t),cx=e.cx+drift*e.driftX+(e.single?0:1.6*(lossNoise(t*1.6,e.seed*.017,e.seed)-.5)),
      cy=e.cy+drift*e.driftY+(e.single?0:1.3*(lossNoise(e.seed*.011,t*1.4,e.seed+1)-.5));
     const cs=Math.cos(e.angle),sn=Math.sin(e.angle),bound=Math.ceil(Math.max(e.rx,e.ry)*1.8+3);
-    const threshold=(1-envelope)*.95-.17,opacity=lossSmooth(envelope*1.42)*e.strength;
+    const threshold=(1-envelope)*1.76-.12;
     for(let j=Math.max(0,Math.floor(cy-bound));j<=Math.min(mh-1,Math.ceil(cy+bound));j++)for(let i=Math.max(0,Math.floor(cx-bound));i<=Math.min(mw-1,Math.ceil(cx+bound));i++){
      const px=i-cx,py=j-cy,u=(px*cs+py*sn)/e.rx,v=(-px*sn+py*cs)/e.ry;
      let score;
@@ -251,8 +251,12 @@ function createStudy(root){
       score=1-shape+(n-.5)*1.36+(detail-.5)*.54;
      }
      if(score<=threshold)continue;
-     const alpha=lossSmooth((score-threshold)/.39)*opacity;
-     const k=(j*mw+i)*4+3;data[k]=Math.max(data[k],Math.round(alpha*255));
+     // Return to the discrete optical colour lattice, never a translucent dark mask.
+     const k=(j*mw+i)*4,sx=Math.min(w-1,Math.floor((i+.5)*w/mw)),sy=Math.min(h-1,Math.floor((j+.5)*h/mh)),source=(sy*w+sx)*4;
+     const flicker=i===Math.round(cx)+e.flickerX&&j===Math.round(cy)+e.flickerY;
+     if(flicker&&Math.floor((now-e.start)/1700)%3===1)continue;
+     const black=e.single||flicker&&Math.floor((now-e.start)/1700)%3===2;
+     data[k]=black?0:tileData.data[source];data[k+1]=black?0:tileData.data[source+1];data[k+2]=black?0:tileData.data[source+2];data[k+3]=255;
     }
    }
    lossCtx.putImageData(lossFrame,0,0);
@@ -260,8 +264,8 @@ function createStudy(root){
   ctx.imageSmoothingEnabled=false;ctx.drawImage(lossMask,x,y,iw,ih);
  }
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
- function reset(){resetDropouts();resetChunks();sourceRef=groupsRef=null;reference=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
- function replayAnimation(delay=0){resetDropouts();if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now()+(Number.isFinite(delay)?delay:0);lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
+ function reset(){reverseTime=null;resetDropouts();resetChunks();sourceRef=groupsRef=null;reference=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
+ function replayAnimation(delay=0){reverseTime=null;resetDropouts();if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now()+(Number.isFinite(delay)?delay:0);lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
  replay.onclick=replayAnimation;
  textureButton.onclick=()=>{textured=!textured;textureButton.setAttribute('aria-pressed',String(textured));replayAnimation()};
  function setChunkView(){message(showMosaic?'Chunks · pixel mosaic':'Chunks · original micrograph');describeChunk()}
@@ -364,7 +368,7 @@ function createStudy(root){
   return {w:rw,h:rh,total,ids,tiles,arrival,stats,swatches:representativeSwatches(raw,source.width,source.height,classifyFine)};
  }
  function prepare(source,groups,selection=null,chunkState=null,entryDelay=0){
-  resetDropouts();sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;
+  reverseTime=null;resetDropouts();sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;
   if(!reference)reference=buildReference(source,groups);
   const master=reference;
   let localArrival;
@@ -551,17 +555,34 @@ function createStudy(root){
   if(playing&&textured)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
   ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
  }
+ function reverseDraw(ctx,source,x,y,iw,ih,progress){
+  if(!labels||!schedule)return;
+  resetDropouts();reverseTime=(1-lossClamp(progress))*(schedule.end+TEXTURE_LAG);
+  if(progress>=1)return;
+  const time=reverseTime,bucket=Math.floor(time*64);
+  if(lastFrame!==bucket){
+   lastFrame=bucket;
+   const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
+   for(let i=0;i<labels.length;i++)frame.data[i*4+3]=arrivalTime[i]<=time?255:0;
+   cc.putImageData(frame,0,0);updateTrails(frame);
+  }
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  drawGrowthTrails(ctx,x,y,iw,ih);ctx.drawImage(cells,x,y,iw,ih);
+  if(textured)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
+  ctx.restore();
+ }
  // A single continuous edge effect begins with each actual growth block.
  function edgeColor(u,v){
   if(!tileData)return null;const i=(Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w))))*4;return [tileData.data[i],tileData.data[i+1],tileData.data[i+2]];
  }
  function edgeAge(u,v){
   if(!schedule||!textured||filtering||chunkFiltering||chunkMode||reduced.matches)return -1;
-  const elapsed=performance.now()-started-150;
+  const elapsed=reverseTime===null?performance.now()-started-150:reverseTime*schedule.unit;
   const i=Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w)));
-  return elapsed-arrivalTime[i]*schedule.unit;
+  const age=elapsed-arrivalTime[i]*schedule.unit;
+  return reverseTime!==null&&age>=0?age+1400*reverseTime/(schedule.end+TEXTURE_LAG):age;
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,tickDropouts,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 
