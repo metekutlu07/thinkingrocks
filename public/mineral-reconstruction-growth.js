@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=21';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=22';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -479,7 +479,19 @@ function createStudy(root){
   if(playing&&textured)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
   ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ // Start the permanent filaments while the final texture is resolving,
+ // gating every strand by its own edge block's texture arrival. Continue
+ // the same fade after playing becomes false, with no switch in opacity.
+ function edgeOpacity(u,v){
+  if(!schedule||!textured||filtering||chunkFiltering||chunkMode)return 0;
+  if(reduced.matches)return playing?0:1;
+  const elapsed=performance.now()-started-150,finish=(schedule.end+TEXTURE_LAG)*schedule.unit;
+  const i=Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w)));
+  const arrival=(arrivalTime[i]+TEXTURE_LAG)*schedule.unit;
+  const fadeStart=Math.max(finish-1050,arrival);
+  const p=Math.max(0,Math.min(1,(elapsed-fadeStart)/630));return p*p*(3-2*p);
+ }
+ return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeOpacity,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 
