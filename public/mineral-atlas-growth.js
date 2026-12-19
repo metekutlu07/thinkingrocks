@@ -149,14 +149,19 @@ export function installMineralAtlas(root,experiment=null){
  }
  function drawPalette(){
   if(!rect||rect.iw<=0)return;
-  const cols=mobile.matches?16:4,rows=mobile.matches?20:100,region=Math.round(halfRegion()*2*sample.width/rect.iw);
+  // Preserve the original thin horizontal palette cells as the panel grows.
+  // The number of rows follows the available height, not the cell height.
+  const portrait=mobile.matches;
+  if(portrait&&palette.clientHeight<1)return;
+  const cols=portrait?16:4,rows=portrait?Math.max(1,Math.round(palette.clientHeight/6.4)):100,region=Math.round(halfRegion()*2*sample.width/rect.iw);
+  if(portrait&&palette.style.getPropertyValue('--atlas-palette-rows')!==String(rows))palette.style.setProperty('--atlas-palette-rows',String(rows));
   if(palette.children.length!==cols*rows){
    const fragment=document.createDocumentFragment();for(let i=0;i<cols*rows;i++)fragment.append(document.createElement('i'));palette.replaceChildren(fragment);
   }
   for(let col=0;col<cols;col++)for(let row=0;row<rows;row++){
    // Four lanes, folded into four bands on portrait screens as in Jade Atlas.
    // Stagger the sampling points within each lane for a more fluid colour field.
-   const lane=col%4,band=mobile.matches?Math.floor(col/4):0,n=mobile.matches?band*rows+row:row,totalRows=mobile.matches?80:100;
+   const lane=col%4,band=mobile.matches?Math.floor(col/4):0,n=mobile.matches?band*rows+row:row,totalRows=portrait?rows*4:100;
    const shift=.22*Math.sin(n*1.73+lane*2.7),sx=px+((lane+.5+shift)/4-.5)*region,sy=py+((n+.5)/totalRows-.5)*region;
    palette.children[col*rows+row].style.backgroundColor=rgb(color(sx,sy));
   }

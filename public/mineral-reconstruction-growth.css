@@ -139,23 +139,38 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 #minerals .tr-map-control{font:inherit;color:#fff;background:#000;border:0;border-radius:0;padding:4px 5px;min-height:23px;cursor:pointer;white-space:nowrap}
 #minerals .tr-map-control[aria-pressed=true]{color:#000;background:#eee}
 #minerals .tr-map-control:hover:not([aria-pressed=true]){background:#242424}
-#minerals .tr-compact-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px;row-gap:0;--map-swatch:19px;--map-gap:8px}
+#minerals .tr-compact-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px;row-gap:0;--map-swatch-width:25px;--map-swatch-height:14px;--map-gap:8px}
 #minerals .tr-compact-row{box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:4px;min-width:0;padding:4px 0;border-bottom:1px solid #444}
 #minerals .tr-compact-wide{grid-column:1/-1}
 #minerals .tr-compact-group{width:100%;min-width:0;border:0;text-align:left;background:none;color:#fff;font:11px/1.15 ui-monospace,SFMono-Regular,Consolas,monospace;padding:0;cursor:pointer;overflow-wrap:anywhere}
-#minerals .tr-compact-group[aria-pressed=true]{color:#fff;text-decoration:underline;text-underline-offset:3px}
+#minerals .tr-compact-group[aria-pressed=true]{color:#fff;text-decoration:none}
 #minerals .tr-compact-swatches{display:flex;max-width:100%;min-width:0;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:var(--map-gap)}
-#minerals .tr-compact-swatch{display:block;flex:none;width:var(--map-swatch);height:var(--map-swatch);border:1px solid #777;border-radius:0;padding:0;background:var(--sample-color);cursor:pointer;box-sizing:border-box}
+#minerals .tr-compact-swatch{display:block;flex:none;width:var(--map-swatch-width);height:var(--map-swatch-height);border:1px solid #777;border-radius:0;padding:0;background:var(--sample-color);cursor:pointer;box-sizing:border-box}
 #minerals .tr-compact-swatch[aria-pressed=true]{outline:1px solid #fff;outline-offset:2px;border-color:#fff}
 #minerals .tr-compact-swatch:hover{border-color:#fff}
 #minerals #atlas-map-status{font:10px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;color:#ddd;margin:5px 0 0;min-height:12px}
 @media(max-width:700px) and (orientation:portrait){
  #minerals .tr-map-controls{font-size:11px;padding-inline:8px;gap:5px}
  #minerals .tr-map-control{padding-inline:6px}
- #minerals .tr-compact-legend{--map-swatch:19px;--map-gap:8px}
+ #minerals .tr-compact-legend{--map-swatch-width:25px;--map-swatch-height:14px;--map-gap:8px}
 }
 @media(max-width:350px) and (orientation:portrait),(max-width:700px) and (orientation:landscape),(min-width:701px) and (max-width:1000px){
  #minerals .tr-map-controls{font-size:9px;padding-inline:4px;gap:2px}
  #minerals .tr-map-control{padding-inline:3px}
  #minerals .tr-map-actions{padding-left:2px}
+}
+
+/* Continuous instrument dividers. White fills are the only control states. */
+#minerals .tr-map-controls{gap:0;padding:0;justify-content:normal}
+#minerals .tr-map-resolution,#minerals .tr-map-actions{align-items:stretch;gap:0}
+#minerals .tr-map-resolution>span{display:flex;align-items:center;padding:0 7px}
+#minerals .tr-map-actions{padding:0;flex:1}
+#minerals .tr-map-actions .tr-map-control{flex:1}
+#minerals .tr-map-resolution .tr-map-control,#minerals .tr-map-actions .tr-map-control+.tr-map-control{border-left:1px solid #555}
+#minerals .tr-map-control{display:flex;align-items:center;justify-content:center;min-height:29px;padding-block:4px}
+@media(max-width:700px) and (orientation:portrait){
+ #minerals[data-analysis-tab=pixel] #atlas-palette{grid-template-rows:repeat(var(--atlas-palette-rows,28),minmax(0,1fr))}
+}
+@media(max-width:350px) and (orientation:portrait),(max-width:700px) and (orientation:landscape),(min-width:701px) and (max-width:1000px){
+ #minerals .tr-map-resolution>span{padding-inline:4px}
 }
