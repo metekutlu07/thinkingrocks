@@ -12,8 +12,8 @@ const catalogue=[
  ['11v.jpg','Garnet mica schist','Mica-rich metamorphic rock containing garnet.','Alfred Pasieka / Science Photo Library · 1.2 mm field of view'],
  ['12.jpg','Folded muscovite mica schist','Strong folds and bright interference colours of muscovite.','×2.9 at 10 cm']
 ];
-// Catalogue field widths in mm. Print-derived values are approximate.
-const scales={'06.jpg':{width:60/11,approx:true},'03.jpeg':{width:7},'05.jpg':{width:3},'09.jpg':{width:1.2},'11v.jpg':{width:1.2},'12.jpg':{width:100/2.9,approx:true}};
+// Catalogue field widths in mm. Print-derived and illustrative widths are not calibrated microscopy measurements.
+const scales={'06.jpg':{width:60/11,approx:true},'01.jpg':{width:5,illustrative:true},'02.jpeg':{width:5,illustrative:true},'03.jpeg':{width:7},'04.jpeg':{width:7,illustrative:true},'05.jpg':{width:3},'07.jpg':{width:35/2.5,approx:true},'09.jpg':{width:1.2},'10.jpg':{width:35/8,approx:true},'11v.jpg':{width:1.2},'12.jpg':{width:100/2.9,approx:true}};
 function detail(file,name){
  if(file==='07.jpg'&&name==='Crystal rim')return 'Growth boundary';
  if(/^(05|12)\.jpg$/.test(file)&&['Muscovite','Folded muscovite'].includes(name))return 'KAl₂(AlSi₃O₁₀)(OH)₂';
@@ -40,7 +40,7 @@ export function installMineralAtlas(root,experiment=null){
  const color=(x,y)=>{const i=(clamp(Math.round(y),0,sample.height-1)*sample.width+clamp(Math.round(x),0,sample.width-1))*4;return [pixels[i],pixels[i+1],pixels[i+2]]};
  const scale=()=>scales[catalogue[index][0]];
  const mm=n=>Number(n.toFixed(n<1?3:2)).toString();
- const rulerUnit=()=>scale()?(scale().width<1?'µm':'mm'):'%';
+ const rulerUnit=()=> 'mm';
  const rulerFactor=()=>rulerUnit()==='µm'?1000:1;
  const coordinate=n=>rulerUnit()==='µm'?String(Math.round(n)):mm(n);
  const position=(x,y)=>scale()?coordinate(x/sample.width*scale().width*rulerFactor())+' / '+coordinate(y/sample.width*scale().width*rulerFactor())+' '+rulerUnit():Math.round(x/sample.width*100)+' / '+Math.round(y/sample.height*100)+'%';
@@ -131,7 +131,7 @@ export function installMineralAtlas(root,experiment=null){
    ctx.moveTo(w,pos);ctx.lineTo(w-tickLength(n,inImage),pos);
    if(n%4===0&&inImage)ctx.fillText(mm(n*minor),w-14,pos);
   });
-  ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((calibration?.approx?'≈':'')+unit,w-17,h-12);
+  ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(unit,w-17,h-12);
   if(!experiment?.suppressRegistered?.()&&pinned>=0){ctx.fillStyle='rgba(255,255,255,.82)';for(const [u,v,s,t] of outline(pinned))ctx.fillRect(x+u*iw,y+v*ih,Math.max(1,s*iw),Math.max(1,t*ih))}
   if(!experiment?.suppressRegistered?.()&&markers&&markerGroup>=0){ctx.lineWidth=1;for(const [u,v] of def()[markerGroup].points){const a=x+u*iw,b=y+v*ih;ctx.strokeStyle='#fff';ctx.fillStyle=rgb(color(u*sample.width,v*sample.height));ctx.fillRect(a-3,b-3,6,6);ctx.strokeRect(a-4,b-4,8,8)}}
   const a=x+px/sample.width*iw,b=y+py/sample.height*ih,half=halfRegion(),corner=half*22/70;
@@ -209,7 +209,7 @@ export function installMineralAtlas(root,experiment=null){
   index=(n+catalogue.length)%catalogue.length;loaded=true;$('#atlas-specimen-name').textContent=catalogue[index][1];select.setAttribute('aria-label','Choose mineral sample: '+catalogue[index][1]);[...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(index===i)));photo=null;pixels=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.reset();$('#atlas-chunk-label').hidden=true;lastPointer=null;contours.clear();for(const id of ['#atlas-hex','#atlas-rgb','#atlas-xy','#atlas-dimensions'])value(id,'—');canvas.classList.remove('is-sampling');palette.replaceChildren();tags.replaceChildren();sc.fillStyle='#000';sc.fillRect(0,0,swatch.width,swatch.height);material();status.textContent='Loading micrograph…';drawStage();
   const item=catalogue[index],token=++request,img=new Image();value('#atlas-number','Mineral sample / '+String(index+1).padStart(3,'0'));value('#atlas-name',item[1]);value('#atlas-description',item[2]);value('#atlas-credit',item[3]||'Polarized-light micrograph');
   img.onload=()=>{if(token!==request)return;photo=img;const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));sample.width=Math.max(1,Math.round(img.naturalWidth*k));sample.height=Math.max(1,Math.round(img.naturalHeight*k));sctx.drawImage(img,0,0,sample.width,sample.height);pixels=sctx.getImageData(0,0,sample.width,sample.height).data;
-  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();experiment?.prepare(sample,def());value('#atlas-dimensions',scale()?'Field of view: '+(scale().approx?'≈ ':'')+mm(scale().width)+' × '+mm(scale().width*sample.height/sample.width)+' mm'+(scale().approx?' (print-derived)':''):'Physical scale not documented');status.textContent='';render()};
+  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();experiment?.prepare(sample,def());value('#atlas-dimensions',scale()?'Field of view: '+mm(scale().width)+' × '+mm(scale().width*sample.height/sample.width)+' mm'+(scale().illustrative?' (illustrative, not measured)':scale().approx?' (estimated from print magnification)':''):'Physical scale not documented');status.textContent='';render()};
   img.onerror=()=>{if(token===request)status.textContent='Micrograph unavailable. Select another specimen.'};img.src='/assets/bg/'+item[0];
  }
  function closeMenu(focus=false){menu.hidden=true;select.setAttribute('aria-expanded','false');if(focus)select.focus()}

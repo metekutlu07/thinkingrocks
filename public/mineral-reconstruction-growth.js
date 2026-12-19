@@ -1,4 +1,5 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=10';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=11';
+import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
 const families=['Pink','Green','Yellow','Red','Orange','Cyan','Blue','Violet','Brown','Neutral','Dark'];
@@ -451,11 +452,32 @@ function createStudy(root){
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 
- // Shared Thinking Rocks navigation, independent of the public homepage script.
- const menuToggle=document.querySelector('#tr-menu-toggle'),menuPanel=document.querySelector('#tr-menu-panel'),publicMenu=document.querySelector('#tr-public-menu');
- if(menuToggle&&menuPanel){
-  const setMenu=open=>{menuToggle.setAttribute('aria-expanded',String(open));menuPanel.hidden=!open};
-  menuToggle.addEventListener('click',()=>setMenu(menuPanel.hidden));
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menuPanel.hidden){setMenu(false);menuToggle.focus()}});
-  document.addEventListener('pointerdown',e=>{if(!menuPanel.hidden&&!publicMenu.contains(e.target))setMenu(false)});
- }
+// Shared site preferences and soundtrack, without routing to App setup.
+installSoundscape();
+const menuToggle=document.querySelector('#tr-menu-toggle'),menuPanel=document.querySelector('#tr-menu-panel'),publicMenu=document.querySelector('#tr-public-menu');
+if(menuToggle&&menuPanel){
+ const soundButton=document.querySelector('#tr-menu-sound'),languageButton=document.querySelector('#tr-menu-language'),languages=document.querySelector('#tr-menu-languages');
+ const labels={
+  en:['Home','Project','Appalachian Diaries','Mineral Atlas','Ulu Studio','Sound','On','Off','Language','English'],
+  fr:['Accueil','Projet','Carnets des Appalaches','Atlas minéral','Atelier Ulu','Son','Oui','Non','Langue','Français'],
+  tr:['Ana sayfa','Proje','Apalaş Günlükleri','Mineral Atlası','Ulu Stüdyosu','Ses','Açık','Kapalı','Dil','Türkçe'],
+  zh:['首页','项目','阿巴拉契亚日记','矿物图谱','Ulu 工作室','声音','开启','关闭','语言','中文']
+ };
+ const refresh=()=>{
+  const lang=localStorage.getItem('tr-language')||'en',t=labels[lang]||labels.en,on=localStorage.getItem('tr-sound')==='on';
+  ['home','project','archive','atlas','studio'].forEach((key,i)=>menuPanel.querySelector('[data-public-label="'+key+'"]').textContent=t[i]);
+  soundButton.textContent=t[5]+': '+t[on?6:7];soundButton.setAttribute('aria-pressed',String(on));
+  languageButton.textContent=t[8]+': '+t[9];
+  languages.querySelectorAll('[data-public-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.publicLang===(labels[lang]?lang:'en'))));
+ };
+ const setLanguages=open=>{languageButton.setAttribute('aria-expanded',String(open));languages.hidden=!open;languages.inert=!open};
+ const setMenu=open=>{menuToggle.setAttribute('aria-expanded',String(open));menuPanel.hidden=!open;menuPanel.inert=!open;if(!open)setLanguages(false);else refresh()};
+ menuToggle.addEventListener('click',()=>setMenu(menuPanel.hidden));
+ soundButton.addEventListener('click',()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refresh();document.dispatchEvent(new Event('public-preferences'));});
+ languageButton.addEventListener('click',()=>setLanguages(languages.hidden));
+ languages.querySelectorAll('[data-public-lang]').forEach(b=>b.addEventListener('click',()=>{localStorage.setItem('tr-language',b.dataset.publicLang);refresh();setLanguages(false);languageButton.focus();document.dispatchEvent(new Event('public-preferences'))}));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menuPanel.hidden){if(!languages.hidden){setLanguages(false);languageButton.focus()}else{setMenu(false);menuToggle.focus()}}});
+ document.addEventListener('pointerdown',e=>{if(!menuPanel.hidden&&!publicMenu.contains(e.target))setMenu(false)});
+ window.addEventListener('storage',e=>{if(e.key==='tr-language'||e.key==='tr-sound'){refresh();document.dispatchEvent(new Event('public-preferences'))}});
+ setMenu(false);refresh();startSoundscape();
+}
