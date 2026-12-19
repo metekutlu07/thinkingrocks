@@ -81,31 +81,50 @@ export function installMineralAtlas(root,experiment=null){
  setFrameProgress(root.classList.contains('tr-atlas-entering')?0:1,root.classList.contains('tr-atlas-entering')?0:1);
  grid.append(edgeSvg);
  const pickerArrow=document.createElement('span');pickerArrow.className='tr-picker-optical-arrow';pickerArrow.setAttribute('aria-hidden','true');select.append(pickerArrow);
- const identificationSelector='#atlas-number,#atlas-name,#atlas-description,#atlas-dimensions,#atlas-dimensions-note,#atlas-credit';
- const labelSelector='.tr-atlas-wordmark,#tr-menu-toggle,.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,.tr-picker-optical-arrow,#atlas-specimen-menu .tr-optical-text,.tr-sample-nav button,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,#atlas-sample-meta,#atlas-swatch,#atlas-hex,#atlas-rgb,#atlas-xy,.tr-optical-word,#atlas-map-status,.tr-map-instruction,#atlas-chunk-name,#atlas-chunk-formula,.tr-instrument-hint,.tr-map-resolution>span,.tr-map-control>.tr-optical-text,.tr-compact-group,.tr-compact-swatch';
- const textSelector='#atlas-specimen-name,#atlas-hex,#atlas-rgb,#atlas-xy,#atlas-sample-meta,#atlas-chunk-name,#atlas-chunk-formula,.tr-optical-text,.tr-optical-word,.tr-compact-group,.tr-map-resolution>span,.tr-map-instruction,#atlas-map-status';
- function wrapIdentification(){
-  for(const e of root.querySelectorAll(identificationSelector)){
-   if(e.querySelector('.tr-optical-word')||!e.textContent.trim())continue;
-   const content=document.createDocumentFragment();for(const word of e.textContent.split(/(\s+)/)){if(!word)continue;if(/^\s+$/.test(word)){content.append(document.createTextNode(word));continue}const span=document.createElement('span');span.className='tr-optical-word';span.textContent=word;content.append(span)}
-   e.replaceChildren(content);
-  }
- }
+ // Text is kept in the DOM for layout, reading and keyboard interaction.
+ // Each grapheme receives the local differential of the same screen projection.
+ // A line therefore curves continuously instead of being tilted as one block.
+ const textSelector='.tr-brand-glyphs,.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,#atlas-specimen-menu .tr-optical-text,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,#atlas-sample-meta,#atlas-hex,#atlas-rgb,#atlas-xy,#atlas-number,#atlas-name,#atlas-description,#atlas-dimensions,#atlas-dimensions-note,#atlas-credit,#atlas-map-status,.tr-map-instruction,#atlas-chunk-name,#atlas-chunk-formula,.tr-instrument-hint>span,.tr-map-resolution>span,.tr-map-control>.tr-optical-text,.tr-compact-group,#atlas-status';
+ const objectSelector='#tr-menu-toggle,.tr-picker-optical-arrow,.tr-sample-nav button,#atlas-swatch,.tr-compact-swatch';
+ const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+ const graphemes=t=>segmenter?Array.from(segmenter.segment(t),v=>v.segment):Array.from(t);
+ const textCache=new WeakMap();
  function resetOptical(e){e.style.removeProperty('translate');e.style.removeProperty('transform');e.style.removeProperty('transform-origin')}
- function projectElement(e){
-   const bounds=e.getBoundingClientRect();if(!bounds.width||!bounds.height)return;
-   let r=bounds;
-   if(e.matches(textSelector)){
-    const range=document.createRange();range.selectNodeContents(e);const ink=range.getBoundingClientRect();
-    const l=Math.max(bounds.left,ink.left),t=Math.max(bounds.top,ink.top),rr=Math.min(bounds.right,ink.right),bb=Math.min(bounds.bottom,ink.bottom);
-    if(rr-l>1&&bb-t>1)r={left:l,top:t,right:rr,bottom:bb,width:rr-l,height:bb-t};
-   }
-   const cx=r.left+r.width/2,cy=r.top+r.height/2;
-   const L=project(r.left,cy),R=project(r.right,cy),T=project(cx,r.top),B=project(cx,r.bottom);
-   const ax=(R[0]-L[0])/r.width,ay=(R[1]-L[1])/r.width,bx=(B[0]-T[0])/r.height,by=(B[1]-T[1])/r.height;
-   const tx=(L[0]+R[0])/2-cx,ty=(L[1]+R[1])/2-cy;
-   e.style.setProperty('transform-origin',`${(cx-bounds.left).toFixed(2)}px ${(cy-bounds.top).toFixed(2)}px`);
-   e.style.setProperty('transform',`matrix(${ax.toFixed(5)},${ay.toFixed(5)},${bx.toFixed(5)},${by.toFixed(5)},${tx.toFixed(2)},${ty.toFixed(2)})`,'important');
+ function matrixFor(r){
+  if(!r.width||!r.height)return null;
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const L=project(r.left,cy),R=project(r.right,cy),T=project(cx,r.top),B=project(cx,r.bottom);
+  const ax=(R[0]-L[0])/r.width,ay=(R[1]-L[1])/r.width,bx=(B[0]-T[0])/r.height,by=(B[1]-T[1])/r.height;
+  const [x,y]=project(cx,cy);
+  return `matrix(${ax.toFixed(5)},${ay.toFixed(5)},${bx.toFixed(5)},${by.toFixed(5)},${(x-cx).toFixed(2)},${(y-cy).toFixed(2)})`;
+ }
+ function projectElements(elements){
+  for(const e of elements)resetOptical(e);
+  // Read every unwarped rectangle before writing any transforms; no layout
+  // flush per glyph, even on the more text-heavy identification tab.
+  const matrices=elements.map(e=>matrixFor(e.getBoundingClientRect()));
+  elements.forEach((e,i)=>{if(matrices[i]){e.style.setProperty('transform-origin','50% 50%');e.style.setProperty('transform',matrices[i],'important')}});
+ }
+ function prepareText(e,text=e.textContent,refresh=false){
+  const current=textCache.get(e);
+  if(current&&current.run.parentElement===e&&current.text===text)return current.glyphs;
+  if(!text){if(e.childNodes.length)e.replaceChildren();textCache.delete(e);return []}
+  const parts=text.match(/\s+|[^\s]+/g)||[],signature=parts.map(p=>/^\s+$/.test(p)?'s'+p:'g'+graphemes(p).length).join('|');
+  // Monospaced readings can reuse their glyph geometry while dragging the cursor.
+  if(current&&current.run.parentElement===e&&current.signature===signature&&e.matches('#atlas-hex,#atlas-rgb,#atlas-xy,#atlas-sample-meta')){
+   const chars=parts.filter(p=>!/^\s+$/.test(p)).flatMap(graphemes);
+   current.glyphs.forEach((g,i)=>{if(g.textContent!==chars[i])g.textContent=chars[i]});
+   current.text=text;return current.glyphs;
+  }
+  const run=document.createElement('span');run.className='tr-optical-run';const glyphs=[];
+  for(const part of parts){if(/^\s+$/.test(part)){run.append(document.createTextNode(part));continue}
+   const word=document.createElement('span');word.className='tr-optical-word';
+   for(const char of graphemes(part)){const glyph=document.createElement('span');glyph.className='tr-optical-glyph';glyph.textContent=char;word.append(glyph);glyphs.push(glyph)}
+   run.append(word);
+  }
+  e.replaceChildren(run);textCache.set(e,{run,glyphs,text,signature});
+  if(refresh)projectElements(glyphs);
+  return glyphs;
  }
  function opticalShape(e,margin=0){
   const b=e.getBoundingClientRect(),pts=[],pad=26;
@@ -116,8 +135,8 @@ export function installMineralAtlas(root,experiment=null){
  }
  for(const button of root.querySelectorAll('.tr-map-control')){const span=document.createElement('span');span.className='tr-optical-text';span.textContent=button.textContent;button.replaceChildren(span)}
  function sizeEdges(){
-  wrapIdentification();const labels=[...screen.querySelectorAll(labelSelector)];
-  for(const e of labels)resetOptical(e);
+  const texts=[...screen.querySelectorAll(textSelector)],objects=[...screen.querySelectorAll(objectSelector)],glyphs=[];
+  for(const e of texts)glyphs.push(...prepareText(e));
   sizeLens();const b=grid.getBoundingClientRect(),w=b.width,h=b.height;if(!w||!h)return;
   edgeSvg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   const l=1.3,r=w-1.3,t=1.3,z=h-1.3;
@@ -131,7 +150,7 @@ export function installMineralAtlas(root,experiment=null){
   for(const e of root.querySelectorAll('.tr-sample-picker,.tr-sample-nav button+button')){divisions+=ver(e,'left');if(e.matches('.tr-sample-picker'))divisions+=ver(e,'right')}
   if(mobile.matches&&tabs){divisions+=hor(tabs,'top')+hor(tabs,'bottom');for(const e of tabs.querySelectorAll('button:not(:last-child)'))divisions+=ver(e,'right');const active=tabs.querySelector('[aria-selected=true]');if(active){
    selection=hor(active,'bottom');
-   active.style.setProperty('--tr-active-shape',opticalShape(active));
+   // The active state is a curved underline, not a filled rectangle.
   }}
   else {if(left)divisions+=ver(left,'right');if(right)divisions+=ver(right,'left')}
   // Match every control background and divider to the common projected surface.
@@ -142,9 +161,10 @@ export function installMineralAtlas(root,experiment=null){
    e.style.setProperty('--tr-optical-shape',opticalShape(e));
    e.style.setProperty('--tr-optical-inner',opticalShape(e,.7));
   }
+  for(const e of root.querySelectorAll('.tr-map-control[aria-pressed=true],#atlas-specimen-menu button[aria-selected=true]'))if(visible(e))selection+=hor(e,'bottom');
   divisionsPath.setAttribute('d',divisions);selectionPath.setAttribute('d',selection);
   grid.classList.add('tr-crt-frame-ready','tr-lens-geometry');
-  for(const e of labels)projectElement(e);
+  projectElements([...objects,...glyphs]);
  }
  sizeEdges();new ResizeObserver(sizeEdges).observe(grid);new ResizeObserver(sizeEdges).observe(screen);
  new MutationObserver(sizeEdges).observe(root,{attributes:true,attributeFilter:['data-analysis-tab','class']});
@@ -152,6 +172,8 @@ export function installMineralAtlas(root,experiment=null){
  let geometryFrame=0;
  const scheduleGeometry=()=>{if(!geometryFrame)geometryFrame=requestAnimationFrame(()=>{geometryFrame=0;sizeEdges()})};
  new MutationObserver(scheduleGeometry).observe($('#atlas-families'),{childList:true});
+ new MutationObserver(scheduleGeometry).observe($('.tr-map-controls'),{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
+ new MutationObserver(()=>{const e=$('#atlas-map-status');if(!e.querySelector('.tr-optical-run'))scheduleGeometry()}).observe($('#atlas-map-status'),{childList:true});
  menu.addEventListener('scroll',scheduleGeometry,{passive:true});
  let hudKey='';
 
@@ -371,7 +393,7 @@ export function installMineralAtlas(root,experiment=null){
  setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(swap)return;const dropout=experiment?.tickDropouts?.();if(!frame&&!entryPending&&!sampleReveal&&(dropout||depthActive&&!reducedMotion.matches&&performance.now()-lastContourDraw>=150))drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
- const value=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
+ const value=(id,text)=>{const el=$(id);if(el.textContent!==text){if(el.matches(textSelector))prepareText(el,text,true);else el.textContent=text}};
  const def=()=>specimens[catalogue[index][0]]||[];
  const color=(x,y)=>{const i=(clamp(Math.round(y),0,sample.height-1)*sample.width+clamp(Math.round(x),0,sample.width-1))*4;return [pixels[i],pixels[i+1],pixels[i+2]]};
  const scale=()=>scales[catalogue[index][0]];
@@ -569,7 +591,7 @@ export function installMineralAtlas(root,experiment=null){
   hud.hidden=!info;
   if(info){const name=info.name||info.family+' optical region',formula=info.name?(detail(catalogue[index][0],info.name)||'Interpretive mapped region'):'No registered mineral';value('#atlas-chunk-name',name);value('#atlas-chunk-formula',formula);
    const key=name+'|'+formula+'|'+lensRect.width+'|'+lensRect.height;
-   if(hudKey!==key){hudKey=key;for(const e of hud.children){resetOptical(e);projectElement(e)}}
+   if(hudKey!==key){hudKey=key;for(const e of hud.children)projectElements(prepareText(e))}
   }else hudKey='';
  }
  function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(root.hidden)return;if(lastPointer&&rect&&photo){const {u,v}=lastPointer;lastPointer=null;px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);selected=nearest(px,py);if(selected>=0)markerGroup=selected}render()})}
@@ -615,7 +637,7 @@ export function installMineralAtlas(root,experiment=null){
   }
   requestAnimationFrame(step);
  }
- function closeMenu(focus=false){menu.hidden=true;select.setAttribute('aria-expanded','false');if(focus)select.focus()}
+ function closeMenu(focus=false){menu.hidden=true;select.setAttribute('aria-expanded','false');sizeEdges();if(focus)select.focus()}
  function openMenu(){menu.hidden=false;select.setAttribute('aria-expanded','true');sizeEdges();menu.children[index]?.focus()}
  catalogue.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.setAttribute('aria-selected','false');const label=document.createElement('span');label.className='tr-optical-text';label.textContent=item[1];b.append(label);b.onclick=()=>{closeMenu(true);load(i)};menu.append(b)});
  select.onclick=()=>menu.hidden?openMenu():closeMenu(true);

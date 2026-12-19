@@ -392,3 +392,19 @@ body[data-public-view="minerals"] .tr-atlas-wordmark{display:inline-block}
 #minerals .tr-lens-geometry .tr-map-control[aria-pressed=true]{--tr-optical-fill:#eee!important}
 #minerals .tr-lens-geometry .tr-map-control:hover:not([aria-pressed=true]){--tr-optical-fill:#242424!important}
 #minerals .tr-lens-geometry .tr-instrument-right{overflow-x:hidden}
+
+/* Continuous curved typography. Individual glyphs preserve their natural
+   reading order and have no independent animation or hit targets. */
+#minerals .tr-optical-run,body[data-public-view="minerals"] .tr-brand-glyphs .tr-optical-run{display:inline;white-space:inherit}
+#minerals .tr-optical-word,body[data-public-view="minerals"] .tr-brand-glyphs .tr-optical-word{display:inline-block;white-space:nowrap;position:relative;max-width:none;z-index:auto}
+#minerals .tr-optical-glyph,body[data-public-view="minerals"] .tr-brand-glyphs .tr-optical-glyph{display:inline-block;white-space:pre;position:relative;transform-origin:50% 50%;font:inherit;letter-spacing:inherit;pointer-events:none}
+#minerals .tr-instrument-toolbar>.tr-sample-caption .tr-optical-run,#minerals .tr-map-resolution>span .tr-optical-run{display:inline-block}
+#minerals .tr-lens-geometry{--tr-selection-violet:#bd94f2}
+#minerals .tr-crt-edge-selection{stroke:#bd94f2;stroke-width:1.75;filter:drop-shadow(0 0 2px #a579cf66)}
+#minerals .tr-lens-geometry .tr-instrument-tabs button[aria-selected=true]{color:var(--tr-selection-violet)!important;background:transparent!important;box-shadow:none!important;text-shadow:0 0 5px #a579cf55}
+#minerals .tr-lens-geometry .tr-instrument-tabs button[aria-selected=true]::before{content:none!important;display:none!important}
+#minerals .tr-lens-geometry .tr-map-control[aria-pressed=true]{color:var(--tr-selection-violet)!important;--tr-optical-fill:#090909!important;text-shadow:0 0 5px #a579cf55}
+#minerals .tr-lens-geometry .tr-map-control:hover:not([aria-pressed=true]){color:var(--tr-selection-violet)!important;--tr-optical-fill:#090909!important}
+#minerals .tr-lens-geometry #atlas-specimen-menu button:is([aria-selected=true],:hover,:focus-visible){color:var(--tr-selection-violet)!important;--tr-optical-fill:#090909!important;text-shadow:0 0 4px #a579cf55;outline:none}
+#minerals .tr-lens-geometry .tr-compact-group[aria-pressed=true]{color:var(--tr-selection-violet)}
+#minerals .tr-lens-geometry .tr-compact-swatch[aria-pressed=true]{outline-color:var(--tr-selection-violet)}
