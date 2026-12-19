@@ -646,3 +646,13 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
  #minerals .tr-compact-map .tr-compact-legend{gap:9px 10px;margin-top:9px;--map-swatch-width:26px;--map-swatch-height:14px;--map-gap:8px}
 }
 @media(prefers-reduced-motion:reduce){#minerals #atlas-elements.tr-elements-active .tr-element-ink{transition:none}}
+
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-chroma-meta{gap:8px;align-items:baseline}
+ #minerals .tr-chroma-meta #atlas-sample-meta{font-size:clamp(8px,.72vw,10px)!important;white-space:nowrap;letter-spacing:0}
+ #minerals .tr-chroma-meta .tr-element-heading{flex-basis:74px}
+}
+@media(min-width:901px) and (max-width:1180px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-chroma-meta .tr-element-heading,#minerals .tr-element-column{flex-basis:62px}
+ #minerals .tr-chroma-body{gap:8px}
+}
