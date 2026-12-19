@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=25';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=26';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -480,13 +480,16 @@ function createStudy(root){
   ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
  }
  // A single continuous edge effect begins with each actual growth block.
+ function edgeColor(u,v){
+  if(!tileData)return null;const i=(Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w))))*4;return [tileData.data[i],tileData.data[i+1],tileData.data[i+2]];
+ }
  function edgeAge(u,v){
   if(!schedule||!textured||filtering||chunkFiltering||chunkMode||reduced.matches)return -1;
   const elapsed=performance.now()-started-150;
   const i=Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w)));
   return elapsed-arrivalTime[i]*schedule.unit;
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 

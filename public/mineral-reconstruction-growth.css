@@ -198,11 +198,11 @@ html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon
 #minerals #atlas-palette{position:relative;isolation:isolate;overflow:visible}
 #minerals #atlas-palette>i{background:var(--atlas-cell,#000);box-shadow:none;transition:transform .28s ease-in-out}
 #minerals #atlas-palette>.tr-palette-bloom{
- position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;
  mix-blend-mode:screen;image-rendering:auto;display:block;
 }
-#minerals #atlas-palette>.tr-bloom-near{filter:blur(2.9px);opacity:.72}
-#minerals #atlas-palette>.tr-bloom-far{filter:blur(10px);opacity:.52}
+#minerals #atlas-palette>.tr-bloom-near{filter:blur(2.9px);opacity:.78}
+#minerals #atlas-palette>.tr-bloom-far{filter:blur(10px);opacity:.68}
 #minerals .tr-instrument-grid{position:relative;isolation:isolate;text-shadow:.3px 0 #f35f8429,-.3px 0 #60c6ff29}
 /* Glass sits above the entire page, not inside the instrument's frame. */
 .tr-crt-defs{position:absolute;width:0;height:0;pointer-events:none;overflow:hidden}
@@ -223,8 +223,7 @@ body[data-public-view="minerals"] .tr-experiment-header #tr-menu-toggle svg{filt
 #minerals #atlas-palette>.tr-palette-bloom{will-change:opacity}
 
 body[data-public-view="minerals"] .tr-crt-glass{position:fixed;inset:0;z-index:10000;pointer-events:none;overflow:hidden;
- background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0px,rgba(0,0,0,.09) .55px,rgba(0,0,0,.035) 1px,rgba(255,255,255,.012) 1.55px,rgba(255,255,255,.025) 2px,rgba(0,0,0,.025) 2.7px,rgba(0,0,0,.13) 3.6px),
-  repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0px,transparent .4px,transparent 3px),
+ background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0px,transparent .4px,transparent 3px),
  radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.31) 100%);
 }
 body[data-public-view="minerals"] .tr-crt-glass::before{content:"";position:absolute;inset:-20px;pointer-events:none;

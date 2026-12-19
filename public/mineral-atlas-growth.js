@@ -84,47 +84,32 @@ export function installMineralAtlas(root,experiment=null){
  let cellColors=[],bloomCols=0,bloomRows=0,lastOpticalMotion=-Infinity,ignitionStart=0,cellDelays=[],lastPaletteDraw=-Infinity,paletteTimer=0;
  const effects=new Map();
  let cellPaths=[],cellOptics=[],shapeKey='';
- // Separate optical columns: variable maximum widths and an independent
- // hourglass waist, with black space between every pair of columns.
- // The final four sample rows form two isolated horizontal spectral bands.
+ // Straight optical columns with independent widths and irregular black gaps.
  function makeCellPaths(w,h){
   const key=[w,h,bloomCols,bloomRows].join('/');if(shapeKey===key)return;shapeKey=key;cellPaths=[];cellOptics=[];
-  // Project the whole palette through a curved optical surface. Static geometry;
-  // the lower edges bow visibly while the sample data remains unchanged.
-  const bow=Math.min(9,Math.max(4,w*.023)),margin=3.5;
-  const warp=(x,y)=>{const u=2*x/w-1,v=y/h,r=Math.pow(Math.max(0,(v-.18)/.82),1.6);return [x-u*bow*.48*r,y-(bow+margin)*r+bow*(1-u*u)*r]};
   const optics=(x,y)=>{const u=2*x/w-1,v=y/h,r=Math.pow(Math.max(0,(v-.12)/.88),1.25);return {dx:3.2*u*r,dy:2.5*r,amount:r}};
-  const pathPoint=(p,method,x,y)=>p[method](...warp(x,y));
-  const curve=(p,x1,y1,x2,y2)=>p.quadraticCurveTo(...warp(x1,y1),...warp(x2,y2));
   const bands=bloomRows>=10?4:0,bodyRows=bloomRows-bands,unit=h/bloomRows;
   const bodyH=bands?h-unit*5.45:h,dy=bodyH/bodyRows;
   const pitch=w/bloomCols,weights=Array.from({length:bloomCols},(_,i)=>[1.35,1.26,.48,.89,.64,1.42,1.19,.47,.8,1.26,.49,1.36,.91,.53,1.32,.82][i%16]);
   const gaps=Array.from({length:bloomCols-1},(_,i)=>pitch*[.06,.43,.19,.57,.08,.13,.61,.29,.12,.48,.06,.36,.53,.09,.25][i%15]);
   const total=weights.reduce((s,n)=>s+n,0),usable=w-gaps.reduce((s,n)=>s+n,0);
-  const waist=[.03,.08,.42,.09,.47,.56,.02,.38,.11,.51,.24,.05,.42,.18,.55,.08];
   let left=0;
   for(let col=0;col<bloomCols;col++){
-   const maxW=usable*weights[col]/total,center=left+maxW/2,pinch=waist[col%waist.length];
-   // Symmetrical single waist: the centre is narrower, never a serpentine edge.
-   const half=t=>maxW*.5*(1-pinch*4*t*(1-t));
+   const cw=usable*weights[col]/total,center=left+cw/2;
    for(let row=0;row<bodyRows;row++){
     const ht=dy*(.85+.06*(.5+.5*Math.sin(col*.88+row*.43))),y=row*dy+(dy-ht)/2;
-    const t0=y/bodyH,t1=(y+ht)/bodyH,tm=(t0+t1)/2;
-    const h0=half(t0),h1=half(t1),hm=2*half(tm)-(h0+h1)/2;
-    const p=new Path2D();pathPoint(p,'moveTo',center-h0,y);curve(p,center,y,center+h0,y);curve(p,center+hm,y+ht/2,center+h1,y+ht);curve(p,center,y+ht,center-h1,y+ht);curve(p,center-hm,y+ht/2,center-h0,y);p.closePath();const id=col*bloomRows+row;cellPaths[id]=p;cellOptics[id]=optics(center,y+ht/2);
+    const p=new Path2D();p.rect(left,y,cw,ht);const id=col*bloomRows+row;cellPaths[id]=p;cellOptics[id]=optics(center,y+ht/2);
    }
-   left+=maxW+(gaps[col]||0);
+   left+=cw+(gaps[col]||0);
   }
   if(bands){
-   // Each band has its own horizontal subdivision, deliberately independent
-   // of the column widths above. All cells still correspond to sampled data.
    for(let k=0;k<4;k++){
     const weights2=Array.from({length:bloomCols},(_,i)=>.55+(.5+.5*Math.sin(i*2.71+k*1.89))*1.15);
     const sum=weights2.reduce((s,v)=>s+v,0),g=Math.min(1.6,w/bloomCols*.1),span=w-g*(bloomCols-1);
     const sy=bodyH+unit*(k<2?1.12+k*.74:3.26+(k-2)*.82),sh=unit*(k<2?.34:.53);
     let x=0;
     for(let col=0;col<bloomCols;col++){
-     const cw=span*weights2[col]/sum,p=new Path2D();pathPoint(p,'moveTo',x,sy);curve(p,x+cw/2,sy,x+cw,sy);pathPoint(p,'lineTo',x+cw,sy+sh);curve(p,x+cw/2,sy+sh,x,sy+sh);p.closePath();const id=col*bloomRows+bodyRows+k;cellPaths[id]=p;cellOptics[id]=optics(x+cw/2,sy+sh/2);x+=cw+g;
+     const cw=span*weights2[col]/sum,p=new Path2D();p.rect(x,sy,cw,sh);const id=col*bloomRows+bodyRows+k;cellPaths[id]=p;cellOptics[id]=optics(x+cw/2,sy+sh/2);x+=cw+g;
     }
    }
   }
@@ -146,17 +131,17 @@ export function installMineralAtlas(root,experiment=null){
    const c=cellColors[i];if(!c)continue;
    const age=entering?(ignitionStart?now-ignitionStart-(cellDelays[i]||0):-1):Infinity;if(age<0)continue;
    const ignition=Math.min(1,age/80),glowIgnition=Math.max(0,Math.min(1,(age-115)/210));
-   let power=1,heat=age<312?Math.max(0,1-Math.abs(age-70)/242)*.10:0,alpha=ignition;
+   let power=1,heat=age<312?Math.max(0,1-Math.abs(age-70)/242)*.22:0,alpha=ignition;
    const event=effects.get(i);
    if(event){const phase=Math.min(1,(now-event.start)/event.duration),p=Math.sin(Math.PI*phase);
     if(phase>=1)effects.delete(i);
-    else if(event.kind==='tr-cell-overlight'){heat=Math.max(heat,p*.27);power=1+p*.16}
+    else if(event.kind==='tr-cell-overlight'){heat=Math.max(heat,p*.88);power=1+p*.6}
     else if(event.kind==='tr-cell-dropout'){alpha*=1-p*.96;power=1-p*.88}
-    else power=1+p*.19;
+    else power=1+p*.38;
    }
    // Preserve the chroma of the measured colours; roll off bright cores without bleaching.
-   const peak=Math.max(...c)/255,luma=.2126*c[0]+.7152*c[1]+.0722*c[2],exposure=.94-.16*peak*peak;
-   const shade=c.map(n=>Math.round(Math.max(0,Math.min(255,((luma+(n-luma)*1.10)*exposure*(1-heat)+255*heat)*power))));
+   const peak=Math.max(...c)/255,luma=.2126*c[0]+.7152*c[1]+.0722*c[2],exposure=.97-.08*peak*peak;
+   const shade=c.map(n=>Math.round(Math.max(0,Math.min(255,((luma+(n-luma)*1.05)*exposure*(1-heat)+255*heat)*power))));
    const lens=cellOptics[i];
    coreCtx.globalAlpha=alpha;
    // Actual RGB separation, not a coloured outline hidden underneath a solid cell.
@@ -169,8 +154,8 @@ export function installMineralAtlas(root,experiment=null){
     coreCtx.translate(-dx,-dy);coreCtx.fillStyle=rgb([0,0,shade[2]]);coreCtx.fill(cellPaths[i]);
     coreCtx.translate(dx,dy);coreCtx.globalCompositeOperation='source-over';
    }else{coreCtx.fillStyle=rgb(shade);coreCtx.fill(cellPaths[i]);}
-   if(glowIgnition>0){const strength=Math.pow(Math.max(c[0],c[1],c[2])/255,1.65)*.85*power*glowIgnition*alpha;
-    bloomCtx.fillStyle=rgb(c.map(n=>Math.round(Math.min(255,n*strength))));bloomCtx.fill(cellPaths[i])}
+   if(glowIgnition>0){const strength=Math.pow(Math.max(c[0],c[1],c[2])/255,1.52)*.985*power*glowIgnition*alpha;
+    bloomCtx.fillStyle=rgb(c.map(n=>Math.round(Math.min(255,(n+(255-n)*heat*.6)*strength))));bloomCtx.fill(cellPaths[i])}
   }
   coreCtx.globalAlpha=1;
   farCtx.clearRect(0,0,bw,bh);farCtx.drawImage(nearBloom,0,0);
@@ -182,7 +167,7 @@ export function installMineralAtlas(root,experiment=null){
    for(let j=0;j<count&&effects.size<18;j++){
     const i=Math.floor(Math.random()*cellColors.length);if(effects.has(i))continue;
     const r=Math.random(),hot=[...effects.values()].some(e=>e.kind==='tr-cell-overlight');
-    const kind=r<.12&&!hot?'tr-cell-overlight':r<.36?'tr-cell-dropout':'tr-cell-pulse',duration=kind==='tr-cell-pulse'?1300+Math.random()*1600:kind==='tr-cell-dropout'?360+Math.random()*230:650;
+    const kind=r<.23&&!hot?'tr-cell-overlight':r<.48?'tr-cell-dropout':'tr-cell-pulse',duration=kind==='tr-cell-pulse'?1300+Math.random()*1600:kind==='tr-cell-dropout'?360+Math.random()*230:650;
     effects.set(i,{kind,duration,start:performance.now()});
    }
   }
@@ -190,50 +175,57 @@ export function installMineralAtlas(root,experiment=null){
  }
  setTimeout(opticalTick,1000);
  setInterval(()=>{if(!document.hidden&&!root.hidden&&!reducedMotion.matches&&palette.getClientRects().length&&cellColors.length)drawBloom()},65);
- // A separate light plane animates only the selected edge filaments.
- // The image, guides and sample coordinates never need to be rerendered for this motion.
+ // A low-resolution extension of the reconstruction lattice itself. Every square
+ // is the same size as the corresponding growth cell, and all movement is discrete.
  const depth=document.createElement('canvas');depth.className='tr-depth-filaments';depth.setAttribute('aria-hidden','true');canvas.after(depth);depth.hidden=true;
- const dc=depth.getContext('2d');let edgeKey='',edgeStrands=[],depthActive=false,lastDepthDraw=-Infinity;
+ const dc=depth.getContext('2d'),volume=document.createElement('canvas'),vc=volume.getContext('2d');
+ let edgeKey='',depthActive=false,lastDepthDraw=-Infinity,depthBuffer=null,edgeCells=[];
+ const hashDepth=(n,seed)=>{let k=Math.imul(n+1,0x45d9f3b)^Math.imul(seed+31,0x27d4eb2d);k=Math.imul(k^(k>>>16),0x45d9f3b);return ((k^(k>>>16))>>>0)/4294967296};
+ const smoothDepth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ const depthNoise=(p,seed)=>{const k=Math.floor(p),t=smoothDepth(p-k);return hashDepth(k,seed)*(1-t)+hashDepth(k+1,seed)*t};
  function drawDepth(x,y,iw,ih,w,h){
-  const d=Math.min(iw*.095,x-6,h-y-ih-16,46);if(d<2){depth.hidden=true;return}
-  const now=performance.now(),key=[index,w,h,x,y,iw,ih].join('/'),changed=key!==edgeKey;
+  const d=Math.min(iw*.11,x-6,h-y-ih-16,52),gridSize=experiment?.gridSize?.()||{w:128,h:128},gw=gridSize.w,gh=gridSize.h,dx=iw/gw,dy=ih/gh;
+  const maxSteps=Math.floor(d/Math.max(dx,dy));if(maxSteps<1){depth.hidden=true;return}
+  const now=performance.now(),key=[index,w,h,x,y,iw,ih,gw,gh,maxSteps].join('/'),changed=key!==edgeKey;
+  if(!changed&&!depth.hidden&&now-lastDepthDraw<80)return;lastDepthDraw=now;
+  const vw=gw+maxSteps,vh=gh+maxSteps;
   if(changed){
-   edgeKey=key;edgeStrands=[];
-   const seed=i=>((Math.imul(i+1,1597334677)^Math.imul(index+19,2246822519))>>>0)/4294967296;
-   for(const side of ['left','bottom']){
-    const count=Math.ceil((side==='left'?ih:iw)/1.8);
+   edgeKey=key;volume.width=vw;volume.height=vh;depthBuffer=vc.createImageData(vw,vh);edgeCells=[];
+   for(let side=0;side<2;side++){
+    const count=side?gw:gh;
     for(let i=0;i<count;i++){
-     if(seed(i*7+(side==='left'?0:3))>=.5)continue;
-     const f=(i+.5)/count,c=side==='left'?color(0,f*(sample.height-1)):color(f*(sample.width-1),sample.height-1);
-     edgeStrands.push({side,f,c:rgb(c),offset:seed(i*13+2)*3400,period:8400+seed(i*31+9)*10000,phase:seed(i*57+5)*6.283,len:.38+.62*seed(i*17+4),width:(side==='left'?ih:iw)/count*1.9});
+     const u=side?(i+.5)/gw:.5/gw,v=side?1-.5/gh:(i+.5)/gh;
+     const c=experiment?.edgeColor?.(u,v)||color(u*(sample.width-1),v*(sample.height-1));
+     edgeCells.push({side,i,u,v,c,count,seed:index*47+side*997});
     }
    }
   }
-  if(!changed&&!depth.hidden&&now-lastDepthDraw<80)return;lastDepthDraw=now;
   depth.hidden=false;const dp=Math.min(devicePixelRatio||1,1.5),dw=Math.round(w*dp),dh=Math.round(h*dp);
   if(depth.width!==dw||depth.height!==dh){depth.width=dw;depth.height=dh}
   dc.setTransform(dw/w,0,0,dh/h,0,0);dc.clearRect(0,0,w,h);
-  const smooth=p=>{p=Math.max(0,Math.min(1,p));return p*p*(3-2*p)};
-  dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();
-  dc.lineCap='butt';
-  for(const s of edgeStrands){
-   const age=experiment?.edgeAge?.(s.side==='left'?0:s.f,s.side==='left'?s.f:1)??now;
-   if(age<s.offset)continue;
-   const t=(age-s.offset)%s.period,initial=smooth((age-s.offset)/600),build=1120,hold=1440,fade=1700;
-   if(t>build+hold+fade)continue;
-   const opacity=(t<build?smooth(t/380):t<build+hold?1:1-smooth((t-build-hold)/fade))*initial;
-   const count=Math.floor(10*Math.min(1,t/build));if(!count)continue;
-   const length=d*s.len,a=s.side==='left'?x:x+iw*s.f,b=s.side==='left'?y+ih*s.f:y+ih;
-   dc.lineWidth=s.width;dc.strokeStyle=s.c;
-   // Fixed diagonal slices illuminate from the micrograph backwards. Slight local luminance flutter, not shape movement.
-   for(let k=0;k<count;k++){
-    const u=k/10,v=(k+1)/10;
-    const flutter=.86+.095*Math.sin(now*.013+s.phase+k*.8)+.045*Math.sin(now*.027+s.phase*2+k*1.7);
-    dc.globalAlpha=opacity*(.17+.55*(1-u))*flutter;
-    dc.beginPath();dc.moveTo(a-length*u,b+length*u);dc.lineTo(a-length*v,b+length*v);dc.stroke();
+  const out=depthBuffer.data;out.fill(0);
+  const clock=now/6700,epoch=Math.floor(now/140);
+  for(const s of edgeCells){
+   const age=experiment?.edgeAge?.(s.u,s.v)??now;if(age<0)continue;
+   const p=s.i/s.count,seed=s.seed;
+   // Long coherent lobes with smaller irregular facets along the silhouette.
+   const broad=depthNoise(p*8+clock*.45,seed),detail=depthNoise(p*25-clock*.55,seed+21);
+   const length=Math.max(0,Math.min(1,.16+.91*broad+.35*detail-.21));
+   const grow=smoothDepth(age/1400),steps=Math.floor(maxSteps*length*grow);
+   for(let k=1;k<=steps;k++){
+    const edge=k/Math.max(1,steps),grain=hashDepth(s.i*37+k*13,seed+epoch%3);
+    // Loss and regrowth happen at the outermost square blocks, not as a smooth trail.
+    if(edge>.72&&grain<.16)continue;
+    const xx=s.side?maxSteps+s.i-k:maxSteps-k, yy=s.side?gh+k-1:s.i+k;
+    if(xx<0||yy<0||xx>=vw||yy>=vh)continue;
+    const j=(yy*vw+xx)*4,f=.78+.12*Math.sin(clock*4+p*27+k*.6)+.06*grain;
+    out[j]=Math.round(s.c[0]*f);out[j+1]=Math.round(s.c[1]*f);out[j+2]=Math.round(s.c[2]*f);
+    out[j+3]=Math.round(255*(.93-.29*k/Math.max(1,maxSteps)));
    }
   }
-  dc.restore();
+  vc.putImageData(depthBuffer,0,0);
+  dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
+  dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();
  }
  setInterval(()=>{if(depthActive&&rect&&!document.hidden&&!root.hidden&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
