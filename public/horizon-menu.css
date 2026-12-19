@@ -62,3 +62,6 @@ body.studio-locked:has(#tr-threshold-toggle[aria-expanded=true]){overflow:hidden
 
 /* Wordmarks are brand marks, not visited-link or active-route accents. */
 html body .tr-public-header .tr-wordmark,html body .tr-public-header .tr-wordmark .tr-brand-glyphs,html body .tr-studio-public .tr-threshold-wordmark,html body .tr-studio-public .tr-threshold-wordmark .tr-brand-glyphs,html body .studio-header .tr-brand-glyphs{color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+/* Apply the 150% enlargement to the actual letters rather than only the link. */
+html body .tr-public-header .tr-wordmark .tr-brand-glyphs,html body .tr-studio-public .tr-threshold-wordmark .tr-brand-glyphs,html body .studio-header .tr-brand-glyphs{font-size:clamp(19.2px,1.5vw,25px)!important;line-height:1!important}
