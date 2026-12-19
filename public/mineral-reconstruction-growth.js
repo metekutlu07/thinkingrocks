@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=16';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=17';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
