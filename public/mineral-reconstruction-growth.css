@@ -608,3 +608,12 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
  #minerals .tr-compact-formula:not([hidden]){font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){#minerals #atlas-elements.tr-elements-active .tr-element-ink{animation:none;transition:none}}
+
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ html body.archive-page[data-public-view="minerals"] #minerals .tr-instrument-right .tr-mapping-title{font:400 14px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace!important;letter-spacing:.025em!important;margin:0!important}
+ #minerals .tr-instrument-toolbar .tr-sample-picker{flex:0 1 39ch;width:39ch}
+ #minerals #atlas-specimen-menu{max-height:min(65dvh,460px);scrollbar-width:none}
+ #minerals #atlas-specimen-menu::-webkit-scrollbar{display:none}
+ #minerals #atlas-specimen-menu button{min-height:31px}
+ #minerals .tr-element-heading{font-size:9px}
+}

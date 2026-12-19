@@ -145,7 +145,8 @@ export function installMineralAtlas(root,experiment=null){
  syncMapLabels();desktopOptics.addEventListener?.('change',()=>{syncMapLabels();scheduleGeometry()});
  const elementGrid=$('#atlas-elements'),elementSlots=[];
  if(elementGrid)for(let i=0;i<24;i++){const slot=document.createElement('span'),ink=document.createElement('span');slot.className='tr-element-slot';ink.className='tr-element-ink';ink.style.setProperty('--element-delay',((i*73)%440)+'ms');ink.style.setProperty('--element-pulse',((i*117)%2400)+'ms');slot.append(ink);elementGrid.append(slot);elementSlots.push(ink)}
- let elementKey='',elementTimer=0;
+ let elementKey='',elementTimer=0,displayedSymbols=[],elementStep=0;
+ if(elementGrid)setInterval(()=>{if(!desktopOptics.matches||document.hidden||reducedMotion.matches||!elementGrid.classList.contains('tr-elements-active')||displayedSymbols.length<2)return;for(let j=0;j<3;j++){const i=(elementStep*7+j*9)%elementSlots.length,ink=elementSlots[i],at=displayedSymbols.indexOf(ink.textContent);ink.textContent=displayedSymbols[(at+1+j)%displayedSymbols.length]}elementStep++},1550);
  function setElements(name){
   if(!desktopOptics.matches||!elementGrid)return;
   const formula=mineralFormula(name||'').split(' · ')[0];
@@ -154,7 +155,7 @@ export function installMineralAtlas(root,experiment=null){
   const key=symbols.join(',');
   if(key===elementKey)return;elementKey=key;clearTimeout(elementTimer);
   elementGrid.classList.remove('tr-elements-active');
-  elementTimer=setTimeout(()=>{if(key!==elementKey)return;for(let i=0;i<elementSlots.length;i++){const el=elementSlots[i];el.textContent=symbols.length?symbols[(i*5+Math.floor(i/3))%symbols.length]:'';el.style.setProperty('--element-opacity',String(.40+((i*19+7)%10)*.06))}elementGrid.classList.toggle('tr-elements-active',symbols.length>0)},reducedMotion.matches?0:130);
+  elementTimer=setTimeout(()=>{if(key!==elementKey)return;displayedSymbols=symbols;elementStep=0;for(let i=0;i<elementSlots.length;i++){const el=elementSlots[i];el.textContent=symbols.length?symbols[(i*5+Math.floor(i/3))%symbols.length]:'';el.style.setProperty('--element-opacity',String(.60+((i*19+7)%10)*.035))}elementGrid.classList.toggle('tr-elements-active',symbols.length>0)},reducedMotion.matches?0:130);
  }
  const specimenMeasure=document.createElement('canvas').getContext('2d');
  function fitSpecimenTitle(){
