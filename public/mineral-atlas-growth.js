@@ -179,8 +179,8 @@ export function installMineralAtlas(root,experiment=null){
    const j=(idx+1)*4;
    const rendered=paletteRGBA[j+3]>0?[paletteRGBA[j],paletteRGBA[j+1],paletteRGBA[j+2]]:c;
    // A small luminance floor preserves legibility without bleaching saturated colors.
-   const peak=Math.max(...rendered),lift=Math.max(.08,(105-peak)/255);
-   const css='rgb('+rendered.map(v=>Math.round(v+(255-v)*lift)).join(',')+')',ink=elementSlots[i];
+   const peak=Math.max(...rendered),gain=Math.max(1,155/Math.max(1,peak));
+   const css='rgb('+rendered.map(v=>Math.round(Math.min(255,v*gain)*.8+51)).join(',')+')',ink=elementSlots[i];
    if(ink.dataset.tint!==css){ink.dataset.tint=css;ink.style.setProperty('--element-color',css)}
   }
  }
