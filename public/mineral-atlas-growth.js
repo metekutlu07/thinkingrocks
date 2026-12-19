@@ -40,7 +40,7 @@ export function installMineralAtlas(root,experiment=null){
  const color=(x,y)=>{const i=(clamp(Math.round(y),0,sample.height-1)*sample.width+clamp(Math.round(x),0,sample.width-1))*4;return [pixels[i],pixels[i+1],pixels[i+2]]};
  const scale=()=>scales[catalogue[index][0]];
  const mm=n=>Number(n.toFixed(n<1?3:2)).toString();
- const rulerUnit=()=>scale()?(scale().width<10?'µm':'mm'):'%';
+ const rulerUnit=()=>scale()?(scale().width<1?'µm':'mm'):'%';
  const rulerFactor=()=>rulerUnit()==='µm'?1000:1;
  const coordinate=n=>rulerUnit()==='µm'?String(Math.round(n)):mm(n);
  const position=(x,y)=>scale()?coordinate(x/sample.width*scale().width*rulerFactor())+' / '+coordinate(y/sample.width*scale().width*rulerFactor())+' '+rulerUnit():Math.round(x/sample.width*100)+' / '+Math.round(y/sample.height*100)+'%';
@@ -78,28 +78,36 @@ export function installMineralAtlas(root,experiment=null){
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
   if(photo&&pixels&&iw>0&&ih>0)(experiment?experiment.draw(ctx,sample,x,y,iw,ih):ctx.drawImage(sample,x,y,iw,ih));
   if(!photo||!pixels||iw<=0||ih<=0)return;
-  // Anchor the cross lattice to integer multiples of the active raster cells.
-  const grid=experiment?.gridSize?.()||{w:128,h:Math.max(1,Math.round(128*sample.height/sample.width))};
-  const cellW=iw/grid.w,cellH=ih/grid.h,gapX=cellW*Math.max(1,Math.round(46/cellW)),gapY=cellH*Math.max(1,Math.round(46/cellH));
-  ctx.strokeStyle='rgba(255,255,255,.32)';ctx.lineWidth=.7;ctx.beginPath();
-  const firstX=x+Math.ceil((rect.left-x)/gapX)*gapX,firstY=y+Math.ceil((rect.top-y)/gapY)*gapY;
-  for(let i=firstX;i<w-rect.right;i+=gapX)for(let j=firstY;j<h-rect.bottom;j+=gapY){ctx.moveTo(i-3,j);ctx.lineTo(i+3,j);ctx.moveTo(i,j-3);ctx.lineTo(i,j+3)}ctx.stroke();
-  // Scale ticks span the full viewport edge. The zero and physical
-  // labels are anchored to the image origin; outside it, ticks continue
-  // without claiming a measured mineral surface beyond the photograph.
+  // A single physical lattice governs the two rulers and the cross grid.
+  // Choose about six major divisions across the calibrated image width.
   const calibration=scale(),factor=rulerFactor(),unit=rulerUnit(),totalX=calibration?calibration.width*factor:100,totalY=calibration?totalX*sample.height/sample.width:100;
   const niceStep=(total,target)=>{const a=total/target,p=10**Math.floor(Math.log10(a));return [1,2,2.5,5,10].map(n=>n*p).reduce((best,n)=>Math.abs(Math.log(n/a))<Math.abs(Math.log(best/a))?n:best)};
-  const tick=(total,target,origin,extent,edge,fn)=>{
-   const step=niceStep(total,target),spacing=extent*step/total;
-   const start=Math.ceil((-origin)/spacing-1e-8),end=Math.floor((edge-origin)/spacing+1e-8);
-   for(let n=start;n<=end;n++)fn(n*step,origin+n*spacing,n%2===0,n>=0&&n*step<=total+1e-6);
+  const major=niceStep(totalX,6),minor=major/4,gridStep=major/2;
+  const lattice=(total,step,origin,extent,edge,fn)=>{
+   const spacing=extent*step/total,start=Math.ceil(-origin/spacing-1e-8),end=Math.floor((edge-origin)/spacing+1e-8);
+   for(let n=start;n<=end;n++)fn(n,origin+n*spacing,n>=0&&n*step<=total+1e-6);
   };
-  const axisY=h-1,axisX=w-1;
-  ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#fff';ctx.strokeStyle='#888';ctx.lineWidth=.8;
+  ctx.save();ctx.beginPath();
+  lattice(totalX,gridStep,x,iw,w,(_,a)=>lattice(totalY,gridStep,y,ih,h,(_,b)=>{
+   ctx.moveTo(a-3,b);ctx.lineTo(a+3,b);ctx.moveTo(a,b-3);ctx.lineTo(a,b+3);
+  }));
+  // Dark under-stroke keeps the light marks legible on bright minerals.
+  ctx.strokeStyle='rgba(0,0,0,.52)';ctx.lineWidth=1.8;ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=.8;ctx.stroke();ctx.restore();
+  // Ticks meet the actual frame edge, not an inset baseline.
+  ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#fff';ctx.strokeStyle='#aaa';ctx.lineWidth=1;
   ctx.beginPath();ctx.textAlign='center';ctx.textBaseline='top';
-  tick(totalX,Math.max(4,Math.floor(iw/16)),x,iw,w,(n,pos,major,inImage)=>{ctx.moveTo(pos,axisY);ctx.lineTo(pos,axisY-(major?7:4));if(major&&inImage)ctx.fillText(mm(n),pos,h-22)});
+  lattice(totalX,minor,x,iw,w,(n,pos,inImage)=>{
+   const main=n%4===0,mid=n%2===0;
+   ctx.moveTo(pos,h);ctx.lineTo(pos,h-(main?11:mid?7:4));
+   if(main&&inImage)ctx.fillText(mm(n*minor),pos,h-23);
+  });
   ctx.textAlign='right';ctx.textBaseline='middle';
-  tick(totalY,Math.max(4,Math.floor(ih/13)),y,ih,h,(n,pos,major,inImage)=>{ctx.moveTo(axisX,pos);ctx.lineTo(axisX-(major?7:4),pos);if(major&&inImage)ctx.fillText(mm(n),axisX-9,pos)});
+  lattice(totalY,minor,y,ih,h,(n,pos,inImage)=>{
+   const main=n%4===0,mid=n%2===0;
+   ctx.moveTo(w,pos);ctx.lineTo(w-(main?11:mid?7:4),pos);
+   if(main&&inImage)ctx.fillText(mm(n*minor),w-14,pos);
+  });
   ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((calibration?.approx?'≈':'')+unit,w-17,h-12);
   ctx.strokeStyle='#666';ctx.strokeRect(x,y,iw,ih);
   if(!experiment?.suppressRegistered?.()&&pinned>=0){ctx.fillStyle='rgba(255,255,255,.82)';for(const [u,v,s,t] of outline(pinned))ctx.fillRect(x+u*iw,y+v*ih,Math.max(1,s*iw),Math.max(1,t*ih))}
@@ -156,6 +164,11 @@ export function installMineralAtlas(root,experiment=null){
   if(info){value('#atlas-chunk-name',info.name||info.family+' optical region');value('#atlas-chunk-formula',info.name?(detail(catalogue[index][0],info.name)||'Interpretive mapped region'):'No registered mineral')}
  }
  function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(root.hidden)return;if(lastPointer&&rect&&photo){const {u,v}=lastPointer;lastPointer=null;px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);selected=nearest(px,py);if(selected>=0)markerGroup=selected}render()})}
+ const hint=$('.tr-instrument-hint');
+ const hideHint=()=>{hint.hidden=true};
+ root.addEventListener('pointerdown',hideHint,{once:true,passive:true});
+ canvas.addEventListener('pointermove',hideHint,{once:true,passive:true});
+ canvas.addEventListener('keydown',hideHint,{once:true});
  function move(e){if(!photo||!rect)return;const b=canvas.getBoundingClientRect(),u=e.clientX-b.left,v=e.clientY-b.top;const inside=u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih;canvas.classList.toggle('is-sampling',inside);if(!inside){if(e.pointerType!=='touch'){experiment?.hover?.(null,null);queue()}return}experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||e.pointerType==='touch');lastPointer={u,v};queue()}
  canvas.addEventListener('pointerleave',e=>{canvas.classList.remove('is-sampling');if(e.pointerType!=='touch'){experiment?.hover?.(null,null);queue()}});canvas.addEventListener('click',e=>{if(touchDragged&&performance.now()-lastTouchEnd<800)return;if(!photo||!rect)return;const b=canvas.getBoundingClientRect(),u=(e.clientX-b.left-rect.x)/rect.iw,v=(e.clientY-b.top-rect.y)/rect.ih;if(u>=0&&u<=1&&v>=0&&v<=1)experiment?.pick?.(u,v)});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touchStart&&Math.hypot(e.clientX-touchStart[0],e.clientY-touchStart[1])>7)touchDragged=true;move(e)},{passive:true});
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchStart=[e.clientX,e.clientY];touchDragged=false;canvas.setPointerCapture?.(e.pointerId)}move(e)},{passive:true});

@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=4';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=5';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
 const families=['Pink','Green','Yellow','Red','Orange','Cyan','Blue','Violet','Brown','Neutral','Dark'];
@@ -392,3 +392,12 @@ function createStudy(root){
  return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
+
+ // Shared Thinking Rocks navigation, independent of the public homepage script.
+ const menuToggle=document.querySelector('#tr-menu-toggle'),menuPanel=document.querySelector('#tr-menu-panel'),publicMenu=document.querySelector('#tr-public-menu');
+ if(menuToggle&&menuPanel){
+  const setMenu=open=>{menuToggle.setAttribute('aria-expanded',String(open));menuPanel.hidden=!open};
+  menuToggle.addEventListener('click',()=>setMenu(menuPanel.hidden));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menuPanel.hidden){setMenu(false);menuToggle.focus()}});
+  document.addEventListener('pointerdown',e=>{if(!menuPanel.hidden&&!publicMenu.contains(e.target))setMenu(false)});
+ }

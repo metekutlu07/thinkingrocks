@@ -87,3 +87,7 @@
  #minerals .tr-instrument-tabs button{white-space:nowrap;min-width:0;padding-inline:2px}
  #minerals .tr-instrument-hint{left:34px;right:34px}
 }
+
+/* Keep the original Thinking Rocks navigation available on this experiment. */
+html body.archive-page .tr-experiment-header #tr-public-menu{display:block!important;margin-left:auto!important}
+#minerals .tr-instrument-hint[hidden]{display:none!important}
