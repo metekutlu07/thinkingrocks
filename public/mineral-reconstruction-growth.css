@@ -484,7 +484,7 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
  }
  html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experiment-header .tr-desktop-nav>a:is(:hover,:focus-visible,[aria-current=page]) :is(.tr-optical-run,.tr-optical-word,.tr-optical-glyph){color:inherit!important}
  body[data-public-view="minerals"] .tr-crt-glass::before{opacity:.80}
- html body.archive-page[data-public-view="minerals"] #minerals{padding-top:3px!important;top:40px!important}
+ html body.archive-page[data-public-view="minerals"]:not([data-public-view="public-home"]) #minerals{top:40px!important}
  #minerals .tr-lens-geometry .tr-instrument-left{overflow:visible!important;padding-right:18px}
  #minerals .tr-lens-geometry .tr-instrument-right>[data-panel=object]{padding-left:22px;padding-right:16px}
  #minerals .tr-lens-geometry .tr-compact-map{padding-left:18px;padding-right:15px}
