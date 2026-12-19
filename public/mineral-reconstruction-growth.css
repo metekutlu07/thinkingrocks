@@ -447,3 +447,11 @@ body.archive-page[data-public-view="minerals"] .tr-public-header .tr-atlas-wordm
  body[data-public-view="minerals"] .tr-desktop-nav .tr-optical-word,body[data-public-view="minerals"] .tr-desktop-nav .tr-optical-glyph{display:inline-block;position:relative;white-space:pre;transform-origin:50% 50%;pointer-events:none}
  body[data-public-view="minerals"] .tr-crt-glass::before{opacity:.94}
 }
+
+/* More interior curvature can project glyphs outside their original column. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-lens-geometry .tr-instrument-toolbar>.tr-sample-caption{position:relative;z-index:2;padding-right:20px}
+ #minerals .tr-lens-geometry .tr-instrument-right>[data-panel=object]{padding-left:22px;padding-right:16px}
+ #minerals .tr-lens-geometry .tr-compact-map{padding-left:15px}
+}
+@media(min-width:901px) and (min-height:650px) and (hover:hover) and (pointer:fine){#minerals .tr-lens-geometry .tr-instrument-right{overflow:visible}}
