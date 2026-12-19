@@ -413,3 +413,23 @@ body[data-public-view="minerals"] .tr-atlas-wordmark{display:inline-block}
    typography and all inherited text properties inside the optical glyphs. */
 body[data-public-view="minerals"] .tr-brand-glyphs :is(.tr-optical-run,.tr-optical-word,.tr-optical-glyph){font:inherit!important;letter-spacing:inherit!important;line-height:inherit!important}
 #minerals :is(.tr-optical-run,.tr-optical-word,.tr-optical-glyph){font:inherit!important;letter-spacing:inherit!important;line-height:inherit!important}
+
+/* Transform the glyphs inside a generous, unclipped optical surface. The
+   specimen name is shortened with a real ellipsis before projection. */
+#minerals #atlas-specimen-name,#minerals #atlas-specimen,
+#minerals .tr-chunk-label strong,#minerals .tr-chunk-label small{
+ overflow:visible!important;text-overflow:clip!important;
+}
+#minerals .tr-chunk-label{overflow:visible!important}
+/* All three remaining desktop dividers are now SVG paths. */
+#minerals .tr-lens-geometry .tr-instrument-left>.tr-instrument-label,
+#minerals .tr-lens-geometry .tr-instrument-right>[data-panel=object]{border-color:transparent!important;box-shadow:none!important}
+#minerals .tr-lens-geometry .tr-sample-nav button:is(:hover,:active,:focus,:focus-visible){
+ background:#000!important;box-shadow:none!important;outline:none!important;
+}
+#minerals .tr-sample-nav button{-webkit-tap-highlight-color:transparent}
+#minerals .tr-sample-nav button:focus-visible .tr-atlas-chevron{color:#bd94f2}
+@keyframes tr-nav-flash{0%,32%{color:#bd94f2;filter:drop-shadow(0 0 3px #bd94f2)}100%{color:#fff;filter:none}}
+#minerals .tr-sample-nav button.tr-nav-press .tr-atlas-chevron{animation:tr-nav-flash .42s ease-out both}
+#minerals .tr-sample-nav button:active .tr-atlas-chevron{color:#bd94f2}
+body.archive-page[data-public-view="minerals"] .tr-public-header .tr-atlas-wordmark .tr-brand-glyphs{font-size:clamp(20px,1.55vw,24px)!important}
