@@ -675,3 +675,14 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
  #minerals .tr-compact-map .tr-compact-swatches{margin-top:5px}
 }
 @media(prefers-reduced-motion:reduce){#minerals #atlas-elements.tr-elements-active .tr-element-ink{transition:none}}
+
+/* Revision 72: luminous code, more accessible mapping strips. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-element-ink{text-shadow:0 0 3px currentColor,0 0 7px color-mix(in srgb,currentColor 40%,transparent)}
+ #minerals .tr-compact-map .tr-compact-legend{--map-swatch-height:11px;--map-gap:clamp(8px,calc(4.5dvh - 26px),16px);row-gap:clamp(6px,1.1dvh,11px)}
+ #minerals .tr-compact-map .tr-compact-swatch{position:relative}
+ #minerals .tr-compact-map .tr-compact-swatch::after{content:"";position:absolute;inset:-3px -3px;pointer-events:auto}
+}
+@media(min-width:901px) and (max-height:780px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-compact-map .tr-compact-legend{--map-swatch-height:10px;--map-gap:8px;row-gap:7px}
+}

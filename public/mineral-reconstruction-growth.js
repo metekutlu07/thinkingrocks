@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=71';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=72';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -154,9 +154,10 @@ function createStudy(root){
  const mapStatus=root.querySelector('#atlas-map-status'),singleButton=root.querySelector('#atlas-single');
  const map=makeCanvas(),cells=makeCanvas(),textureMask=makeCanvas(),textureSurface=makeCanvas();
  const trailA=makeCanvas(),trailB=makeCanvas(),ta=trailA.getContext('2d'),tb=trailB.getContext('2d');
- let trailMask=null,trailFrameA=null,trailFrameB=null;
+ const trailComposite=makeCanvas(),tc=trailComposite.getContext('2d');
+ let trailMask=null,trailFrameA=null,trailFrameB=null,trailDirty=true,trailBucket=-1,cellFrame=null,texturePixels=null;
  function prepareTrails(){
-  trailA.width=trailB.width=w;trailA.height=trailB.height=h;
+  trailA.width=trailB.width=trailComposite.width=w;trailA.height=trailB.height=trailComposite.height=h;trailDirty=true;trailBucket=-1;cellFrame=null;texturePixels=null;
   trailMask=new Uint8Array(w*h);trailFrameA=ta.createImageData(w,h);trailFrameB=tb.createImageData(w,h);
   trailFrameA.data.set(tileData.data);trailFrameB.data.set(tileData.data);
   // A stable pseudorandom half of the blocks extend backwards into the optical field.
@@ -168,20 +169,25 @@ function createStudy(root){
    const k=i*4+3,a=frame.data[k],m=trailMask[i];
    trailFrameA.data[k]=m===0?a:0;trailFrameB.data[k]=m===1?a:0;
   }
-  ta.putImageData(trailFrameA,0,0);tb.putImageData(trailFrameB,0,0);
+  ta.putImageData(trailFrameA,0,0);tb.putImageData(trailFrameB,0,0);trailDirty=true;
  }
  function drawGrowthTrails(ctx,x,y,iw,ih){
-  const now=performance.now()/1500,d=Math.min(iw*.065,34);
-  ctx.save();ctx.beginPath();ctx.rect(x,y,iw,ih);ctx.clip();ctx.imageSmoothingEnabled=false;
-  for(let i=0;i<2;i++){
-   const surface=i?trailB:trailA,pulse=.8+.2*Math.sin(now+i*2.7),curvature=Math.sin(now*.73+i*3.1)*.25;
-   for(let s=8;s>=1;s--){
-    const u=s/8,length=d*(i?.7:1)*pulse*u;
-    ctx.globalAlpha=(.07+.22*(1-u))*(.8+.2*Math.sin(now+i));
-    ctx.drawImage(surface,x-length,y+length+length*curvature*u,iw,ih);
+  const time=performance.now(),bucket=Math.floor(time/45),now=time/1500,d=Math.min(iw*.065,34),sx=d*w/iw,sy=d*h/ih;
+  // Composite square trails at their native lattice resolution, then upscale once.
+  // Six low-resolution offsets replace sixteen full-screen image draws.
+  if(trailDirty||trailBucket!==bucket){
+   trailDirty=false;trailBucket=bucket;tc.clearRect(0,0,w,h);tc.imageSmoothingEnabled=false;
+   for(let i=0;i<2;i++){
+    const surface=i?trailB:trailA,pulse=.8+.2*Math.sin(now+i*2.7),curvature=Math.sin(now*.73+i*3.1)*.25;
+    for(let s=3;s>=1;s--){
+     const u=s/3,len=(i?.7:1)*pulse*u;
+     tc.globalAlpha=(.09+.29*(1-u))*(.8+.2*Math.sin(now+i));
+     tc.drawImage(surface,-Math.round(sx*len),Math.round(sy*len*(1+curvature*u)));
+    }
    }
+   tc.globalAlpha=1;
   }
-  ctx.restore();
+  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(trailComposite,x,y,iw,ih);ctx.restore();
  }
  const mc=map.getContext('2d'),cc=cells.getContext('2d'),tm=textureMask.getContext('2d'),ts=textureSurface.getContext('2d');
  const fineButton=root.querySelector('#atlas-fine'),largeButton=root.querySelector('#atlas-large'),multiButton=root.querySelector('#atlas-multiple'),modeHint=root.querySelector('#atlas-mode-hint');
@@ -556,7 +562,7 @@ function createStudy(root){
   const bucket=selection?selectionBucket:Math.floor(time*64);
   if(textureFrame!==bucket){
    textureFrame=bucket;
-   const mask=tm.createImageData(w,h);
+   const mask=texturePixels&&texturePixels.width===w&&texturePixels.height===h?texturePixels:(texturePixels=tm.createImageData(w,h));
    for(let i=0;i<labels.length;i++)mask.data[i*4+3]=(selection?selectionCellVisible(i):arrivalTime[i]<=time)?255:0;
    tm.putImageData(mask,0,0);
    ts.globalCompositeOperation='source-over';ts.clearRect(0,0,sw,sh);
@@ -591,7 +597,7 @@ function createStudy(root){
    const bucket=chunkFiltering?2000:filtering?selectionBucket:Math.min(active.length*64,Math.floor(time*64));
    if(lastFrame!==bucket){
     lastFrame=bucket;
-    const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
+    const frame=cellFrame&&cellFrame.width===w&&cellFrame.height===h?cellFrame:(cellFrame=cc.createImageData(w,h));frame.data.set(tileData.data);
     for(let i=0;i<labels.length;i++)frame.data[i*4+3]=chunkFiltering?(chunkPicks.has(chunkRaster[i])?255:0):filtering?(selectionCellVisible(i)?255:0):(arrivalTime[i]<=time?255:0);
     cc.putImageData(frame,0,0);if(playing)updateTrails(frame);
    }
@@ -608,7 +614,7 @@ function createStudy(root){
   const time=reverseTime,bucket=100000+Math.floor(time*128);
   if(lastFrame!==bucket){
    lastFrame=bucket;
-   const frame=cc.createImageData(w,h);frame.data.set(tileData.data);
+   const frame=cellFrame&&cellFrame.width===w&&cellFrame.height===h?cellFrame:(cellFrame=cc.createImageData(w,h));frame.data.set(tileData.data);
    for(let i=0;i<labels.length;i++)frame.data[i*4+3]=reverseArrival[i]<=time?255:0;
    cc.putImageData(frame,0,0);updateTrails(frame);
   }
@@ -628,7 +634,7 @@ function createStudy(root){
   const age=elapsed-(reverseTime===null?arrivalTime[i]:reverseArrival[i])*schedule.unit;
   return reverseTime!==null&&age>=0?age+1400*Math.max(0,reverseTime)/(schedule.end+TEXTURE_LAG):age;
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,drawHover,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,drawHover,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 
