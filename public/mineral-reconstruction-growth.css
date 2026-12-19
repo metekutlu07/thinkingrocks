@@ -387,3 +387,8 @@ body[data-public-view="minerals"] .tr-atlas-wordmark{display:inline-block}
  #minerals[data-analysis-tab=pixel] .tr-instrument-left>.tr-instrument-label:first-child{display:none!important}
  #minerals[data-analysis-tab=pixel] #atlas-sample-meta{grid-area:1/1/2/3;text-align:right}
 }
+
+/* Preserve selected contrast and suppress pseudo-element overscan scrollbars. */
+#minerals .tr-lens-geometry .tr-map-control[aria-pressed=true]{--tr-optical-fill:#eee!important}
+#minerals .tr-lens-geometry .tr-map-control:hover:not([aria-pressed=true]){--tr-optical-fill:#242424!important}
+#minerals .tr-lens-geometry .tr-instrument-right{overflow-x:hidden}
