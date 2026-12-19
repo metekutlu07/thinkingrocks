@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=55';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=56';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -624,8 +624,10 @@ if(menuToggle&&menuPanel){
  };
  const refresh=()=>{
   const lang=localStorage.getItem('tr-language')||'en',t=labels[lang]||labels.en,on=localStorage.getItem('tr-sound')==='on';
-  const brand=document.querySelector('.tr-public-header .tr-brand-glyphs');if(brand){const names={en:'ᎢᏲᎥᏁᏥᎥᏁᎶ ᎡᎾᏟᏥᎦ',fr:'Roches pensantes',tr:'Düşünen Kayalar',zh:'思考的岩石'},isEnglish=!names[lang]||lang==='en';brand.textContent=names[lang]||names.en;brand.classList.toggle('tr-latin-title',!isEnglish);brand.parentElement.setAttribute('aria-label',isEnglish?'Thinking Rocks':names[lang]);}
-  ['home','project','archive','atlas','studio'].forEach((key,i)=>menuPanel.querySelector('[data-public-label="'+key+'"]').textContent=t[i]);
+  const brand=document.querySelector('.tr-public-header .tr-brand-glyphs');if(brand){const names={en:'ᎢᏲᎥᏁᏥᎥᏁᎶ ᎡᎾᏟᏥᎦ',fr:'Roches pensantes',tr:'Düşünen Kayalar',zh:'思考的岩石'},isEnglish=!names[lang]||lang==='en';if(brand.textContent!==(names[lang]||names.en))brand.textContent=names[lang]||names.en;brand.classList.toggle('tr-latin-title',!isEnglish);brand.parentElement.setAttribute('aria-label',isEnglish?'Thinking Rocks':names[lang]);}
+  ['home','project','archive','atlas','studio'].forEach((key,i)=>{const a=menuPanel.querySelector('[data-public-label="'+key+'"]'),b=document.querySelector('[data-desktop-label="'+key+'"]');if(a&&a.textContent!==t[i])a.textContent=t[i];if(b&&b.textContent!==t[i])b.textContent=t[i]});
+  const settings=({en:'Settings',fr:'Réglages',tr:'Ayarlar',zh:'设置'})[lang]||'Settings';for(const e of document.querySelectorAll('[data-public-label="controls"],[data-desktop-label="controls"]'))if(e.textContent!==settings)e.textContent=settings;
+  document.dispatchEvent(new Event('atlas-header-changed'));
   soundButton.textContent=t[5]+': '+t[on?6:7];soundButton.setAttribute('aria-pressed',String(on));
   languageButton.textContent=t[8]+': '+t[9];
   languages.querySelectorAll('[data-public-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.publicLang===(labels[lang]?lang:'en'))));

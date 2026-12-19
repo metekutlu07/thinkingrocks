@@ -2,7 +2,7 @@ let soundscape=null;
 import("/public-soundtrack.js?v=1").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
 const $=id=>document.getElementById(id),dict={en:['Language','Sound','Full screen','On','Off','Enter','Studio','Install web app','In Safari, tap Share, then Add to Home Screen. In other browsers, use the install option in the menu.'],fr:['Langue','Son','Plein écran','Oui','Non','Entrer','Studio','Installer l’application','Dans Safari, touchez Partager, puis Sur l’écran d’accueil.'],tr:['Dil','Ses','Tam ekran','Açık','Kapalı','Giriş','Stüdyo','Web uygulamasını yükle','Safari’de Paylaş, ardından Ana Ekrana Ekle seçeneğini kullanın.'],zh:['语言','声音','全屏','开启','关闭','进入','工作室','安装网页应用','在 Safari 中点击分享，然后选择添加到主屏幕。']},keys=['language','sound','fullscreen','on','off','enter','studio','install'];
 // Cherokee locale is staged; keep unreviewed interface strings in English.
-dict.en[6]='Ulu Studio';if(localStorage.getItem('tr-language')==='chr')localStorage.setItem('tr-language','en');
+dict.en[6]='Ulu Studio';dict.en[7]='Install app';if(localStorage.getItem('tr-language')==='chr')localStorage.setItem('tr-language','en');
 const ua=navigator.userAgent;
 const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const android=/Android/i.test(ua);
@@ -25,7 +25,7 @@ zh:{ios:'点击分享，然后添加到主屏幕，再点击添加。',chromeIOS
 
 function toggle(id,on,label){const b=$(id);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',dict[lang][label]);b.textContent=dict[lang][on?3:4]}
 function syncAppControls(){
- $('install').hidden=inApp()||installed||(chromium&&!android&&!prompt);
+ $('install').hidden=inApp()||installed;
  $('fullscreen-section').hidden=ios||android||inApp()||!fullAvailable();
  if($('fullscreen-section').hidden)wantFull=false;
  $('full-toggle').disabled=false;
@@ -47,7 +47,6 @@ $('full-toggle').onclick=()=>{wantFull=!wantFull;render()};
 for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,render);
 $('install').onclick=async()=>{
  if(prompt){const p=prompt;prompt=null;try{await p.prompt();await p.userChoice;return}catch{}finally{syncAppControls()}}
- if(chromium&&!android)return;
  const key=ios?(/CriOS|FxiOS|EdgiOS/.test(ua)?'chromeIOS':'ios'):macSafari?'mac':android?'android':'other';
  $('install-title').textContent=dict[lang][7];$('install-help').textContent=guides[lang][key];$('install-close').textContent={en:'Close',fr:'Fermer',tr:'Kapat',zh:'关闭'}[lang];$('install-guide').showModal();
 };
@@ -79,11 +78,12 @@ async function showScene(next,push=true,destination){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=78');
+   if(!archiveModule)archiveModule=import('/archive.js?v=79');
    await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
   }
+  if(next==='archive'||next==='studio')sessionStorage.setItem('tr-entered','1');
   scene=next;window.scrollTo(0,0);
 
  }catch(e){console.error(e);document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;scene='controls';}
@@ -99,4 +99,9 @@ document.addEventListener('click',e=>{
 });
 window.addEventListener('popstate',()=>{void showScene(sceneForLocation(),false)});
 document.addEventListener('studio-signed-out',()=>{document.dispatchEvent(new Event('studio-access'))});
+// Restore the original welcome controls once per browsing session, but do
+// not intercept direct links to public sections or returning home within the site.
+if(location.pathname==='/'&&!location.search&&!location.hash&&!sessionStorage.getItem('tr-entered')&&!(document.referrer&&new URL(document.referrer).origin===location.origin)){
+ history.replaceState({scene:'controls'},'','/controls');
+}
 void showScene(sceneForLocation(),false);

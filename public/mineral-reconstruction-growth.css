@@ -436,3 +436,14 @@ body.archive-page[data-public-view="minerals"] .tr-public-header .tr-atlas-wordm
 
 /* Cursor and region outline are independently composited above the optical stage. */
 #minerals .tr-cursor-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+
+/* Atlas desktop uses the same direct navigation as the public home. All links
+   receive the instrument's per-glyph projection and optical colour separation. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experiment-header #tr-public-menu{display:none!important}
+ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experiment-header .tr-desktop-nav{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:clamp(12px,1.6vw,27px)!important;width:auto!important;min-width:0!important;padding:0!important;margin-left:auto!important;white-space:nowrap!important;font:400 clamp(12px,1.12vw,17px)/1.35 var(--face,system-ui)!important}
+ body[data-public-view="minerals"] .tr-desktop-nav>a{text-shadow:-.85px -.4px #d02e3c, .85px .4px #2787ff!important;overflow:visible!important}
+ body[data-public-view="minerals"] .tr-desktop-nav :is(.tr-optical-run,.tr-optical-word,.tr-optical-glyph){font:inherit!important;letter-spacing:inherit!important;line-height:inherit!important;text-shadow:inherit}
+ body[data-public-view="minerals"] .tr-desktop-nav .tr-optical-word,body[data-public-view="minerals"] .tr-desktop-nav .tr-optical-glyph{display:inline-block;position:relative;white-space:pre;transform-origin:50% 50%;pointer-events:none}
+ body[data-public-view="minerals"] .tr-crt-glass::before{opacity:.94}
+}
