@@ -168,6 +168,22 @@ export function installMineralAtlas(root,experiment=null){
  const knownElements=new Set(['Si','O','Al','K','Na','Ca','Mg','Fe','Mn','H','F','Li','B','C','Cr','Ti']);
  function symbolsFor(name,file){const f=mineralFormula(name,file).split(' · ')[0];return /[₀-₉]/.test(f)?[...new Set((f.match(/[A-Z][a-z]?/g)||[]).filter(s=>knownElements.has(s)))]:[]}
  let elementKey='',elementPool=[],elementStep=0,elementMotion=0,lastElementXY='';
+ // Match the three code columns to the first three chromatic columns.
+ // Update at the symbol cadence, not every palette/animation frame.
+ function tintElements(){
+  if(!desktopOptics.matches||bloomCols!==4||!bloomRows||!cellColors.length)return;
+  const bodyRows=Math.max(1,bloomRows-4);
+  for(let i=0;i<elementSlots.length;i++){
+   const row=Math.min(bodyRows-1,Math.floor((Math.floor(i/3)+.5)*bodyRows/32)),idx=(i%3)*bloomRows+row;
+   const c=cellColors[idx];if(!c)continue;
+   const j=(idx+1)*4;
+   const rendered=paletteRGBA[j+3]>0?[paletteRGBA[j],paletteRGBA[j+1],paletteRGBA[j+2]]:c;
+   // A small luminance floor preserves legibility without bleaching saturated colors.
+   const peak=Math.max(...rendered),lift=Math.max(.08,(105-peak)/255);
+   const css='rgb('+rendered.map(v=>Math.round(v+(255-v)*lift)).join(',')+')',ink=elementSlots[i];
+   if(ink.dataset.tint!==css){ink.dataset.tint=css;ink.style.setProperty('--element-color',css)}
+  }
+ }
  function elementTick(){
   if(!desktopOptics.matches||document.hidden||!elementGrid||!elementPool.length)return;
   const motion=performance.now()-elementMotion<260,amount=reducedMotion.matches?elementSlots.length:motion?30:14;
@@ -176,7 +192,7 @@ export function installMineralAtlas(root,experiment=null){
    if(ink.textContent!==sym)ink.textContent=sym;
    if(!reducedMotion.matches)ink.style.setProperty('--element-opacity',(.42+Math.random()*.55).toFixed(2));
   }
-  elementStep++;
+  elementStep++;tintElements();
  }
  if(elementGrid)setInterval(()=>{if(!reducedMotion.matches)elementTick()},95);
  function setElements(name){
@@ -247,7 +263,7 @@ export function installMineralAtlas(root,experiment=null){
    const label=$('.tr-instrument-left>.tr-pixel-label');if(visible(label)&&left){const y=label.getBoundingClientRect().bottom-b.top;divisions+=line(b,l,y,left.getBoundingClientRect().right-b.left,y)}
    const object=$('.tr-instrument-right>[data-panel=object]'),mapping=$('.tr-mapping-title');if(visible(object)&&right){const box=right.getBoundingClientRect(),y=object.getBoundingClientRect().bottom-b.top;divisions+=line(b,box.left-b.left,y,r,y)}
    if(visible(mapping)&&right){const box=right.getBoundingClientRect(),y=mapping.getBoundingClientRect().bottom-b.top;divisions+=line(b,box.left-b.left,y,r,y)}
-   const column=$('.tr-element-column');if(visible(column))divisions+=ver(column,'left');
+   // The chromatic cells and their elemental code share one open field.
   }else if(!mobile.matches){for(const e of root.querySelectorAll('.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel=object]'))if(visible(e))divisions+=hor(e,'bottom')}
   for(const e of root.querySelectorAll('.tr-map-actions,.tr-map-resolution .tr-map-control,.tr-map-actions .tr-map-control+.tr-map-control'))if(visible(e)&&!desktopOptics.matches)divisions+=ver(e,'left');
   if(desktopOptics.matches)for(const e of root.querySelectorAll('.tr-map-control'))if(visible(e))divisions+=hor(e,'top')+hor(e,'bottom')+ver(e,'left')+ver(e,'right');
@@ -350,7 +366,7 @@ export function installMineralAtlas(root,experiment=null){
    }
    paletteRGBA[j+3]=Math.round(alpha*255);glowRGBA[j+3]=glowIgnition>0?255:0;
   }
-  paletteRenderer.render(paletteRGBA,glowRGBA);lastPaletteDraw=now;if(benchmarkStats){benchmarkStats.paints++;benchmarkStats.cpu+=performance.now()-now}
+  paletteRenderer.render(paletteRGBA,glowRGBA);if(reducedMotion.matches)tintElements();lastPaletteDraw=now;if(benchmarkStats){benchmarkStats.paints++;benchmarkStats.cpu+=performance.now()-now}
  }
  function opticalTick(){
   const moving=performance.now()-lastOpticalMotion<650;
@@ -451,7 +467,12 @@ export function installMineralAtlas(root,experiment=null){
     for(let i=0;i<count;i++){
      const u=side?(i+.5)/gw:.5/gw,v=side?1-.5/gh:(i+.5)/gh;
      const c=experiment?.edgeColor?.(u,v)||color(u*(sample.width-1),v*(sample.height-1));
-     edgeCells.push({side,i,u,v,c,count,seed:index*47+side*997});
+     // Cache the five inboard cells from the very same reconstruction grid.
+     const surface=Array.from({length:5},(_,k)=>{
+      const su=side?u:(k+.5)/gw,sv=side?1-(k+.5)/gh:v;
+      return {u:su,v:sv,c:experiment?.edgeColor?.(su,sv)||color(su*(sample.width-1),sv*(sample.height-1))};
+     });
+     edgeCells.push({side,i,u,v,c,surface,count,seed:index*47+side*997});
     }
    }
   }
@@ -469,19 +490,34 @@ export function installMineralAtlas(root,experiment=null){
    const broad=field(p*8+clock*.12,clock,seed),detail=field(p*25-clock*.17,clock*.77,seed+21);
    const length=Math.max(0,Math.min(1,-.15+1.16*broad+.35*detail));
    const grow=smoothDepth(age*speed/1400),steps=Math.floor(maxSteps*length*grow);
+   // One to five connected, square inboard pixels bridge glass and volume.
+   // Their depth follows a slowly evolving coherent noise field, not isolated specks.
+   const rim=Math.min(5,1+Math.floor(4.99*Math.max(0,Math.min(1,.70*broad+.30*detail))));
+   for(let k=0;k<rim;k++){
+    const srf=s.surface[k],a=experiment?.edgeAge?.(srf.u,srf.v)??age;if(a<0)continue;
+    const xx=s.side?maxSteps+s.i:maxSteps+k,yy=s.side?gh-1-k:s.i;
+    if(xx<0||yy<0||xx>=vw||yy>=vh)continue;
+    const j=(yy*vw+xx)*4,f=.95+.05*k/Math.max(1,rim-1);
+    out[j]=Math.round(srf.c[0]*f);out[j+1]=Math.round(srf.c[1]*f);out[j+2]=Math.round(srf.c[2]*f);
+    out[j+3]=Math.round(255*Math.min(1,a/90));
+   }
    for(let k=1;k<=steps;k++){
     const edge=k/Math.max(1,steps),grain=hashDepth(s.i*37+k*13,seed+epoch);
     // Loss and regrowth happen at the outermost square blocks, not as a smooth trail.
-    if(edge>.82&&grain<.09)continue;
+    if(k>1&&edge>.82&&grain<.09)continue;
     const xx=s.side?maxSteps+s.i-k:maxSteps-k, yy=s.side?gh+k-1:s.i+k;
     if(xx<0||yy<0||xx>=vw||yy>=vh)continue;
     const j=(yy*vw+xx)*4,f=.75+.17*field(p*18+k*.09,now*speed/7300,seed+41)+.04*grain;
     out[j]=Math.round(s.c[0]*f);out[j+1]=Math.round(s.c[1]*f);out[j+2]=Math.round(s.c[2]*f);
-    out[j+3]=Math.round(255*(.93-.29*k/Math.max(1,maxSteps)));
+    // The attachment is opaque; only the outer depth becomes more translucent.
+    const fade=smoothDepth((k-1)/Math.max(1,steps-1));
+    out[j+3]=Math.round(255*(.98-.48*fade));
    }
   }
   vc.putImageData(depthBuffer,0,0);
-  dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
+  // Composite one continuous low-resolution volume across the join. Avoid
+  // separately clipped, antialiased rectangles that created a black seam.
+  dc.save();dc.imageSmoothingEnabled=false;
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();depthDirty=true;if(!drawingStage)presentStage(false);
  }
  let lastBackground=-Infinity;

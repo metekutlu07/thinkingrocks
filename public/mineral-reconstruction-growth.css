@@ -656,3 +656,22 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
  #minerals .tr-chroma-meta .tr-element-heading,#minerals .tr-element-column{flex-basis:62px}
  #minerals .tr-chroma-body{gap:8px}
 }
+
+/* Revision 70: chromatic chemical code and elongated mapping swatches. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-element-ink{color:var(--element-color,#e5e2e8);transition:color .12s linear,opacity .10s linear}
+ #minerals #atlas-elements.tr-elements-active .tr-element-ink{transition:color .12s linear,opacity .10s linear}
+ #minerals .tr-element-column{padding-left:0}
+ #minerals .tr-chroma-meta .tr-element-heading{padding-left:0}
+ #minerals .tr-compact-map .tr-map-instruction{margin-bottom:19px}
+ #minerals .tr-compact-map .tr-compact-legend{--map-swatch-width:74px;--map-swatch-height:8px;--map-gap:8px;row-gap:clamp(10px,1.8dvh,17px)}
+ #minerals .tr-compact-map .tr-compact-wide{grid-column:auto}
+ #minerals .tr-compact-map .tr-compact-swatches{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:var(--map-gap);margin-top:7px;width:100%}
+ #minerals .tr-compact-map .tr-compact-swatch{max-width:100%;box-shadow:0 0 4px color-mix(in srgb,var(--sample-color) 45%,transparent),0 0 9px color-mix(in srgb,var(--sample-color) 22%,transparent),inset 0 0 2px #fff3}
+}
+@media(min-width:901px) and (max-height:780px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-compact-map .tr-map-instruction{margin-bottom:14px}
+ #minerals .tr-compact-map .tr-compact-legend{--map-swatch-width:64px;--map-swatch-height:7px;--map-gap:6px;row-gap:8px}
+ #minerals .tr-compact-map .tr-compact-swatches{margin-top:5px}
+}
+@media(prefers-reduced-motion:reduce){#minerals #atlas-elements.tr-elements-active .tr-element-ink{transition:none}}
