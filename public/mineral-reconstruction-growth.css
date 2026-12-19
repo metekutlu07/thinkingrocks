@@ -343,3 +343,17 @@ body[data-public-view="minerals"] .tr-refresh-shadow{
 #minerals.tr-atlas-entering.tr-atlas-running .tr-lens-geometry :is(.tr-instrument-left,.tr-instrument-right,.tr-instrument-toolbar,.tr-sample-picker,.tr-sample-nav button,.tr-instrument-tabs,.tr-instrument-tabs button){border-color:transparent!important;box-shadow:none!important;animation:none}
 #minerals .tr-instrument-tabs button>span{display:inline-block}
 body[data-public-view="minerals"] .tr-atlas-wordmark{display:inline-block}
+
+/* Refraction is local to each optical reading, including individual glyph
+   groups and the chevron, instead of averaging across an entire wide row. */
+#minerals #atlas-specimen::after{content:none!important;display:none!important}
+#minerals #atlas-specimen .tr-picker-optical-arrow{position:absolute;right:13px;top:calc(50% - 5px);width:10px;height:10px;display:block;pointer-events:none}
+#minerals #atlas-specimen .tr-picker-optical-arrow::before{content:"";position:absolute;inset:0;box-sizing:border-box;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) scale(.9)}
+#minerals.tr-atlas-entering:not(.tr-atlas-labels-ready) .tr-picker-optical-arrow{opacity:0}
+#minerals.tr-atlas-entering.tr-atlas-labels-ready .tr-picker-optical-arrow{animation:tr-atlas-panel-in .35s ease both}
+@media(max-width:700px) and (orientation:portrait){
+ #minerals .tr-lens-geometry .tr-instrument-tabs button{position:relative;isolation:isolate;overflow:visible;background:#000!important}
+ #minerals .tr-lens-geometry .tr-instrument-tabs button[aria-selected=true]{z-index:1;background:transparent!important}
+ #minerals .tr-lens-geometry .tr-instrument-tabs button[aria-selected=true]::before{content:"";position:absolute;inset:-26px;pointer-events:none;z-index:-1;background:#222;clip-path:var(--tr-active-shape,polygon(26px 26px,calc(100% - 26px) 26px,calc(100% - 26px) calc(100% - 26px),26px calc(100% - 26px)))}
+ #minerals.tr-atlas-entering:not(.tr-atlas-labels-ready) .tr-instrument-tabs button[aria-selected=true]::before{opacity:0}
+}

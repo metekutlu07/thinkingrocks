@@ -80,7 +80,8 @@ export function installMineralAtlas(root,experiment=null){
  const setFrameProgress=(first,last)=>{frameSides.forEach((side,i)=>{const value=1-(i<2?first:last);for(const p of side)p.setAttribute('stroke-dashoffset',String(value))})};
  setFrameProgress(root.classList.contains('tr-atlas-entering')?0:1,root.classList.contains('tr-atlas-entering')?0:1);
  grid.append(edgeSvg);
- const labelSelector='.tr-atlas-wordmark,#tr-menu-toggle,.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen,.tr-sample-nav button,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,#atlas-sample-meta,.tr-pixel-sample,#atlas-number,#atlas-name,#atlas-description,#atlas-dimensions,#atlas-dimensions-note,#atlas-credit,#atlas-map-status,.tr-map-instruction,#atlas-chunk-label,.tr-instrument-hint';
+ const pickerArrow=document.createElement('span');pickerArrow.className='tr-picker-optical-arrow';pickerArrow.setAttribute('aria-hidden','true');select.append(pickerArrow);
+ const labelSelector='.tr-atlas-wordmark,#tr-menu-toggle,.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,.tr-picker-optical-arrow,#atlas-specimen-menu,.tr-sample-nav button,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,#atlas-sample-meta,#atlas-swatch,#atlas-hex,#atlas-rgb,#atlas-xy,#atlas-number,#atlas-name,#atlas-description,#atlas-dimensions,#atlas-dimensions-note,#atlas-credit,#atlas-map-status,.tr-map-instruction,#atlas-chunk-label,.tr-instrument-hint';
  function sizeEdges(){
   const labels=[...screen.querySelectorAll(labelSelector)];
   for(const e of labels){e.style.removeProperty('translate');e.style.removeProperty('transform');e.style.removeProperty('transform-origin')}
@@ -95,7 +96,13 @@ export function installMineralAtlas(root,experiment=null){
   const ver=(e,edge)=>{const a=e.getBoundingClientRect(),x=(edge==='left'?a.left:a.right)-b.left;return line(b,x,a.top-b.top,x,a.bottom-b.top)};
   if(toolbar)divisions+=hor(toolbar,'bottom');
   for(const e of root.querySelectorAll('.tr-sample-picker,.tr-sample-nav button+button')){divisions+=ver(e,'left');if(e.matches('.tr-sample-picker'))divisions+=ver(e,'right')}
-  if(mobile.matches&&tabs){divisions+=hor(tabs,'top')+hor(tabs,'bottom');for(const e of tabs.querySelectorAll('button:not(:last-child)'))divisions+=ver(e,'right');const active=tabs.querySelector('[aria-selected=true]');if(active)selection=hor(active,'bottom')}
+  if(mobile.matches&&tabs){divisions+=hor(tabs,'top')+hor(tabs,'bottom');for(const e of tabs.querySelectorAll('button:not(:last-child)'))divisions+=ver(e,'right');const active=tabs.querySelector('[aria-selected=true]');if(active){
+   selection=hor(active,'bottom');
+   const ab=active.getBoundingClientRect(),pts=[],pad=26;
+   const side=(x0,y0,x1,y1)=>{const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,y1-y0)/8));for(let i=0;i<=n;i++){const f=i/n,[x,y]=localPoint(ab,x0+(x1-x0)*f,y0+(y1-y0)*f);pts.push(`${(x+pad).toFixed(2)}px ${(y+pad).toFixed(2)}px`)}};
+   side(0,0,ab.width,0);side(ab.width,0,ab.width,ab.height);side(ab.width,ab.height,0,ab.height);side(0,ab.height,0,0);
+   active.style.setProperty('--tr-active-shape',`polygon(${pts.join(',')})`);
+  }}
   else {if(left)divisions+=ver(left,'right');if(right)divisions+=ver(right,'left')}
   divisionsPath.setAttribute('d',divisions);selectionPath.setAttribute('d',selection);
   grid.classList.add('tr-crt-frame-ready','tr-lens-geometry');
@@ -104,12 +111,18 @@ export function installMineralAtlas(root,experiment=null){
   // the swatch and the full readout. Use transform (not CSS individual translate),
   // which also works on older iOS Safari.
   for(const e of labels){
-   const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;
+   const bounds=e.getBoundingClientRect();if(!bounds.width||!bounds.height)continue;
+   let r=bounds;
+   if(e.matches('#atlas-specimen-name,#atlas-hex,#atlas-rgb,#atlas-xy')){
+    const range=document.createRange();range.selectNodeContents(e);const ink=range.getBoundingClientRect();
+    const l=Math.max(bounds.left,ink.left),t=Math.max(bounds.top,ink.top),rr=Math.min(bounds.right,ink.right),bb=Math.min(bounds.bottom,ink.bottom);
+    if(rr-l>1&&bb-t>1)r={left:l,top:t,right:rr,bottom:bb,width:rr-l,height:bb-t};
+   }
    const cx=r.left+r.width/2,cy=r.top+r.height/2;
    const L=project(r.left,cy),R=project(r.right,cy),T=project(cx,r.top),B=project(cx,r.bottom);
    const ax=(R[0]-L[0])/r.width,ay=(R[1]-L[1])/r.width,bx=(B[0]-T[0])/r.height,by=(B[1]-T[1])/r.height;
    const tx=(L[0]+R[0])/2-cx,ty=(L[1]+R[1])/2-cy;
-   e.style.setProperty('transform-origin','50% 50%');
+   e.style.setProperty('transform-origin',`${(cx-bounds.left).toFixed(2)}px ${(cy-bounds.top).toFixed(2)}px`);
    e.style.setProperty('transform',`matrix(${ax.toFixed(5)},${ay.toFixed(5)},${bx.toFixed(5)},${by.toFixed(5)},${tx.toFixed(2)},${ty.toFixed(2)})`,'important');
   }
  }
@@ -550,7 +563,7 @@ export function installMineralAtlas(root,experiment=null){
  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{root.dataset.analysisTab=b.dataset.tab;root.querySelectorAll('[data-tab]').forEach(t=>t.setAttribute('aria-selected',String(t===b)));queue()});
  function loadNow(n,preloaded=null){
   const first=!loaded;guideInAt=0;clearEntry();sampleReveal=!first&&!reducedMotion.matches;paletteKey='';entryPending=first&&!reducedMotion.matches;if(entryPending){root.classList.add('tr-atlas-entering');setFrameProgress(0,0)}
-  index=(n+catalogue.length)%catalogue.length;loaded=true;$('#atlas-specimen-name').textContent=catalogue[index][1];select.setAttribute('aria-label','Choose mineral sample: '+catalogue[index][1]);[...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(index===i)));photo=null;pixels=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.reset();$('#atlas-chunk-label').hidden=true;lastPointer=null;contours.clear();for(const id of ['#atlas-hex','#atlas-rgb','#atlas-xy','#atlas-dimensions'])value(id,'—');canvas.classList.remove('is-sampling');effects.clear();cellColors=[];cellDelays=[];ignitionStart=0;palette.replaceChildren();tags.replaceChildren();sc.fillStyle='#000';sc.fillRect(0,0,swatch.width,swatch.height);material();status.textContent='';drawStage();
+  index=(n+catalogue.length)%catalogue.length;loaded=true;$('#atlas-specimen-name').textContent=catalogue[index][1];sizeEdges();select.setAttribute('aria-label','Choose mineral sample: '+catalogue[index][1]);[...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(index===i)));photo=null;pixels=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.reset();$('#atlas-chunk-label').hidden=true;lastPointer=null;contours.clear();for(const id of ['#atlas-hex','#atlas-rgb','#atlas-xy','#atlas-dimensions'])value(id,'—');canvas.classList.remove('is-sampling');effects.clear();cellColors=[];cellDelays=[];ignitionStart=0;palette.replaceChildren();tags.replaceChildren();sc.fillStyle='#000';sc.fillRect(0,0,swatch.width,swatch.height);material();status.textContent='';drawStage();
   const item=catalogue[index],token=++request,img=preloaded||new Image();value('#atlas-number','Mineral sample / '+String(index+1).padStart(3,'0'));value('#atlas-name',item[1]);value('#atlas-description',item[2]);
   value('#atlas-credit',item[3]||'Image credit not recorded');value('#atlas-dimensions-note','');$('#atlas-dimensions-note').hidden=true;
   let settled=false;img.onload=()=>{if(token!==request||settled)return;settled=true;photo=img;const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));sample.width=Math.max(1,Math.round(img.naturalWidth*k));sample.height=Math.max(1,Math.round(img.naturalHeight*k));sctx.drawImage(img,0,0,sample.width,sample.height);pixels=sctx.getImageData(0,0,sample.width,sample.height).data;
@@ -574,7 +587,7 @@ export function installMineralAtlas(root,experiment=null){
   requestAnimationFrame(step);
  }
  function closeMenu(focus=false){menu.hidden=true;select.setAttribute('aria-expanded','false');if(focus)select.focus()}
- function openMenu(){menu.hidden=false;select.setAttribute('aria-expanded','true');menu.children[index]?.focus()}
+ function openMenu(){menu.hidden=false;select.setAttribute('aria-expanded','true');sizeEdges();menu.children[index]?.focus()}
  catalogue.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.textContent=item[1];b.onclick=()=>{closeMenu(true);load(i)};menu.append(b)});
  select.onclick=()=>menu.hidden?openMenu():closeMenu(true);
  select.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();openMenu()}else if(e.key==='Escape')closeMenu(true)};
