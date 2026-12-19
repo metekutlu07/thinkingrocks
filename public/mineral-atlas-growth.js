@@ -61,54 +61,45 @@ export function installMineralAtlas(root,experiment=null){
  }
  document.body.style.setProperty('--atlas-dust',`url("${dust.toDataURL()}")`);
 
- // The screen has a single optical plane. A static displacement map bends
- // the complete composited main scene, not the individual windows or cells.
- // Coordinates of the texture are output positions, with source coordinates
- // displaced outward so the visible corners of the scene contract inward.
+ // A single screen-coordinate lens, rendered directly in each native layer.
+ // No ancestor SVG filter: mobile WebKit may omit composited canvas/SVG layers.
  const ns='http://www.w3.org/2000/svg',grid=$('.tr-instrument-grid'),screen=root.closest('main');
- const defsSvg=document.createElementNS(ns,'svg');defsSvg.classList.add('tr-crt-defs');defsSvg.setAttribute('aria-hidden','true');defsSvg.setAttribute('width','0');defsSvg.setAttribute('height','0');
- const defs=document.createElementNS(ns,'defs'),lens=document.createElementNS(ns,'filter'),lensImage=document.createElementNS(ns,'feImage'),displace=document.createElementNS(ns,'feDisplacementMap');
- lens.id='tr-screen-lens';lens.setAttribute('filterUnits','userSpaceOnUse');lens.setAttribute('primitiveUnits','userSpaceOnUse');lens.setAttribute('color-interpolation-filters','sRGB');
- lensImage.setAttribute('preserveAspectRatio','none');lensImage.setAttribute('result','lens-field');
- displace.setAttribute('in','SourceGraphic');displace.setAttribute('in2','lens-field');displace.setAttribute('xChannelSelector','R');displace.setAttribute('yChannelSelector','G');
- lens.append(lensImage,displace);defs.append(lens);defsSvg.append(defs);document.body.append(defsSvg);
- const field=document.createElement('canvas');field.width=field.height=193;const fc=field.getContext('2d'),image=fc.createImageData(field.width,field.height);
- for(let y=0;y<field.height;y++)for(let x=0;x<field.width;x++){
-  const u=2*x/(field.width-1)-1,v=2*y/(field.height-1)-1,i=(y*field.width+x)*4;
-  image.data[i]=Math.round(127.5+127.5*u*v*v);image.data[i+1]=Math.round(127.5+127.5*v*u*u);image.data[i+2]=128;image.data[i+3]=255;
+ let lensRect=null,lensBow=0;
+ function sizeLens(){const b=screen.getBoundingClientRect();lensRect=b;lensBow=Math.min(24,Math.max(12,Math.min(b.width,b.height)*.044))}
+ sizeLens();
+ function unproject(x,y){const b=lensRect,u=2*(x-b.left)/b.width-1,v=2*(y-b.top)/b.height-1;return [x+lensBow*u*v*v,y+lensBow*v*u*u]}
+ function project(x,y){
+  let a=x,b=y;for(let i=0;i<4;i++){const [u,v]=unproject(a,b);a+=x-u;b+=y-v}return [a,b];
  }
- fc.putImageData(image,0,0);const mapURL=field.toDataURL();lensImage.setAttribute('href',mapURL);lensImage.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',mapURL);
- let lensWidth=0,lensHeight=0,lensBow=0;
- function sizeLens(){
-  if(!screen)return;const w=screen.clientWidth,h=screen.clientHeight;if(!w||!h||w===lensWidth&&h===lensHeight)return;
-  lensWidth=w;lensHeight=h;lensBow=Math.min(24,Math.max(12,Math.min(w,h)*.044));
-  for(const node of [lens,lensImage,displace]){node.setAttribute('x','0');node.setAttribute('y','0');node.setAttribute('width',w);node.setAttribute('height',h)}
-  displace.setAttribute('scale',String(2*lensBow));screen.classList.add('tr-screen-curved');
- }
- sizeLens();if(screen)new ResizeObserver(sizeLens).observe(screen);
- // The frame is now rectangular in the source plane. Small separated RGB
- // strokes are optical fringing, not a second curvature.
+ function localPoint(b,x,y){const v=project(b.left+x,b.top+y);return [v[0]-b.left,v[1]-b.top]}
+ function line(b,x0,y0,x1,y1){let d='';const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,y1-y0)/12));for(let i=0;i<=n;i++){const t=i/n,[x,y]=localPoint(b,x0+(x1-x0)*t,y0+(y1-y0)*t);d+=(i?'L':'M')+x.toFixed(2)+','+y.toFixed(2)}return d}
  const edgeSvg=document.createElementNS(ns,'svg');edgeSvg.setAttribute('aria-hidden','true');edgeSvg.classList.add('tr-crt-frame');
- const edgePaths=['red','blue','neutral'].map(name=>{const p=document.createElementNS(ns,'path');p.classList.add('tr-crt-edge-'+name);p.setAttribute('fill','none');p.setAttribute('vector-effect','non-scaling-stroke');edgeSvg.append(p);return p});
+ const edgePaths=['red','blue','neutral','dividers','selection'].map(name=>{const p=document.createElementNS(ns,'path');p.classList.add('tr-crt-edge-'+name);p.setAttribute('fill','none');p.setAttribute('vector-effect','non-scaling-stroke');edgeSvg.append(p);return p});
  grid.append(edgeSvg);
  function sizeEdges(){
-  const w=grid.clientWidth,h=grid.clientHeight;if(!w||!h)return;
+  sizeLens();const b=grid.getBoundingClientRect(),w=b.width,h=b.height;if(!w||!h)return;
   edgeSvg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  const path=(inset)=>`M${inset},${inset} H${w-inset} V${h-inset} H${inset} Z`;
-  edgePaths.forEach(p=>p.setAttribute('d',path(1.3)));
+  const l=1.3,r=w-1.3,t=1.3,z=h-1.3;
+  const outline=line(b,l,t,r,t)+line(b,r,t,r,z)+line(b,r,z,l,z)+line(b,l,z,l,t);
+  edgePaths.slice(0,3).forEach(p=>p.setAttribute('d',outline));
   edgePaths[0].setAttribute('transform','translate(-.65,-.65)');edgePaths[1].setAttribute('transform','translate(.65,.65)');
-  grid.classList.add('tr-crt-frame-ready');
+  const toolbar=$('.tr-instrument-toolbar'),tabs=$('.tr-instrument-tabs'),stage=$('.tr-instrument-stage'),left=$('.tr-instrument-left'),right=$('.tr-instrument-right');
+  let divisions='',selection='';
+  const hor=(e,edge)=>{const a=e.getBoundingClientRect(),y=(edge==='top'?a.top:a.bottom)-b.top;return line(b,a.left-b.left,y,a.right-b.left,y)};
+  const ver=(e,edge)=>{const a=e.getBoundingClientRect(),x=(edge==='left'?a.left:a.right)-b.left;return line(b,x,a.top-b.top,x,a.bottom-b.top)};
+  if(toolbar)divisions+=hor(toolbar,'bottom');
+  for(const e of root.querySelectorAll('.tr-sample-picker,.tr-sample-nav button+button')){divisions+=ver(e,'left');if(e.matches('.tr-sample-picker'))divisions+=ver(e,'right')}
+  if(mobile.matches&&tabs){divisions+=hor(tabs,'top')+hor(tabs,'bottom');for(const e of tabs.querySelectorAll('button:not(:last-child)'))divisions+=ver(e,'right');const active=tabs.querySelector('[aria-selected=true]');if(active)selection=hor(active,'bottom')}
+  else {if(left)divisions+=ver(left,'right');if(right)divisions+=ver(right,'left')}
+  edgePaths[3].setAttribute('d',divisions);edgePaths[4].setAttribute('d',selection);
+  grid.classList.add('tr-crt-frame-ready','tr-lens-geometry');
  }
- sizeEdges();new ResizeObserver(sizeEdges).observe(grid);
+ sizeEdges();new ResizeObserver(sizeEdges).observe(grid);new ResizeObserver(sizeEdges).observe(screen);
+ new MutationObserver(sizeEdges).observe(root,{attributes:true,attributeFilter:['data-analysis-tab']});
  const glass=document.createElement('div');glass.className='tr-crt-glass';glass.setAttribute('aria-hidden','true');document.body.append(glass);
  const roll=document.createElement('div');roll.className='tr-refresh-shadow';glass.append(roll);
- // Undo the display displacement for analysis. CSS filters leave DOM layout
- // coordinates unchanged, so the sampled source follows the visible cursor.
- const opticalPoint=e=>{
-  if(!screen||!lensWidth||!lensHeight)return {x:e.clientX,y:e.clientY};
-  const b=screen.getBoundingClientRect(),u=2*(e.clientX-b.left)/lensWidth-1,v=2*(e.clientY-b.top)/lensHeight-1;
-  return {x:e.clientX+lensBow*u*v*v,y:e.clientY+lensBow*v*u*u};
- };
+ let stageProjected=false;
+ const opticalPoint=e=>{if(!stageProjected)return {x:e.clientX,y:e.clientY};const [x,y]=unproject(e.clientX,e.clientY);return {x,y}};
  const core=document.createElement('canvas'),nearBloom=document.createElement('canvas'),farBloom=document.createElement('canvas');
  core.className='tr-palette-core';nearBloom.className='tr-palette-bloom tr-bloom-near';farBloom.className='tr-palette-bloom tr-bloom-far';
  for(const layer of [core,nearBloom,farBloom])layer.setAttribute('aria-hidden','true');
@@ -118,7 +109,8 @@ export function installMineralAtlas(root,experiment=null){
  let cellPaths=[],cellOptics=[],shapeKey='';
  // The cells are rectangular in the source plane. The unified screen lens is applied after compositing.
  function makeCellPaths(w,h){
-  const key=[w,h,bloomCols,bloomRows,mobile.matches].join('/');if(shapeKey===key)return;shapeKey=key;cellPaths=[];cellOptics=[];
+  const box=palette.getBoundingClientRect();const key=[w,h,bloomCols,bloomRows,box.left,box.top,lensRect.width,lensRect.height].join('/');if(shapeKey===key)return;shapeKey=key;cellPaths=[];cellOptics=[];
+  function curvedCell(x,y,cw,ch){const p=new Path2D(),corners=[[x,y],[x+cw,y],[x+cw,y+ch],[x,y+ch]];p.moveTo(...localPoint(box,...corners[0]));for(let k=0;k<4;k++){const a=corners[k],b=corners[(k+1)%4],q=localPoint(box,...a),r=localPoint(box,...b),m=localPoint(box,(a[0]+b[0])/2,(a[1]+b[1])/2);p.quadraticCurveTo(2*m[0]-(q[0]+r[0])/2,2*m[1]-(q[1]+r[1])/2,...r)}p.closePath();return p}
   const optics=(x,y)=>{const u=2*x/w-1,v=y/h,r=Math.pow(Math.max(0,(v-.12)/.88),1.25);return {dx:3.2*u*r,dy:2.5*r,amount:r}};
   const bands=bloomRows>=10?4:0,bodyRows=bloomRows-bands,unit=h/bloomRows;
   const bodyH=bands?h-unit*5.45:h,dy=bodyH/bodyRows;
@@ -130,7 +122,7 @@ export function installMineralAtlas(root,experiment=null){
    const cw=usable*weights[col]/total,center=left+cw/2;
    for(let row=0;row<bodyRows;row++){
     const ht=dy*(.85+.06*(.5+.5*Math.sin(col*.88+row*.43))),y=row*dy+(dy-ht)/2;
-    const p=new Path2D();p.rect(left,y,cw,ht);const id=col*bloomRows+row;cellPaths[id]=p;cellOptics[id]=optics(center,y+ht/2);
+    const p=curvedCell(left,y,cw,ht);const id=col*bloomRows+row;cellPaths[id]=p;cellOptics[id]=optics(center,y+ht/2);
    }
    left+=cw+(gaps[col]||0);
   }
@@ -141,7 +133,7 @@ export function installMineralAtlas(root,experiment=null){
     const sy=bodyH+unit*(k<2?1.12+k*.74:3.26+(k-2)*.82),sh=unit*(k<2?.34:.53);
     let x=0;
     for(let col=0;col<bloomCols;col++){
-     const cw=span*weights2[col]/sum,p=new Path2D();p.rect(x,sy,cw,sh);const id=col*bloomRows+bodyRows+k;cellPaths[id]=p;cellOptics[id]=optics(x+cw/2,sy+sh/2);x+=cw+g;
+     const cw=span*weights2[col]/sum,p=curvedCell(x,sy,cw,sh);const id=col*bloomRows+bodyRows+k;cellPaths[id]=p;cellOptics[id]=optics(x+cw/2,sy+sh/2);x+=cw+g;
     }
    }
   }
@@ -152,12 +144,12 @@ export function installMineralAtlas(root,experiment=null){
   // Limit display updates independently of pointer sampling and coalesce rapid events.
   if(now-lastPaletteDraw<40){if(!paletteTimer)paletteTimer=setTimeout(()=>{paletteTimer=0;drawBloom()},40);return}
   lastPaletteDraw=now;
-  const w=palette.clientWidth,h=palette.clientHeight,dpr=Math.min(devicePixelRatio||1,1.5),bw=Math.max(1,Math.round(w*.5)),bh=Math.max(1,Math.round(h*.5));
-  const dw=Math.round(w*dpr),dh=Math.round(h*dpr);
+  const w=palette.clientWidth,h=palette.clientHeight,pad=26,fullW=w+2*pad,fullH=h+2*pad,dpr=Math.min(devicePixelRatio||1,1.5),bw=Math.max(1,Math.round(fullW*.5)),bh=Math.max(1,Math.round(fullH*.5));
+  const dw=Math.round(fullW*dpr),dh=Math.round(fullH*dpr);
   if(core.width!==dw||core.height!==dh){core.width=dw;core.height=dh}
   if(nearBloom.width!==bw||nearBloom.height!==bh){nearBloom.width=farBloom.width=bw;nearBloom.height=farBloom.height=bh}
-  coreCtx.setTransform(dw/w,0,0,dh/h,0,0);bloomCtx.setTransform(bw/w,0,0,bh/h,0,0);
-  coreCtx.clearRect(0,0,w,h);bloomCtx.clearRect(0,0,w,h);
+  coreCtx.setTransform(dw/fullW,0,0,dh/fullH,pad*dw/fullW,pad*dh/fullH);bloomCtx.setTransform(bw/fullW,0,0,bh/fullH,pad*bw/fullW,pad*bh/fullH);
+  coreCtx.clearRect(-pad,-pad,fullW,fullH);bloomCtx.clearRect(-pad,-pad,fullW,fullH);
   makeCellPaths(w,h);
   for(let i=0;i<cellColors.length;i++){
    const c=cellColors[i];if(!c)continue;
@@ -211,6 +203,36 @@ export function installMineralAtlas(root,experiment=null){
  // is the same size as the corresponding growth cell, and all movement is discrete.
  const depth=document.createElement('canvas');depth.className='tr-depth-filaments';depth.setAttribute('aria-hidden','true');canvas.after(depth);depth.hidden=true;
  const dc=depth.getContext('2d'),volume=document.createElement('canvas'),vc=volume.getContext('2d');
+ // Render only the analytical stage through a small GPU lens pass. It uses
+ // the same screen field as the projected SVG frame and palette paths.
+ const stageLens=document.createElement('canvas');stageLens.className='tr-stage-lens';stageLens.setAttribute('aria-hidden','true');depth.after(stageLens);
+ let presentStage=()=>{},drawingStage=false;
+ try{
+  const gl=stageLens.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false});
+  if(!gl)throw Error('WebGL unavailable');
+  const shader=(type,source)=>{const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};
+  const program=gl.createProgram();
+  gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 uv;void main(){gl_Position=vec4(a,0.,1.);uv=vec2((a.x+1.)*.5,(1.-a.y)*.5);}'));
+  gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision highp float;varying vec2 uv;uniform sampler2D baseTex,depthTex;uniform vec2 origin,size,screenSize;uniform float bow,depthOn;void main(){vec2 q=origin+uv*size;vec2 p=2.*q/screenSize-1.;vec2 src=uv+bow*vec2(p.x*p.y*p.y,p.y*p.x*p.x)/size;if(src.x<0.||src.y<0.||src.x>1.||src.y>1.){gl_FragColor=vec4(0.,0.,0.,1.);return;}vec4 b=texture2D(baseTex,src),d=texture2D(depthTex,src);float a=d.a*depthOn;gl_FragColor=vec4(mix(b.rgb,d.rgb,a),max(b.a,a));}'));
+  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const attr=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
+  const tex=[gl.createTexture(),gl.createTexture()];for(let i=0;i<2;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))}
+  const u=n=>gl.getUniformLocation(program,n);gl.uniform1i(u('baseTex'),0);gl.uniform1i(u('depthTex'),1);
+  const originU=u('origin'),sizeU=u('size'),screenU=u('screenSize'),bowU=u('bow'),depthU=u('depthOn');
+  presentStage=(baseChanged=true)=>{
+   if(!canvas.width||!canvas.height||gl.isContextLost())return;
+   const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
+   if(stageLens.width!==canvas.width||stageLens.height!==canvas.height){stageLens.width=canvas.width;stageLens.height=canvas.height;baseChanged=true}
+   gl.viewport(0,0,stageLens.width,stageLens.height);gl.useProgram(program);
+   gl.uniform2f(originU,b.left-lensRect.left,b.top-lensRect.top);gl.uniform2f(sizeU,b.width,b.height);gl.uniform2f(screenU,lensRect.width,lensRect.height);gl.uniform1f(bowU,lensBow);gl.uniform1f(depthU,depth.hidden?0:1);
+   if(baseChanged){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex[0]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas)}
+   if(!depth.hidden){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex[1]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,depth)}
+   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+   if(!stageProjected){stageProjected=true;canvas.classList.add('tr-stage-source');depth.classList.add('tr-stage-source');stageLens.classList.add('is-ready')}
+  };
+  stageLens.addEventListener('webglcontextlost',()=>{stageProjected=false;canvas.classList.remove('tr-stage-source');depth.classList.remove('tr-stage-source');stageLens.classList.remove('is-ready');presentStage=()=>{}});
+ }catch(e){stageLens.remove()}
+
  let edgeKey='',depthActive=false,lastDepthDraw=-Infinity,depthBuffer=null,edgeCells=[],contourKey='',contourPath=null,lastContourDraw=-Infinity;
  const hashDepth=(n,seed)=>{let k=Math.imul(n+1,0x45d9f3b)^Math.imul(seed+31,0x27d4eb2d);k=Math.imul(k^(k>>>16),0x45d9f3b);return ((k^(k>>>16))>>>0)/4294967296};
  const smoothDepth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
@@ -285,7 +307,7 @@ export function installMineralAtlas(root,experiment=null){
   }
   vc.putImageData(depthBuffer,0,0);
   dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
-  dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();
+  dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();if(!drawingStage)presentStage(false);
  }
  setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(swap)return;const dropout=experiment?.tickDropouts?.();if(!frame&&!entryPending&&!sampleReveal&&(dropout||depthActive&&!reducedMotion.matches&&performance.now()-lastContourDraw>=150))drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
@@ -359,7 +381,8 @@ export function installMineralAtlas(root,experiment=null){
   }
   contours.set(i,edges);return edges;
  }
- function drawStage(){
+ function drawStage(){drawingStage=true;try{drawStageSource()}finally{drawingStage=false;presentStage()}}
+ function drawStageSource(){
   rect=fit();if(!rect)return;const {w,h,x,y,iw,ih}=rect;
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
   if(entryPending)return;

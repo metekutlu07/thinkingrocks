@@ -325,4 +325,13 @@ body[data-public-view="minerals"] .tr-refresh-shadow{
 /* One common optical distortion applied after all interface layers are drawn.
    The map is fixed until a viewport resize; the scene and hit testing remain
    native DOM/canvas rather than a duplicated screenshot. */
-body[data-public-view="minerals"] main.tr-screen-curved{filter:url(#tr-screen-lens)}
+
+
+#minerals #atlas-palette>.tr-palette-core,#minerals #atlas-palette>.tr-palette-bloom{inset:-26px;width:calc(100% + 52px);height:calc(100% + 52px)}
+#minerals .tr-stage-lens{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+#minerals .tr-stage-lens.is-ready{display:block}
+#minerals .tr-stage-source{opacity:0}
+#minerals .tr-crt-edge-dividers{stroke:#666;stroke-width:1}
+#minerals .tr-crt-edge-selection{stroke:#eee;stroke-width:2}
+#minerals.tr-atlas-entering:not(.tr-atlas-lines-ready) :is(.tr-crt-edge-dividers,.tr-crt-edge-selection){visibility:hidden}
+#minerals .tr-lens-geometry :is(.tr-instrument-left,.tr-instrument-right,.tr-instrument-toolbar,.tr-sample-picker,.tr-sample-nav button,.tr-instrument-tabs,.tr-instrument-tabs button){border-color:transparent!important;box-shadow:none!important}
