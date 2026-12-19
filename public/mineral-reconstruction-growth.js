@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=75';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=76';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -197,7 +197,7 @@ function createStudy(root){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  // Separate low-resolution optical loss mask. It never modifies specimen pixels or classification.
  const lossMask=document.createElement('canvas'),lossCtx=lossMask.getContext('2d');
- let dropouts=[],nextDropout=0,lossFrame=null,lossBucket=-1,reverseTime=null,reverseArrival=null,reverseTail=0;
+ let dropouts=[],nextDropout=0,dropoutTime=0,lossFrame=null,lossBucket=-1,reverseTime=null,reverseArrival=null,reverseTail=0;
  const lossClamp=n=>Math.max(0,Math.min(1,n));
  const lossSmooth=n=>{n=lossClamp(n);return n*n*(3-2*n)};
  const lossHash=(x,y,s)=>{let n=Math.imul(x+731,0x45d9f3b)^Math.imul(y+271,0x27d4eb2d)^Math.imul(s+31,0x165667b1);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296};
@@ -208,9 +208,9 @@ function createStudy(root){
  function resetDropouts(){dropouts=[];nextDropout=0;lossBucket=-1}
  const dropoutReady=()=>!!labels&&reverseTime===null&&!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic&&!reduced.matches;
  const lossSize=()=>({mw:Math.min(160,w),mh:Math.max(1,Math.round(h*Math.min(160,w)/w))});
- function tickDropouts(){
+ function tickDropouts(animationTime=performance.now()){
   if(!dropoutReady()){const was=dropouts.length;resetDropouts();return !!was}
-  const now=performance.now();
+  const now=dropoutTime=animationTime;
   if(!nextDropout){nextDropout=now+1200+Math.random()*1800;return false}
   const was=dropouts.length;dropouts=dropouts.filter(e=>now<e.start+e.duration);
   if(now>=nextDropout){
@@ -233,7 +233,7 @@ function createStudy(root){
  }
  function drawDropouts(ctx,x,y,iw,ih){
   if(!dropoutReady()||!dropouts.length)return;
-  const now=performance.now(),bucket=Math.floor(now/85),{mw,mh}=lossSize();
+  const now=dropoutTime,bucket=Math.floor(now/85),{mw,mh}=lossSize();
   if(lossMask.width!==mw||lossMask.height!==mh||!lossFrame){lossMask.width=mw;lossMask.height=mh;lossFrame=lossCtx.createImageData(mw,mh);lossBucket=-1}
   if(lossBucket!==bucket){
    lossBucket=bucket;const data=lossFrame.data;data.fill(0);

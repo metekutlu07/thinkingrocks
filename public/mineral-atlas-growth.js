@@ -299,7 +299,11 @@ export function installMineralAtlas(root,experiment=null){
  const auxBusy=()=>desktopOptics.matches&&performance.now()<auxHoldUntil&&inputBusy();
  function observePointerFrame(now){const gap=now-lastPointerPaint;lastPointerPaint=now;if(gap>100){slowFrameScore=0;return}slowFrameScore=Math.max(0,Math.min(8,slowFrameScore+(gap>25?2:-.5)));if(slowFrameScore>=4)auxHoldUntil=now+650;}
  const inputBusy=()=>desktopOptics.matches&&performance.now()-lastInput<180;
- screen.addEventListener('pointermove',()=>{lastInput=performance.now()},{passive:true,capture:true});
+ // A scene clock advances only while optical geometry is actually being animated.
+ // On the first draw after a pause it retains the exact previous phase.
+ let edgeClock=0,edgeClockWall=null;
+ function advanceEdgeClock(){const now=performance.now();if(inputBusy()&&!swap&&!experiment?.isGrowing?.()){edgeClockWall=null;return edgeClock}if(edgeClockWall!==null)edgeClock+=Math.min(180,Math.max(0,now-edgeClockWall));edgeClockWall=now;return edgeClock}
+ screen.addEventListener('pointermove',()=>{lastInput=performance.now();if(!swap&&!experiment?.isGrowing?.())edgeClockWall=null},{passive:true,capture:true});
  const opticalPoint=e=>{if(!stageProjected)return {x:e.clientX,y:e.clientY};const [x,y]=unproject(e.clientX,e.clientY);return {x,y}};
  const benchmarkMode=new URLSearchParams(location.search).get('atlas-benchmark');
  const benchmarkOverlays=benchmarkMode==='no-overlays';
@@ -436,7 +440,7 @@ export function installMineralAtlas(root,experiment=null){
  function drawContour(x,y,iw,ih){
   if(reducedMotion.matches)return;
   const {w:gw,h:gh}=experiment?.gridSize?.()||{w:128,h:128},dx=iw/gw,dy=ih/gh;
-  const now=performance.now(),speed=desktopOptics.matches?1.8:1,key=[index,x,y,iw,ih,gw,gh].join('/');
+  const now=edgeClock,speed=desktopOptics.matches?1.8:1,key=[index,x,y,iw,ih,gw,gh].join('/');
   if(!contourPath||key!==contourKey||now-lastContourDraw>=150/speed){
    contourKey=key;lastContourDraw=now;contourPath=new Path2D();
    const t=now*speed/3900,epoch=Math.floor(t),blend=smoothDepth(t-epoch);
@@ -460,7 +464,7 @@ export function installMineralAtlas(root,experiment=null){
  function drawDepth(x,y,iw,ih,w,h){
   const d=Math.min(iw*.11,x-6,h-y-ih-16,52),gridSize=experiment?.gridSize?.()||{w:128,h:128},gw=gridSize.w,gh=gridSize.h,dx=iw/gw,dy=ih/gh;
   const maxSteps=Math.floor(d/Math.max(dx,dy));if(maxSteps<1){depth.hidden=true;return}
-  const now=performance.now(),speed=desktopOptics.matches?1.8:1,key=[index,w,h,x,y,iw,ih,gw,gh,maxSteps].join('/'),changed=key!==edgeKey;
+  const now=edgeClock,speed=desktopOptics.matches?1.8:1,key=[index,w,h,x,y,iw,ih,gw,gh,maxSteps].join('/'),changed=key!==edgeKey;
   if(!changed&&!depth.hidden&&now-lastDepthDraw<80/speed)return;lastDepthDraw=now;
   const vw=gw+maxSteps,vh=gh+maxSteps;
   if(changed){
@@ -525,12 +529,14 @@ export function installMineralAtlas(root,experiment=null){
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();depthDirty=true;if(!drawingStage)presentStage(false);
  }
  let lastBackground=-Infinity;
- setInterval(()=>{if(benchmarkMode==='no-stage'||document.hidden||root.hidden||!rect||swap||frame||entryPending||sampleReveal)return;const now=performance.now(),busy=inputBusy();const speed=desktopOptics.matches?1.8:1;if(now-lastBackground<(busy?300:170)/speed)return;lastBackground=now;
-  // While the pointer is active, animate only the tiny depth buffer; never repaint
-  // the full-resolution specimen, ruler or cursor. Resume the top/right contour
-  // and internal optical dropouts when the input settles.
-  if(busy)return;
-  const dropout=experiment?.tickDropouts?.();if(dropout||depthActive&&!reducedMotion.matches)drawStage()},desktopOptics.matches?48:85);
+ setInterval(()=>{
+  if(document.hidden||root.hidden){edgeClockWall=null;return}
+  if(benchmarkMode==='no-stage'||!rect||swap||frame||entryPending||sampleReveal)return;
+  if(inputBusy()){edgeClockWall=null;return}
+  const now=performance.now(),speed=desktopOptics.matches?1.8:1;if(now-lastBackground<170/speed)return;lastBackground=now;
+  const opticalNow=advanceEdgeClock(),dropout=experiment?.tickDropouts?.(opticalNow);
+  if(dropout||depthActive&&!reducedMotion.matches)drawStage()
+ },desktopOptics.matches?48:85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text){if(el.matches(textSelector))prepareText(el,text,true);else el.textContent=text}};
@@ -605,7 +611,7 @@ export function installMineralAtlas(root,experiment=null){
   }
   contours.set(i,edges);return edges;
  }
- function drawStage(skipCursor=false){drawingStage=true;try{drawStageSource()}finally{drawingStage=false;presentStage();if(!skipCursor)drawCursor()}}
+ function drawStage(skipCursor=false){advanceEdgeClock();drawingStage=true;try{drawStageSource()}finally{drawingStage=false;presentStage();if(!skipCursor)drawCursor()}}
  function drawStageSource(){
   rect=fit();if(!rect)return;cursorBox=canvas.getBoundingClientRect();const {w,h,x,y,iw,ih}=rect;
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
