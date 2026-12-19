@@ -61,25 +61,54 @@ export function installMineralAtlas(root,experiment=null){
  }
  document.body.style.setProperty('--atlas-dust',`url("${dust.toDataURL()}")`);
 
- // Separate the stationary CRT glass and frame from the live sampling plane.
- // An inexpensive curved SVG border provides continuous edges and spectral fringing.
- const ns='http://www.w3.org/2000/svg',grid=$('.tr-instrument-grid'),crtCurve=1.3;
+ // The screen has a single optical plane. A static displacement map bends
+ // the complete composited main scene, not the individual windows or cells.
+ // Coordinates of the texture are output positions, with source coordinates
+ // displaced outward so the visible corners of the scene contract inward.
+ const ns='http://www.w3.org/2000/svg',grid=$('.tr-instrument-grid'),screen=root.closest('main');
+ const defsSvg=document.createElementNS(ns,'svg');defsSvg.classList.add('tr-crt-defs');defsSvg.setAttribute('aria-hidden','true');defsSvg.setAttribute('width','0');defsSvg.setAttribute('height','0');
+ const defs=document.createElementNS(ns,'defs'),lens=document.createElementNS(ns,'filter'),lensImage=document.createElementNS(ns,'feImage'),displace=document.createElementNS(ns,'feDisplacementMap');
+ lens.id='tr-screen-lens';lens.setAttribute('filterUnits','userSpaceOnUse');lens.setAttribute('primitiveUnits','userSpaceOnUse');lens.setAttribute('color-interpolation-filters','sRGB');
+ lensImage.setAttribute('preserveAspectRatio','none');lensImage.setAttribute('result','lens-field');
+ displace.setAttribute('in','SourceGraphic');displace.setAttribute('in2','lens-field');displace.setAttribute('xChannelSelector','R');displace.setAttribute('yChannelSelector','G');
+ lens.append(lensImage,displace);defs.append(lens);defsSvg.append(defs);document.body.append(defsSvg);
+ const field=document.createElement('canvas');field.width=field.height=193;const fc=field.getContext('2d'),image=fc.createImageData(field.width,field.height);
+ for(let y=0;y<field.height;y++)for(let x=0;x<field.width;x++){
+  const u=2*x/(field.width-1)-1,v=2*y/(field.height-1)-1,i=(y*field.width+x)*4;
+  image.data[i]=Math.round(127.5+127.5*u*v*v);image.data[i+1]=Math.round(127.5+127.5*v*u*u);image.data[i+2]=128;image.data[i+3]=255;
+ }
+ fc.putImageData(image,0,0);const mapURL=field.toDataURL();lensImage.setAttribute('href',mapURL);lensImage.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',mapURL);
+ let lensWidth=0,lensHeight=0,lensBow=0;
+ function sizeLens(){
+  if(!screen)return;const w=screen.clientWidth,h=screen.clientHeight;if(!w||!h||w===lensWidth&&h===lensHeight)return;
+  lensWidth=w;lensHeight=h;lensBow=Math.min(24,Math.max(12,Math.min(w,h)*.044));
+  for(const node of [lens,lensImage,displace]){node.setAttribute('x','0');node.setAttribute('y','0');node.setAttribute('width',w);node.setAttribute('height',h)}
+  displace.setAttribute('scale',String(2*lensBow));screen.classList.add('tr-screen-curved');
+ }
+ sizeLens();if(screen)new ResizeObserver(sizeLens).observe(screen);
+ // The frame is now rectangular in the source plane. Small separated RGB
+ // strokes are optical fringing, not a second curvature.
  const edgeSvg=document.createElementNS(ns,'svg');edgeSvg.setAttribute('aria-hidden','true');edgeSvg.classList.add('tr-crt-frame');
  const edgePaths=['red','blue','neutral'].map(name=>{const p=document.createElementNS(ns,'path');p.classList.add('tr-crt-edge-'+name);p.setAttribute('fill','none');p.setAttribute('vector-effect','non-scaling-stroke');edgeSvg.append(p);return p});
  grid.append(edgeSvg);
  function sizeEdges(){
   const w=grid.clientWidth,h=grid.clientHeight;if(!w||!h)return;
   edgeSvg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  const path=(inset,bow)=>`M${inset+bow},${inset+bow} Q${w/2},${inset-bow} ${w-inset-bow},${inset+bow} Q${w-inset+bow},${h/2} ${w-inset-bow},${h-inset-bow} Q${w/2},${h-inset+bow} ${inset+bow},${h-inset-bow} Q${inset-bow},${h/2} ${inset+bow},${inset+bow} Z`;
-  // Different curve radii separate the colour channels mostly at the corners.
-  edgePaths[0].setAttribute('d',path(.65,6.79*crtCurve));edgePaths[1].setAttribute('d',path(.65,1.72*crtCurve));edgePaths[2].setAttribute('d',path(.65,4.06*crtCurve));
+  const path=(inset)=>`M${inset},${inset} H${w-inset} V${h-inset} H${inset} Z`;
+  edgePaths.forEach(p=>p.setAttribute('d',path(1.3)));
+  edgePaths[0].setAttribute('transform','translate(-.65,-.65)');edgePaths[1].setAttribute('transform','translate(.65,.65)');
   grid.classList.add('tr-crt-frame-ready');
  }
  sizeEdges();new ResizeObserver(sizeEdges).observe(grid);
  const glass=document.createElement('div');glass.className='tr-crt-glass';glass.setAttribute('aria-hidden','true');document.body.append(glass);
- // The rolling refresh shadow modulates only the optical display, never sampling.
  const roll=document.createElement('div');roll.className='tr-refresh-shadow';glass.append(roll);
- const opticalPoint=e=>({x:e.clientX,y:e.clientY});
+ // Undo the display displacement for analysis. CSS filters leave DOM layout
+ // coordinates unchanged, so the sampled source follows the visible cursor.
+ const opticalPoint=e=>{
+  if(!screen||!lensWidth||!lensHeight)return {x:e.clientX,y:e.clientY};
+  const b=screen.getBoundingClientRect(),u=2*(e.clientX-b.left)/lensWidth-1,v=2*(e.clientY-b.top)/lensHeight-1;
+  return {x:e.clientX+lensBow*u*v*v,y:e.clientY+lensBow*v*u*u};
+ };
  const core=document.createElement('canvas'),nearBloom=document.createElement('canvas'),farBloom=document.createElement('canvas');
  core.className='tr-palette-core';nearBloom.className='tr-palette-bloom tr-bloom-near';farBloom.className='tr-palette-bloom tr-bloom-far';
  for(const layer of [core,nearBloom,farBloom])layer.setAttribute('aria-hidden','true');
@@ -87,18 +116,9 @@ export function installMineralAtlas(root,experiment=null){
  let cellColors=[],bloomCols=0,bloomRows=0,lastOpticalMotion=-Infinity,ignitionStart=0,cellDelays=[],lastPaletteDraw=-Infinity,paletteTimer=0;
  const effects=new Map();
  let cellPaths=[],cellOptics=[],shapeKey='';
- // Straight columns in the signal plane, with one shared curved optical projection.
+ // The cells are rectangular in the source plane. The unified screen lens is applied after compositing.
  function makeCellPaths(w,h){
   const key=[w,h,bloomCols,bloomRows,mobile.matches].join('/');if(shapeKey===key)return;shapeKey=key;cellPaths=[];cellOptics=[];
-  // Project every cell and its glow through the same smooth lattice. The lower
-  // horizontal bands bow toward the glass centre; neighbouring paths cannot
-  // cross, and the column widths/gaps remain independent of the animation.
-  const bow=Math.min(w*.06,h*.065,6.79*crtCurve*1.45),portrait=mobile.matches;
-  const project=(x,y)=>{const u=2*x/w-1,t=y/h,v=portrait?t:2*t-1;return [x-u*bow*.65*(.12+.88*v*v),y-bow*v*u*u]};
-  function curvedCell(x,y,cw,ch){
-   const path=new Path2D(),corners=[[x,y],[x+cw,y],[x+cw,y+ch],[x,y+ch]],first=project(...corners[0]);path.moveTo(...first);
-   for(let k=0;k<4;k++){const a=corners[k],b=corners[(k+1)%4],p=project(...a),q=project(...b),m=project((a[0]+b[0])/2,(a[1]+b[1])/2);path.quadraticCurveTo(2*m[0]-(p[0]+q[0])/2,2*m[1]-(p[1]+q[1])/2,q[0],q[1])}path.closePath();return path;
-  }
   const optics=(x,y)=>{const u=2*x/w-1,v=y/h,r=Math.pow(Math.max(0,(v-.12)/.88),1.25);return {dx:3.2*u*r,dy:2.5*r,amount:r}};
   const bands=bloomRows>=10?4:0,bodyRows=bloomRows-bands,unit=h/bloomRows;
   const bodyH=bands?h-unit*5.45:h,dy=bodyH/bodyRows;
@@ -110,7 +130,7 @@ export function installMineralAtlas(root,experiment=null){
    const cw=usable*weights[col]/total,center=left+cw/2;
    for(let row=0;row<bodyRows;row++){
     const ht=dy*(.85+.06*(.5+.5*Math.sin(col*.88+row*.43))),y=row*dy+(dy-ht)/2;
-    const p=curvedCell(left,y,cw,ht);const id=col*bloomRows+row;cellPaths[id]=p;cellOptics[id]=optics(center,y+ht/2);
+    const p=new Path2D();p.rect(left,y,cw,ht);const id=col*bloomRows+row;cellPaths[id]=p;cellOptics[id]=optics(center,y+ht/2);
    }
    left+=cw+(gaps[col]||0);
   }
@@ -121,7 +141,7 @@ export function installMineralAtlas(root,experiment=null){
     const sy=bodyH+unit*(k<2?1.12+k*.74:3.26+(k-2)*.82),sh=unit*(k<2?.34:.53);
     let x=0;
     for(let col=0;col<bloomCols;col++){
-     const cw=span*weights2[col]/sum,p=curvedCell(x,sy,cw,sh);const id=col*bloomRows+bodyRows+k;cellPaths[id]=p;cellOptics[id]=optics(x+cw/2,sy+sh/2);x+=cw+g;
+     const cw=span*weights2[col]/sum,p=new Path2D();p.rect(x,sy,cw,sh);const id=col*bloomRows+bodyRows+k;cellPaths[id]=p;cellOptics[id]=optics(x+cw/2,sy+sh/2);x+=cw+g;
     }
    }
   }
@@ -294,7 +314,7 @@ export function installMineralAtlas(root,experiment=null){
   const g=grid.getBoundingClientRect();
   // Match the projected guides to the same quadratic frame geometry, keeping
   // the solid indicators inside all three coloured edge strokes.
-  const inset=(p,length)=>{const bow=6.79*crtCurve,edge=.65+bow,a=clamp((p-edge)/Math.max(1,length-2*edge),0,1);return 2.15+bow*(2*a-1)**2};
+  const inset=()=>2.15;
   const leftAt=p=>Math.max(1,g.left-b.left+inset(b.top-g.top+p,g.height));
   const rightAt=p=>Math.min(w-1,g.right-b.left-inset(b.top-g.top+p,g.height));
   const topAt=p=>Math.max(1,g.top-b.top+inset(b.left-g.left+p,g.width));

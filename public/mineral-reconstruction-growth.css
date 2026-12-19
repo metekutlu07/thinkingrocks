@@ -321,3 +321,8 @@ body[data-public-view="minerals"] .tr-refresh-shadow{
  body[data-public-view="minerals"] .tr-refresh-shadow{animation:tr-refresh-roll 8.5s linear infinite;will-change:transform}
 }
 @media(prefers-reduced-motion:reduce){body[data-public-view="minerals"] .tr-refresh-shadow{display:none}}
+
+/* One common optical distortion applied after all interface layers are drawn.
+   The map is fixed until a viewport resize; the scene and hit testing remain
+   native DOM/canvas rather than a duplicated screenshot. */
+body[data-public-view="minerals"] main.tr-screen-curved{filter:url(#tr-screen-lens)}
