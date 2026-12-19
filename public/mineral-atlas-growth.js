@@ -50,7 +50,6 @@ export function installMineralAtlas(root,experiment=null){
   const major=[1,2,2.5,5,10].map(n=>n*p).reduce((best,n)=>Math.abs(Math.log(n/target))<Math.abs(Math.log(best/target))?n:best);
   return {calibration,unit,totalX,totalY,major,minor:major/4};
  };
- const frameGrid=$('.tr-instrument-grid'),toolbar=$('.tr-instrument-toolbar'),tabs=$('.tr-instrument-tabs');
  const halfRegion=()=>Math.min(58,Math.max(22,rect.iw*70/1536));
  const rgb=c=>'rgb('+c.join(',')+')';
  function nearest(x,y){let d=.065,found=-1;def().forEach((group,i)=>group.points.forEach(([u,v])=>{const t=Math.hypot(u-x/sample.width,v-y/sample.height);if(t<d){d=t;found=i}}));return found}
@@ -60,34 +59,19 @@ export function installMineralAtlas(root,experiment=null){
   const left=portrait?34:42,right=left,top=portrait?55:46,bottom=top;
   let h=b.height,iw=0,ih=0,x=0,y=0;
   if(photo){
-   // Snap the actual observation frame to whole physical minor intervals.
-   // Adjust its height a little, rather than stretching the photograph or
-   // altering the measured scale. The lower mobile panel absorbs the change.
-   const s=getComputedStyle(root),inner=root.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)-2,toolbarH=toolbar.getBoundingClientRect().height;
-   const lowerDefault=Math.max(155,innerHeight*.25),tabsH=portrait?tabs.getBoundingClientRect().height:0;
-   // Fit the compact legend as a complete lower panel on phones. Only
-   // exceptionally short windows need the existing overflow fallback.
-   const mapHeight=portrait&&root.dataset.analysisTab==='material'?$('.tr-compact-map').getBoundingClientRect().height+4:0;
-   const lower=portrait?Math.min(Math.max(lowerDefault,mapHeight),Math.max(lowerDefault,inner-toolbarH-tabsH-160)):0;
-   const available=inner-toolbarH-tabsH-lower;
-   const targetH=Math.max(2,available),m=scaleMetrics(),aspect=sample.height/sample.width;
-   const targetW=Math.max(1,Math.min(w-left-right,(targetH-top-bottom)/aspect));
+   // The viewing frame is fixed by CSS, independent of sample and analysis
+   // tab. Fit the image without stretching; anchor rulers to its physical
+   // origin and balance any fractional vertical interval at the edges.
+   const m=scaleMetrics(),aspect=sample.height/sample.width;
+   const targetW=Math.max(1,Math.min(w-left-right,(h-top-bottom)/aspect));
    const targetPitch=targetW*m.minor/m.totalX;
    if(targetPitch>=1){
     const countX=Math.max(2,Math.ceil(w/targetPitch)),pitchX=w/countX;
     iw=pitchX*m.totalX/m.minor;ih=iw*aspect;
-    const pitchY=ih*m.minor/m.totalY,countY=Math.max(1,Math.floor(targetH/pitchY+1e-7));
-    const snappedH=countY*pitchY;
-    const height=snappedH.toFixed(5)+'px';
-    if(frameGrid.style.getPropertyValue('--atlas-viewport-height')!==height){
-     frameGrid.style.setProperty('--atlas-viewport-height',height);
-     frameGrid.style.setProperty('--atlas-grid-height',(snappedH+38)+'px');
-     frameGrid.style.setProperty('--atlas-stage-height',(snappedH+34)+'px');
-    }
-    b=canvas.getBoundingClientRect();h=b.height;
-    x=Math.round((w-iw)/2/pitchX)*pitchX;y=Math.round((h-ih)/2/pitchY)*pitchY;
+    const pitchY=ih*m.minor/m.totalY,edgeY=(h-Math.floor(h/pitchY+1e-8)*pitchY)/2;
+    x=Math.round((w-iw)/2/pitchX)*pitchX;
+    y=edgeY+Math.round(((h-ih)/2-edgeY)/pitchY)*pitchY;
    }else{
-    frameGrid.style.removeProperty('--atlas-viewport-height');frameGrid.style.removeProperty('--atlas-grid-height');frameGrid.style.removeProperty('--atlas-stage-height');b=canvas.getBoundingClientRect();h=b.height;
     iw=targetW;ih=iw*aspect;x=(w-iw)/2;y=(h-ih)/2;
    }
   }
@@ -143,7 +127,7 @@ export function installMineralAtlas(root,experiment=null){
   });
   ctx.textAlign='right';ctx.textBaseline='middle';
   lattice(totalY,minor,y,ih,h,(n,pos,inImage)=>{
-   if(pos<.5||pos>h-.5)return;
+   if(pos<.5||pos>h-Math.max(.5,maxTick))return;
    ctx.moveTo(w,pos);ctx.lineTo(w-tickLength(n,inImage),pos);
    if(n%4===0&&inImage)ctx.fillText(mm(n*minor),w-14,pos);
   });

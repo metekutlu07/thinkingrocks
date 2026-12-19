@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=8';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=9';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
 const families=['Pink','Green','Yellow','Red','Orange','Cyan','Blue','Violet','Brown','Neutral','Dark'];
@@ -350,7 +350,7 @@ function createStudy(root){
   }
   list.replaceChildren();buttons=[];groupButtons=[];
   for(const group of [...grouped.values()].sort((a,b)=>b.count-a.count)){
-   const row=document.createElement('div');row.className='tr-compact-row';
+   const row=document.createElement('div');row.className='tr-compact-row';if(group.entries.length>=5)row.classList.add('tr-compact-wide');
    const groupButton=document.createElement('button');groupButton.type='button';groupButton.className='tr-compact-group';groupButton.textContent=group.name;groupButton.setAttribute('aria-pressed','false');
    const ids=group.entries.map(({id})=>id);groupButton.title='Reveal associated optical colours';groupButton.onclick=()=>selectGroup(ids);
    const squares=document.createElement('div');squares.className='tr-compact-swatches';

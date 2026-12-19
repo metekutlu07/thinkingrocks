@@ -104,10 +104,9 @@ html body.archive-page .tr-experiment-header #tr-public-menu{display:block!impor
 
 /* Align the header's visible elements with the instrument frame. */
 html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experiment-header{padding-left:4vw!important;padding-right:4vw!important}
-#minerals .tr-instrument-grid{height:var(--atlas-grid-height,100%)}
+#minerals .tr-instrument-grid{height:100%}
 @media(max-width:700px) and (orientation:portrait){
- #minerals .tr-instrument-grid{height:100%}
- #minerals .tr-instrument-grid[style*="--atlas-stage-height"]{grid-template-rows:var(--atlas-stage-height) 36px minmax(0,1fr)}
+ #minerals .tr-instrument-grid{height:100%;grid-template-rows:minmax(0,1fr) 36px clamp(210px,33dvh,280px)}
  html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experiment-header{padding-left:3vw!important;padding-right:3vw!important}
  html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experiment-header #tr-public-menu{right:max(env(safe-area-inset-right),calc(3vw - 10px))!important}
 }
@@ -117,11 +116,12 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 
 /* Single-line catalogue controls: one label divider, larger paired arrows. */
 #minerals .tr-instrument-toolbar>.tr-sample-caption{flex:none;display:flex;align-items:center;padding:0 12px;color:#fff;font:11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
-#minerals .tr-instrument-toolbar .tr-sample-picker{border-right:0}
+#minerals .tr-instrument-toolbar .tr-sample-picker{border-right:1px solid #555}
 #minerals .tr-instrument-toolbar .tr-sample-picker #atlas-specimen{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:0;padding:2px 25px 2px 10px;text-align:left;font:11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace}
 #minerals .tr-instrument-toolbar #atlas-specimen-name{flex:1;min-width:0;font:inherit}
 #minerals .tr-sample-nav{display:flex;flex:none;align-items:stretch}
 #minerals .tr-sample-nav button{width:34px;min-height:0;border:0;background:#000;color:#fff;padding:0;font:20px/1 ui-monospace,monospace;display:grid;place-items:center}
+#minerals .tr-sample-nav button+button{border-left:1px solid #555}
 #minerals .tr-sample-nav button:hover,#minerals .tr-sample-nav button:focus-visible{background:#222}
 @media(max-width:700px) and (orientation:portrait){
  #minerals .tr-instrument-toolbar>.tr-sample-caption{padding-inline:9px}
@@ -131,19 +131,31 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 /* Unified optical map; legacy tools remain in the experiment but are not displayed. */
 #minerals .tr-atlas-legacy[hidden]{display:none!important}
 #minerals .tr-instrument-right>[data-panel].tr-compact-map{padding:0 10px 5px}
-#minerals .tr-compact-map .tr-growth-options{margin:0 -10px;border-top:0;border-bottom:1px solid #555;gap:0}
-#minerals .tr-compact-map .tr-growth-options button{padding:7px 3px;min-height:29px}
-#minerals .tr-compact-map .tr-map-selection button{font-size:10px;min-height:28px;padding-block:5px}
-#minerals .tr-compact-legend{display:grid;gap:0;--map-swatch:25px;--map-gap:6px}
-#minerals .tr-compact-row{box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:calc(var(--map-swatch) + 6px);padding:3px 0;border-bottom:1px solid #444}
-#minerals .tr-compact-group{flex:1;min-width:0;border:0;text-align:left;background:none;color:#fff;font:11px/1.15 ui-monospace,SFMono-Regular,Consolas,monospace;padding:3px 0;cursor:pointer;overflow-wrap:anywhere}
+/* Compact, single-line map controls and a two-column catalogue. */
+#minerals .tr-map-controls{display:flex;align-items:stretch;justify-content:space-between;gap:4px;min-height:30px;margin:0 -10px 0;padding:0 6px;border-bottom:1px solid #555;font:10px/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap;box-sizing:border-box}
+#minerals .tr-map-resolution,#minerals .tr-map-actions{display:flex;align-items:center;gap:2px;min-width:0}
+#minerals .tr-map-resolution>span{padding:0 3px 0 0}
+#minerals .tr-map-actions{border-left:1px solid #555;padding-left:4px}
+#minerals .tr-map-control{font:inherit;color:#fff;background:#000;border:0;border-radius:0;padding:4px 5px;min-height:23px;cursor:pointer;white-space:nowrap}
+#minerals .tr-map-control[aria-pressed=true]{color:#000;background:#eee}
+#minerals .tr-map-control:hover:not([aria-pressed=true]){background:#242424}
+#minerals .tr-compact-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px;row-gap:0;--map-swatch:19px;--map-gap:8px}
+#minerals .tr-compact-row{box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:4px;min-width:0;padding:4px 0;border-bottom:1px solid #444}
+#minerals .tr-compact-wide{grid-column:1/-1}
+#minerals .tr-compact-group{width:100%;min-width:0;border:0;text-align:left;background:none;color:#fff;font:11px/1.15 ui-monospace,SFMono-Regular,Consolas,monospace;padding:0;cursor:pointer;overflow-wrap:anywhere}
 #minerals .tr-compact-group[aria-pressed=true]{color:#fff;text-decoration:underline;text-underline-offset:3px}
-#minerals .tr-compact-swatches{display:flex;flex:0 1 auto;max-width:68%;min-width:0;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--map-gap)}
+#minerals .tr-compact-swatches{display:flex;max-width:100%;min-width:0;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:var(--map-gap)}
 #minerals .tr-compact-swatch{display:block;flex:none;width:var(--map-swatch);height:var(--map-swatch);border:1px solid #777;border-radius:0;padding:0;background:var(--sample-color);cursor:pointer;box-sizing:border-box}
 #minerals .tr-compact-swatch[aria-pressed=true]{outline:1px solid #fff;outline-offset:2px;border-color:#fff}
 #minerals .tr-compact-swatch:hover{border-color:#fff}
 #minerals #atlas-map-status{font:10px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;color:#ddd;margin:5px 0 0;min-height:12px}
 @media(max-width:700px) and (orientation:portrait){
- #minerals .tr-compact-legend{--map-swatch:clamp(22px,6.2vw,26px);--map-gap:6px}
- #minerals .tr-compact-group{font-size:11px}
+ #minerals .tr-map-controls{font-size:11px;padding-inline:8px;gap:5px}
+ #minerals .tr-map-control{padding-inline:6px}
+ #minerals .tr-compact-legend{--map-swatch:19px;--map-gap:8px}
+}
+@media(max-width:350px) and (orientation:portrait),(max-width:700px) and (orientation:landscape),(min-width:701px) and (max-width:1000px){
+ #minerals .tr-map-controls{font-size:9px;padding-inline:4px;gap:2px}
+ #minerals .tr-map-control{padding-inline:3px}
+ #minerals .tr-map-actions{padding-left:2px}
 }
