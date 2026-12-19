@@ -192,12 +192,36 @@ html body.archive-page .tr-experiment-header #tr-menu-panel #tr-menu-languages[h
 /* Header proportions: a stronger wordmark, lighter horizon icon, unchanged tap target. */
 html body.archive-page .tr-experiment-header #tr-menu-toggle svg.tr-horizon-icon{width:36px!important;height:36px!important;position:relative;right:-5px}
 
-/* Jade Atlas-inspired calibration entrance: frame, controls, then specimen. */
-@keyframes tr-atlas-frame-draw{from{clip-path:inset(0 100% 100% 0)}to{clip-path:inset(0)}}
+/* A single calibration clock: frame, rulers, labels, specimen, chromatic readout.
+   Draw the actual outer edges independently, rather than clipping the whole grid. */
+#minerals #atlas-palette>i{
+ background-color:var(--atlas-cell,#000);
+ box-shadow:0 0 2px color-mix(in srgb,var(--atlas-cell,#000) 30%,transparent);
+}
+@keyframes tr-atlas-frame-draw{
+ 0%{background-size:0 1px,1px 0,0 1px,1px 0}
+ 55%{background-size:100% 1px,1px 100%,0 1px,1px 0}
+ 100%{background-size:100% 1px,1px 100%,100% 1px,1px 100%}
+}
+@keyframes tr-atlas-divider-in{from{border-color:transparent}to{border-color:#555}}
 @keyframes tr-atlas-panel-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
- #minerals.tr-atlas-entering .tr-instrument-grid{animation:tr-atlas-frame-draw .55s linear both}
- #minerals.tr-atlas-entering .tr-instrument-toolbar{animation:tr-atlas-panel-in .35s ease .4s both}
- #minerals.tr-atlas-entering .tr-instrument-left,#minerals.tr-atlas-entering .tr-instrument-right,#minerals.tr-atlas-entering .tr-instrument-tabs{animation:tr-atlas-panel-in .45s ease 1.05s both}
- #minerals.tr-atlas-entering .tr-instrument-hint,#minerals.tr-atlas-entering .tr-chunk-label{animation:tr-atlas-panel-in .3s ease 1.6s both}
+ #minerals.tr-atlas-entering:not(.tr-atlas-running) .tr-instrument-grid{visibility:hidden}
+ #minerals.tr-atlas-entering .tr-instrument-grid{position:relative}
+ #minerals.tr-atlas-entering:not(.tr-atlas-lines-ready) .tr-instrument-grid{border-color:transparent}
+ #minerals.tr-atlas-entering.tr-atlas-running:not(.tr-atlas-lines-ready) .tr-instrument-grid::before{
+  content:"";position:absolute;inset:-1px;z-index:5;pointer-events:none;
+  background-image:linear-gradient(#666,#666),linear-gradient(#666,#666),linear-gradient(#666,#666),linear-gradient(#666,#666);
+  background-repeat:no-repeat;background-position:left top,left top,left bottom,right top;
+  animation:tr-atlas-frame-draw .7s linear both;
+ }
+ #minerals.tr-atlas-entering:not(.tr-atlas-running) :is(.tr-instrument-left,.tr-instrument-right,.tr-instrument-toolbar,.tr-sample-picker,.tr-sample-nav button,.tr-instrument-tabs,.tr-instrument-tabs button){border-color:transparent}
+ #minerals.tr-atlas-entering.tr-atlas-running :is(.tr-instrument-left,.tr-instrument-right,.tr-instrument-toolbar,.tr-sample-picker,.tr-sample-nav button,.tr-instrument-tabs,.tr-instrument-tabs button){animation:tr-atlas-divider-in .3s ease .4s both}
+ #minerals.tr-atlas-entering:not(.tr-atlas-labels-ready) :is(.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,.tr-atlas-chevron,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel],.tr-instrument-hint,.tr-chunk-label,#atlas-status){opacity:0}
+ #minerals.tr-atlas-entering:not(.tr-atlas-labels-ready) #atlas-specimen::after{opacity:0}
+ #minerals.tr-atlas-entering.tr-atlas-labels-ready #atlas-specimen::after{animation:tr-atlas-panel-in .35s ease both}
+ #minerals.tr-atlas-entering:not(.tr-atlas-labels-ready) .tr-instrument-tabs button[aria-selected=true]{background:#000;box-shadow:none}
+ #minerals.tr-atlas-entering.tr-atlas-labels-ready :is(.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,.tr-atlas-chevron,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,.tr-instrument-right>[data-panel],.tr-instrument-hint,.tr-chunk-label){animation:tr-atlas-panel-in .35s ease both}
+ #minerals.tr-atlas-entering:not(.tr-atlas-data-ready) :is(#atlas-palette,#atlas-sample-meta,.tr-pixel-sample){opacity:0}
+ #minerals.tr-atlas-entering.tr-atlas-data-ready :is(#atlas-palette,#atlas-sample-meta,.tr-pixel-sample){animation:tr-atlas-panel-in .45s ease both}
 }

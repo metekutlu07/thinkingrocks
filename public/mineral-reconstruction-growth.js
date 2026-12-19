@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=13';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=14';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -448,7 +448,7 @@ function createStudy(root){
   if(playing&&textured)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
   ctx.restore();drawHover(ctx,x,y,iw,ih);if(playing)queue();
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,hover,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 
