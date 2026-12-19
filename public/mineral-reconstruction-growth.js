@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=72';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=73';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are

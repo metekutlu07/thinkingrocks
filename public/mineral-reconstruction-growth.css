@@ -686,3 +686,9 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 @media(min-width:901px) and (max-height:780px) and (hover:hover) and (pointer:fine){
  #minerals .tr-compact-map .tr-compact-legend{--map-swatch-height:10px;--map-gap:8px;row-gap:7px}
 }
+
+/* Revision 73: avoid continuous text-shadow repaint during colour interpolation. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ #minerals .tr-element-ink{text-shadow:0 0 4px currentColor}
+ #minerals #atlas-elements.tr-elements-active .tr-element-ink{transition:opacity .10s linear}
+}

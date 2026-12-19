@@ -190,9 +190,9 @@ export function installMineralAtlas(root,experiment=null){
   for(let j=0;j<amount;j++){
    const i=(elementStep*37+j*17)%elementSlots.length,ink=elementSlots[i],sym=elementPool[(elementStep*11+j*7+Math.floor(i/3)+Math.floor(Math.random()*elementPool.length))%elementPool.length];
    if(ink.textContent!==sym)ink.textContent=sym;
-   if(!reducedMotion.matches)ink.style.setProperty('--element-opacity',(.42+Math.random()*.55).toFixed(2));
+   if(!reducedMotion.matches)ink.style.setProperty('--element-opacity',(.52+Math.random()*.45).toFixed(2));
   }
-  elementStep++;tintElements();
+  elementStep++;if(elementStep%2===0)tintElements();
  }
  if(elementGrid)setInterval(()=>{if(!reducedMotion.matches)elementTick()},95);
  function setElements(name){
@@ -523,7 +523,12 @@ export function installMineralAtlas(root,experiment=null){
   dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();depthDirty=true;if(!drawingStage)presentStage(false);
  }
  let lastBackground=-Infinity;
- setInterval(()=>{if(benchmarkMode==='no-stage'||document.hidden||root.hidden||!rect||swap||frame||entryPending||sampleReveal)return;const now=performance.now(),busy=inputBusy();const speed=desktopOptics.matches?1.8:1;if(now-lastBackground<(busy?680:170)/speed)return;lastBackground=now;const dropout=experiment?.tickDropouts?.();if(dropout||depthActive&&!reducedMotion.matches){drawStage(busy)}},desktopOptics.matches?48:85);
+ setInterval(()=>{if(benchmarkMode==='no-stage'||document.hidden||root.hidden||!rect||swap||frame||entryPending||sampleReveal)return;const now=performance.now(),busy=inputBusy();const speed=desktopOptics.matches?1.8:1;if(now-lastBackground<(busy?300:170)/speed)return;lastBackground=now;
+  // While the pointer is active, animate only the tiny depth buffer; never repaint
+  // the full-resolution specimen, ruler or cursor. Resume the top/right contour
+  // and internal optical dropouts when the input settles.
+  if(busy){if(depthActive&&!reducedMotion.matches){const {x,y,iw,ih,w,h}=rect;drawDepth(x,y,iw,ih,w,h)}return}
+  const dropout=experiment?.tickDropouts?.();if(dropout||depthActive&&!reducedMotion.matches)drawStage()},desktopOptics.matches?48:85);
  const contours=new Map();
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const value=(id,text)=>{const el=$(id);if(el.textContent!==text){if(el.matches(textSelector))prepareText(el,text,true);else el.textContent=text}};
