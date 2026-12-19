@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula} from '/mineral-atlas-growth.js?v=67';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=68';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -187,6 +187,7 @@ function createStudy(root){
  const fineButton=root.querySelector('#atlas-fine'),largeButton=root.querySelector('#atlas-large'),multiButton=root.querySelector('#atlas-multiple'),modeHint=root.querySelector('#atlas-mode-hint');
  const textureButton=root.querySelector('#atlas-texture'),toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
  let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],groupButtons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,previewHover=false,hoverU=null,hoverV=null,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null,reference=null;
+ let familyInterpretations=[];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  // Separate low-resolution optical loss mask. It never modifies specimen pixels or classification.
  const lossMask=document.createElement('canvas'),lossCtx=lossMask.getContext('2d');
@@ -358,6 +359,8 @@ function createStudy(root){
    if(pointId(u,v)!==hovered)continue;
    const d=Math.hypot(u-hoverU,v-hoverV);if(d<best){best=d;name=group.name}
   }
+  const file=root.dataset.specimenFile;
+  if(!name||!hasChemicalFormula(name,file))name=familyInterpretations[c.family]||specimenCandidates(file)[0];
   return {name,family:families[c.family]};
  }
  function pick(u,v){if(!chunkMode||!cluster)return;const id=pointId(u,v);if(id<0)return;if(chunkPicks.has(id))chunkPicks.delete(id);else chunkPicks.add(id);chunkFiltering=chunkPicks.size>0;lastFrame=-1;describeChunk();queue()}
@@ -505,10 +508,22 @@ function createStudy(root){
   const swatches=master.swatches;
   // A global optical colour mask appears once, under the strongest registered
   // association. Shared colours are not mineral-specific chemical detections.
-  const grouped=new Map();
+  const grouped=new Map(),file=root.dataset.specimenFile;
+  // Ambiguous optical classes are assigned a provisional mineral from the
+  // specimen's plausible inventory, using nearest registered colour evidence.
+  // This is an artistic association, not a mineralogical diagnosis.
+  const possible=specimenCandidates(file),valid=(name)=>hasChemicalFormula(name,file)&&!/^Optical|^Unassigned/.test(name);
+  const mean=s=>s.count?s.sum.map(v=>v/s.count):[0,0,0];
+  const ranked=master.stats.map(s=>[...s.names.entries()].filter(([name])=>valid(name)).sort((a,b)=>b[1]-a[1]));
+  const anchors=master.stats.flatMap((s,id)=>ranked[id].length?[{name:ranked[id][0][0],rgb:mean(s),weight:ranked[id][0][1]}]:[]);
+  familyInterpretations=master.stats.map((s,id)=>{
+   if(ranked[id].length)return ranked[id][0][0];
+   const rgb=mean(s);let best=null,score=Infinity;
+   for(const anchor of anchors){const d=rgb.reduce((sum,v,i)=>sum+(v-anchor.rgb[i])**2,0)/(1+Math.min(5,anchor.weight)*.035);if(d<score){score=d;best=anchor.name}}
+   return best||possible[id%possible.length];
+  });
   for(const entry of [...active].sort((a,b)=>b.s.count-a.s.count||a.id-b.id)){
-   const names=[...entry.s.names.entries()].sort((a,b)=>b[1]-a[1]);
-   const name=names[0]?.[0]||'Unassigned colours';
+   const name=familyInterpretations[entry.id]||possible[0];
    if(!grouped.has(name))grouped.set(name,{name,entries:[],count:0});
    const group=grouped.get(name);group.entries.push(entry);group.count+=entry.s.count;
   }
@@ -516,8 +531,8 @@ function createStudy(root){
   for(const group of [...grouped.values()].sort((a,b)=>b.count-a.count)){
    const row=document.createElement('div');row.className='tr-compact-row';if(group.entries.length>=5)row.classList.add('tr-compact-wide');
    const groupButton=document.createElement('button');groupButton.type='button';groupButton.className='tr-compact-group';groupButton.textContent=group.name;groupButton.setAttribute('aria-pressed','false');
-   const ids=group.entries.map(({id})=>id);groupButton.title='Reveal associated optical colours';groupButton.onclick=()=>selectGroup(ids);
-   const formula=document.createElement('span');formula.className='tr-compact-formula';formula.textContent=mineralFormula(group.name);formula.hidden=!formula.textContent;
+   const ids=group.entries.map(({id})=>id);groupButton.title='Interpretive mineral association; reveal colour masks';groupButton.onclick=()=>selectGroup(ids);
+   const formula=document.createElement('span');formula.className='tr-compact-formula';formula.textContent=mineralFormula(group.name,file);formula.hidden=!formula.textContent;
    const squares=document.createElement('div');squares.className='tr-compact-swatches';
    for(const {s,id} of group.entries){
     const button=document.createElement('button');button.type='button';button.className='tr-compact-swatch';button.setAttribute('aria-pressed','false');
