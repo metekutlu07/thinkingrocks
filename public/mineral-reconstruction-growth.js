@@ -1,4 +1,4 @@
-import {installMineralAtlas} from '/mineral-atlas-growth.js?v=54';
+import {installMineralAtlas} from '/mineral-atlas-growth.js?v=55';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=1';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
@@ -339,10 +339,10 @@ function createStudy(root){
  }
  pickButton.onclick=()=>{if(!cluster)return;if(chunkMode){resetChunks();message(showMosaic?(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'):'Original micrograph');queue()}else beginChunks()};
  function pointId(u,v){return cluster&&u!=null&&v!=null?cluster.chunkIds[Math.min(chunkH-1,Math.max(0,Math.floor(v*chunkH)))*chunkW+Math.min(chunkW-1,Math.max(0,Math.floor(u*chunkW)))]:-1}
- function hover(u,v,preview=false){
+ function hover(u,v,preview=false,silent=false){
   const id=pointId(u,v),showPreview=id>=0,changed=id!==hovered||previewHover!==showPreview;
   previewHover=showPreview;hovered=id;hoverU=u;hoverV=v;
-  if(changed){if(chunkMode)describeChunk();queue()}
+  if(changed){if(chunkMode)describeChunk();if(!silent)queue()}
  }
  function clearRegion(){hovered=-1;previewHover=false;hoverU=hoverV=null;if(chunkPicks.size||chunkFiltering){chunkPicks.clear();chunkFiltering=false;lastFrame=-1}if(chunkMode)describeChunk();queue()}
  function hoverInfo(){
@@ -356,12 +356,17 @@ function createStudy(root){
   return {name,family:families[c.family]};
  }
  function pick(u,v){if(!chunkMode||!cluster)return;const id=pointId(u,v);if(id<0)return;if(chunkPicks.has(id))chunkPicks.delete(id);else chunkPicks.add(id);chunkFiltering=chunkPicks.size>0;lastFrame=-1;describeChunk();queue()}
- function drawHover(ctx,x,y,iw,ih,guideAlpha=1){
+ let hoverPaths=new Map(),hoverPathCluster=null,hoverPathKey='';
+ function drawHover(ctx,x,y,iw,ih,guideAlpha=1,project=(a,b)=>[a,b],key=''){
   if((!chunkMode&&!previewHover)||!cluster)return;
+  if(hoverPathCluster!==cluster||hoverPathKey!==key){hoverPathCluster=cluster;hoverPathKey=key;hoverPaths.clear()}
   const ids=new Set(chunkMode?chunkPicks:[]);if(hovered>=0)ids.add(hovered);
-  ctx.save();ctx.globalAlpha*=guideAlpha;ctx.strokeStyle='#fff';ctx.lineWidth=showMosaic?1:3;ctx.lineJoin='round';ctx.beginPath();
-  for(const id of ids){const c=cluster.chunks.get(id);if(!c)continue;for(const [a,b,d,e] of c.edges){ctx.moveTo(x+a*iw/chunkW,y+b*ih/chunkH);ctx.lineTo(x+d*iw/chunkW,y+e*ih/chunkH)}}
-  ctx.stroke();ctx.restore();
+  ctx.save();ctx.globalAlpha*=guideAlpha;ctx.strokeStyle='#fff';ctx.lineWidth=showMosaic?1:3;ctx.lineJoin='round';
+  for(const id of ids){const c=cluster.chunks.get(id);if(!c)continue;let path=hoverPaths.get(id);
+   if(!path){path=new Path2D();for(const [a,b,d,e] of c.edges){path.moveTo(...project(x+a*iw/chunkW,y+b*ih/chunkH));path.lineTo(...project(x+d*iw/chunkW,y+e*ih/chunkH))}if(hoverPaths.size>160)hoverPaths.clear();hoverPaths.set(id,path)}
+   ctx.stroke(path);
+  }
+  ctx.restore();
  }
  // The original high-detail optical raster is the authoritative classification
  // for both displays. Associations and percentages are inferred once per sample.
@@ -556,8 +561,8 @@ function createStudy(root){
    }
   }
   ctx.save();ctx.imageSmoothingEnabled=false;
-  if(chunkMode&&!showMosaic){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih,guideAlpha);return}
-  if(!playing&&!filtering&&!chunkFiltering){ctx.imageSmoothingEnabled=!showMosaic;ctx.drawImage(showMosaic?map:source,x,y,iw,ih);if(!showMosaic)drawDropouts(ctx,x,y,iw,ih);ctx.restore();drawHover(ctx,x,y,iw,ih,guideAlpha);return}
+  if(chunkMode&&!showMosaic){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.restore();return}
+  if(!playing&&!filtering&&!chunkFiltering){ctx.imageSmoothingEnabled=!showMosaic;ctx.drawImage(showMosaic?map:source,x,y,iw,ih);if(!showMosaic)drawDropouts(ctx,x,y,iw,ih);ctx.restore();return}
   ctx.fillStyle='#000';ctx.fillRect(x,y,iw,ih);
   if(!playing){ctx.imageSmoothingEnabled=true;ctx.drawImage(source,x,y,iw,ih);ctx.imageSmoothingEnabled=false;ctx.fillStyle='rgba(0,0,0,.87)';ctx.fillRect(x,y,iw,ih)}
   if(fineMode&&filtering&&!playing){drawTexture(ctx,source,x,y,iw,ih,0,true)}
@@ -573,7 +578,7 @@ function createStudy(root){
    ctx.drawImage(cells,x,y,iw,ih);
   }
   if(playing&&textured)drawTexture(ctx,source,x,y,iw,ih,time-TEXTURE_LAG);
-  ctx.restore();drawHover(ctx,x,y,iw,ih,guideAlpha);if(playing||selecting)queue();
+  ctx.restore();if(playing||selecting)queue();
  }
  function reverseDraw(ctx,source,x,y,iw,ih,progress){
   if(!labels||!schedule)return;
@@ -602,7 +607,7 @@ function createStudy(root){
   const age=elapsed-(reverseTime===null?arrivalTime[i]:reverseArrival[i])*schedule.unit;
   return reverseTime!==null&&age>=0?age+1400*Math.max(0,reverseTime)/(schedule.end+TEXTURE_LAG):age;
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,drawHover,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 

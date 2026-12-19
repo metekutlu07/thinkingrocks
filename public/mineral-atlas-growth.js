@@ -301,7 +301,7 @@ export function installMineralAtlas(root,experiment=null){
   setTimeout(opticalTick,moving?260+Math.random()*200:370+Math.random()*300);
  }
  setTimeout(opticalTick,1000);
- setInterval(()=>{if(!document.hidden&&!root.hidden&&!reducedMotion.matches&&palette.getClientRects().length&&cellColors.length)drawBloom()},65);
+ setInterval(()=>{if(!document.hidden&&!root.hidden&&!reducedMotion.matches&&palette.getClientRects().length&&cellColors.length&&(effects.size||swap||sampleReveal||root.classList.contains('tr-atlas-entering')))drawBloom()},65);
  // A low-resolution extension of the reconstruction lattice itself. Every square
  // is the same size as the corresponding growth cell, and all movement is discrete.
  const depth=document.createElement('canvas');depth.className='tr-depth-filaments';depth.setAttribute('aria-hidden','true');canvas.after(depth);depth.hidden=true;
@@ -309,7 +309,9 @@ export function installMineralAtlas(root,experiment=null){
  // Render only the analytical stage through a small GPU lens pass. It uses
  // the same screen field as the projected SVG frame and palette paths.
  const stageLens=document.createElement('canvas');stageLens.className='tr-stage-lens';stageLens.setAttribute('aria-hidden','true');depth.after(stageLens);
- let presentStage=()=>{},drawingStage=false;
+ const cursorLayer=document.createElement('canvas');cursorLayer.className='tr-cursor-layer';cursorLayer.setAttribute('aria-hidden','true');stageLens.after(cursorLayer);
+ const cursorCtx=cursorLayer.getContext('2d');let cursorBox=null;
+ let presentStage=()=>{},drawingStage=false,depthDirty=true;
  try{
   const gl=stageLens.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false});
   if(!gl)throw Error('WebGL unavailable');
@@ -329,7 +331,7 @@ export function installMineralAtlas(root,experiment=null){
    gl.viewport(0,0,stageLens.width,stageLens.height);gl.useProgram(program);
    gl.uniform2f(originU,b.left-lensRect.left,b.top-lensRect.top);gl.uniform2f(sizeU,b.width,b.height);gl.uniform2f(screenU,lensRect.width,lensRect.height);gl.uniform1f(bowU,lensBow);gl.uniform1f(depthU,depth.hidden?0:1);
    if(baseChanged){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex[0]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas)}
-   if(!depth.hidden){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex[1]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,depth)}
+   if(!depth.hidden&&depthDirty){depthDirty=false;gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex[1]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,depth)}
    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
    if(!stageProjected){stageProjected=true;canvas.classList.add('tr-stage-source');depth.classList.add('tr-stage-source');stageLens.classList.add('is-ready')}
   };
@@ -410,7 +412,7 @@ export function installMineralAtlas(root,experiment=null){
   }
   vc.putImageData(depthBuffer,0,0);
   dc.save();dc.beginPath();dc.rect(0,0,x,h);dc.rect(x,y+ih,w-x,h-y-ih);dc.clip();dc.imageSmoothingEnabled=false;
-  dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();if(!drawingStage)presentStage(false);
+  dc.drawImage(volume,x-maxSteps*dx,y,vw*dx,vh*dy);dc.restore();depthDirty=true;if(!drawingStage)presentStage(false);
  }
  setInterval(()=>{if(document.hidden||root.hidden||!rect)return;if(swap)return;const dropout=experiment?.tickDropouts?.();if(!frame&&!entryPending&&!sampleReveal&&(dropout||depthActive&&!reducedMotion.matches&&performance.now()-lastContourDraw>=150))drawStage();else if(depthActive&&!reducedMotion.matches)drawDepth(rect.x,rect.y,rect.iw,rect.ih,rect.w,rect.h)},85);
  const contours=new Map();
@@ -484,9 +486,9 @@ export function installMineralAtlas(root,experiment=null){
   }
   contours.set(i,edges);return edges;
  }
- function drawStage(){drawingStage=true;try{drawStageSource()}finally{drawingStage=false;presentStage()}}
+ function drawStage(){drawingStage=true;try{drawStageSource()}finally{drawingStage=false;presentStage();drawCursor()}}
  function drawStageSource(){
-  rect=fit();if(!rect)return;const {w,h,x,y,iw,ih}=rect;
+  rect=fit();if(!rect)return;cursorBox=canvas.getBoundingClientRect();const {w,h,x,y,iw,ih}=rect;
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
   if(entryPending)return;
   // Clamp skipped frames so a suspended or busy browser never jumps through calibration.
@@ -547,20 +549,35 @@ export function installMineralAtlas(root,experiment=null){
   if(entering){ctx.restore();queue();return}
   if(!experiment?.suppressRegistered?.()&&pinned>=0){ctx.fillStyle='rgba(255,255,255,.82)';for(const [u,v,s,t] of outline(pinned))ctx.fillRect(x+u*iw,y+v*ih,Math.max(1,s*iw),Math.max(1,t*ih))}
   if(!experiment?.suppressRegistered?.()&&markers&&markerGroup>=0){ctx.lineWidth=1;for(const [u,v] of def()[markerGroup].points){const a=x+u*iw,b=y+v*ih;ctx.strokeStyle='#fff';ctx.fillStyle=rgb(color(u*sample.width,v*sample.height));ctx.fillRect(a-3,b-3,6,6);ctx.strokeRect(a-4,b-4,8,8)}}
+  ctx.restore();
+ }
+ // Cursor and outline follow the same lens without re-uploading the micrograph.
+ function drawCursor(){
+  if(!rect)return;
+  const {w,h,x,y,iw,ih}=rect,dp=Math.min(devicePixelRatio||1,2),cw=Math.round(w*dp),ch=Math.round(h*dp);
+  if(cursorLayer.width!==cw||cursorLayer.height!==ch){cursorLayer.width=cw;cursorLayer.height=ch}
+  const cc=cursorCtx;cc.setTransform(cw/w,0,0,ch/h,0,0);cc.clearRect(0,0,w,h);
+  if(!photo||!pixels||!iw||!ih||entryPending||(entryStarted!==null&&entryElapsed<ENTRY_DURATION))return;
+  const alpha=swap?clamp(1-(performance.now()-swap.startedAt)/600,0,1):guideInAt?clamp((performance.now()-guideInAt)/700,0,1):1;
+  if(!alpha)return;
+  const box=cursorBox||canvas.getBoundingClientRect(),map=(a,b)=>stageProjected?localPoint(box,a,b):[a,b];
+  const move=(a,b)=>cc.moveTo(...map(a,b)),to=(a,b)=>cc.lineTo(...map(a,b));
+  const segment=(a,b,c,d)=>{move(a,b);const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/16));for(let i=1;i<=n;i++)to(a+(c-a)*i/n,b+(d-b)*i/n)};
+  if(!swap)experiment?.drawHover?.(cc,x,y,iw,ih,alpha,map,[index,x,y,iw,ih,box.left,box.top,lensRect.width,lensRect.height,stageProjected].join('/'));
   const a=x+px/sample.width*iw,b=y+py/sample.height*ih,half=halfRegion(),corner=half*22/70;
-  ctx.save();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=.8;ctx.setLineDash([3,3]);ctx.beginPath();
+  cc.save();cc.globalAlpha=alpha;cc.strokeStyle='rgba(255,255,255,.85)';cc.lineWidth=.8;cc.setLineDash([3,3]);cc.beginPath();
   const topEdge=rect.topAt(a),bottomEdge=rect.bottomAt(a),leftEdge=rect.leftAt(b),rightEdge=rect.rightAt(b);
-  if(b-half>topEdge){ctx.moveTo(a,topEdge);ctx.lineTo(a,b-half)}if(b+half<bottomEdge){ctx.moveTo(a,b+half);ctx.lineTo(a,bottomEdge)}
-  if(a-half>leftEdge){ctx.moveTo(leftEdge,b);ctx.lineTo(a-half,b)}if(a+half<rightEdge){ctx.moveTo(a+half,b);ctx.lineTo(rightEdge,b)}ctx.stroke();ctx.setLineDash([]);
-  // Four open corners, and an independent cross with an empty centre.
-  ctx.strokeStyle='#fff';ctx.lineWidth=1.35;ctx.beginPath();
-  for(const dx of [-1,1])for(const dy of [-1,1]){const xx=a+dx*half,yy=b+dy*half;ctx.moveTo(xx-dx*corner,yy);ctx.lineTo(xx,yy);ctx.lineTo(xx,yy-dy*corner)}
-  for(const d of [-1,1]){ctx.moveTo(a+d*3,b);ctx.lineTo(a+d*10,b);ctx.moveTo(a,b+d*3);ctx.lineTo(a,b+d*10)}ctx.stroke();
-  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(position(px,py),clamp(a+half+5,rect.left,w-rect.right-100),clamp(b+half+5,rect.top,h-rect.bottom-12));
-  // Solid triangular indicators mark the cursor's projected positions.
+  if(b-half>topEdge)segment(a,topEdge,a,b-half);if(b+half<bottomEdge)segment(a,b+half,a,bottomEdge);
+  if(a-half>leftEdge)segment(leftEdge,b,a-half,b);if(a+half<rightEdge)segment(a+half,b,rightEdge,b);cc.stroke();cc.setLineDash([]);
+  cc.strokeStyle='#fff';cc.lineWidth=1.35;cc.beginPath();
+  for(const dx of [-1,1])for(const dy of [-1,1]){const xx=a+dx*half,yy=b+dy*half;move(xx-dx*corner,yy);to(xx,yy);to(xx,yy-dy*corner)}
+  for(const d of [-1,1]){move(a+d*3,b);to(a+d*10,b);move(a,b+d*3);to(a,b+d*10)}cc.stroke();
+  cc.font='9px ui-monospace,monospace';cc.fillStyle='#fff';cc.textAlign='left';cc.textBaseline='top';
+  const tx=clamp(a+half+5,rect.left,w-rect.right-100),ty=clamp(b+half+5,rect.top,h-rect.bottom-12),p=map(tx,ty),q=map(tx+1,ty);
+  cc.save();cc.translate(...p);cc.rotate(Math.atan2(q[1]-p[1],q[0]-p[0]));cc.fillText(position(px,py),0,0);cc.restore();
   const bottomBase=Math.min(rect.bottomAt(a-4),bottomEdge,rect.bottomAt(a+4)),rightBase=Math.min(rect.rightAt(b-4),rightEdge,rect.rightAt(b+4));
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(a,bottomBase-11);ctx.lineTo(a-4,bottomBase);ctx.lineTo(a+4,bottomBase);ctx.closePath();ctx.fill();
-  ctx.beginPath();ctx.moveTo(rightBase-11,b);ctx.lineTo(rightBase,b-4);ctx.lineTo(rightBase,b+4);ctx.closePath();ctx.fill();ctx.restore();ctx.restore();
+  cc.beginPath();move(a,bottomBase-11);to(a-4,bottomBase);to(a+4,bottomBase);cc.closePath();cc.fill();
+  cc.beginPath();move(rightBase-11,b);to(rightBase,b-4);to(rightBase,b+4);cc.closePath();cc.fill();cc.restore();
  }
  function drawPalette(){
   if(!rect||rect.iw<=0)return;
@@ -608,15 +625,38 @@ export function installMineralAtlas(root,experiment=null){
    if(!root.classList.contains('tr-atlas-data-ready')){ignitionStart=performance.now();showHint();drawPalette();root.classList.add('tr-atlas-data-ready');const token=request;setTimeout(()=>{if(token===request)clearEntry()},PIXEL_ENTRY_DURATION)}
   }
   if(sampleReveal&&!ignitionStart){ignitionStart=performance.now()+150;const token=request;setTimeout(()=>{if(token===request)sampleReveal=false},PIXEL_ENTRY_DURATION+150)}
-  drawPalette();material();
+  drawPalette();material();updateHUD();
+ }
+ function updateHUD(){
   const hud=$('#atlas-chunk-label'),info=experiment?.hoverInfo?.();
-  hud.hidden=!info;
-  if(info){const name=info.name||info.family+' optical region',formula=info.name?(detail(catalogue[index][0],info.name)||'Interpretive mapped region'):'No registered mineral';value('#atlas-chunk-name',name);value('#atlas-chunk-formula',formula);
+  if(hud.hidden===!!info)hud.hidden=!info;
+  if(info){const name=info.name||info.family+' optical region',formula=info.name?(detail(catalogue[index][0],info.name)||'Interpretive mapped region'):'No registered mineral';
    const key=name+'|'+formula+'|'+lensRect.width+'|'+lensRect.height;
-   if(hudKey!==key){hudKey=key;for(const e of hud.children)projectElements(prepareText(e))}
+   if(hudKey!==key){hudKey=key;for(const [el,text] of [[$('#atlas-chunk-name'),name],[$('#atlas-chunk-formula'),formula]])projectElements(prepareText(el,text))}
   }else hudKey='';
  }
- function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(root.hidden)return;if(lastPointer&&rect&&photo){const {u,v}=lastPointer;lastPointer=null;px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);selected=nearest(px,py);if(selected>=0)markerGroup=selected}render()})}
+ function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!root.hidden)render()})}
+ let pointerFrame=0,readingTimer=0,lastReading=-Infinity;
+ function readings(){
+  if(swap||!pixels||entryPending||entryStarted!==null&&!root.classList.contains('tr-atlas-data-ready'))return;
+  if(performance.now()-lastReading<65){if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},65);return}
+  lastReading=performance.now();drawPalette();material();
+ }
+ function queuePointer(){
+  if(!pointerFrame)pointerFrame=requestAnimationFrame(()=>{
+   pointerFrame=0;if(root.hidden||swap||!photo||!rect||!lastPointer)return;
+   const event=lastPointer;lastPointer=null;
+   const p=event.leave?null:opticalPoint(event),box=cursorBox||canvas.getBoundingClientRect(),u=p?p.x-box.left:-Infinity,v=p?p.y-box.top:-Infinity;
+   const inside=u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih;
+   canvas.classList.toggle('is-sampling',inside);
+   if(inside){
+    lastOpticalMotion=performance.now();px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);
+    selected=nearest(px,py);if(selected>=0)markerGroup=selected;
+    experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||event.pointerType==='touch',true);
+   }else experiment?.hover?.(null,null,false,true);
+   drawCursor();updateHUD();if(inside)readings();if(markers)queue();
+  })
+ }
  const hint=$('.tr-instrument-hint');
  let hintShown=false,hintDismissed=false;
  const showHint=()=>{if(!hintDismissed&&!hintShown){hintShown=true;hint.classList.add('is-hint-visible')}};
@@ -625,8 +665,8 @@ export function installMineralAtlas(root,experiment=null){
  canvas.addEventListener('pointerdown',hideHint,{passive:true});
  canvas.addEventListener('keydown',hideHint);
  function clearRegion(){if(swap)return;lastPointer=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.clearRegion?.();$('#atlas-chunk-label').hidden=true;queue()}
- function move(e){if(swap||!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=p.x-b.left,v=p.y-b.top;const inside=u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih;canvas.classList.toggle('is-sampling',inside);if(!inside){experiment?.hover?.(null,null);lastPointer=null;queue();return}lastOpticalMotion=performance.now();experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||e.pointerType==='touch');lastPointer={u,v};queue()}
- canvas.addEventListener('pointerleave',e=>{canvas.classList.remove('is-sampling');if(e.pointerType!=='touch'){experiment?.hover?.(null,null);queue()}});canvas.addEventListener('click',e=>{if(touchDragged&&performance.now()-lastTouchEnd<800)return;if(swap||!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=(p.x-b.left-rect.x)/rect.iw,v=(p.y-b.top-rect.y)/rect.ih;if(u>=0&&u<=1&&v>=0&&v<=1)experiment?.pick?.(u,v);else clearRegion()});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touchStart&&Math.hypot(e.clientX-touchStart[0],e.clientY-touchStart[1])>7)touchDragged=true;move(e)},{passive:true});
+ function move(e){if(swap||!photo||!rect)return;lastPointer={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType};queuePointer()}
+ canvas.addEventListener('pointerleave',e=>{canvas.classList.remove('is-sampling');if(e.pointerType!=='touch'){lastPointer={leave:true};queuePointer()}});canvas.addEventListener('click',e=>{if(touchDragged&&performance.now()-lastTouchEnd<800)return;if(swap||!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=(p.x-b.left-rect.x)/rect.iw,v=(p.y-b.top-rect.y)/rect.ih;if(u>=0&&u<=1&&v>=0&&v<=1)experiment?.pick?.(u,v);else clearRegion()});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touchStart&&Math.hypot(e.clientX-touchStart[0],e.clientY-touchStart[1])>7)touchDragged=true;move(e)},{passive:true});
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchStart=[e.clientX,e.clientY];touchDragged=false;canvas.setPointerCapture?.(e.pointerId);if(photo&&rect){const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=p.x-b.left,v=p.y-b.top;if(u<rect.x||u>rect.x+rect.iw||v<rect.y||v>rect.y+rect.ih)clearRegion()}}move(e)},{passive:true});
  canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){lastTouchEnd=performance.now();touchStart=null}});
  canvas.addEventListener('pointercancel',e=>{if(e.pointerType==='touch'){touchDragged=true;lastTouchEnd=performance.now();touchStart=null}});
