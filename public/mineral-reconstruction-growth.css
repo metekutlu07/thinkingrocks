@@ -309,8 +309,8 @@ body[data-public-view="minerals"] .tr-crt-glass::after{content:"";position:absol
 /* Broad, feathered refresh shading. The layer travels completely off screen
    before repeating, so the loop never creates an abrupt jump or visible band. */
 body[data-public-view="minerals"] .tr-refresh-shadow{
- position:absolute;left:0;right:0;top:0;height:36%;pointer-events:none;
- background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.025) 18%,rgba(0,0,0,.065) 36%,rgba(0,0,0,.105) 52%,rgba(0,0,0,.069) 68%,rgba(0,0,0,.024) 85%,transparent 100%);
+ position:absolute;left:0;right:0;top:0;height:36%;pointer-events:none;z-index:3;
+ background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.045) 18%,rgba(0,0,0,.14) 36%,rgba(0,0,0,.23) 52%,rgba(0,0,0,.15) 68%,rgba(0,0,0,.042) 85%,transparent 100%);
  transform:translate3d(0,-100%,0);
 }
 @keyframes tr-refresh-roll{
@@ -318,6 +318,6 @@ body[data-public-view="minerals"] .tr-refresh-shadow{
  to{transform:translate3d(0,278%,0)}
 }
 @media(prefers-reduced-motion:no-preference){
- body[data-public-view="minerals"] .tr-refresh-shadow{animation:tr-refresh-roll 10s linear infinite;will-change:transform}
+ body[data-public-view="minerals"] .tr-refresh-shadow{animation:tr-refresh-roll 8.5s linear infinite;will-change:transform}
 }
 @media(prefers-reduced-motion:reduce){body[data-public-view="minerals"] .tr-refresh-shadow{display:none}}
