@@ -1,30 +1,38 @@
-// In-place preferences shared by the public archive and mineral atlas.
-const labels={en:['Settings','Language','Sound','Full screen','On','Off','Close'],fr:['Réglages','Langue','Son','Plein écran','Oui','Non','Fermer'],tr:['Ayarlar','Dil','Ses','Tam ekran','Açık','Kapalı','Kapat'],zh:['设置','语言','声音','全屏','开启','关闭','关闭']};
-let dialog,trigger,fullDoc=document;
+// Compact in-place menu shared by every public header.
+const labels={en:['Settings','Sound','Full screen','On','Off'],fr:['Réglages','Son','Plein écran','Oui','Non'],tr:['Ayarlar','Ses','Tam ekran','Açık','Kapalı'],zh:['设置','声音','全屏','开启','关闭']};
+const selector='[data-public-label="controls"],[data-desktop-label="controls"],[data-threshold-label="controls"],[data-threshold-desktop="controls"],.tr-desktop-prefs>summary';
+let panel,trigger,fullDoc=document;
 try{if(window.parent!==window&&window.parent.location.origin===location.origin)fullDoc=window.parent.document}catch{}
 const full=()=>!!(fullDoc.fullscreenElement||fullDoc.webkitFullscreenElement);
 function refresh(){
  const lang=localStorage.getItem('tr-language')||'en',t=labels[lang]||labels.en;
- const summary=document.querySelector('.tr-desktop-prefs>summary');if(summary){summary.textContent=t[0];summary.setAttribute('aria-label',t[0])}
- if(!dialog)return;
- dialog.querySelector('h2').textContent=t[0];dialog.querySelector('[data-label="language"]').textContent=t[1];dialog.querySelector('[data-label="sound"]').textContent=t[2];dialog.querySelector('[data-label="fullscreen"]').textContent=t[3];dialog.querySelector('[data-close]').textContent=t[6];
- const on=localStorage.getItem('tr-sound')==='on';for(const b of dialog.querySelectorAll('[data-setting]')){const [key,val]=b.dataset.setting.split(':');b.setAttribute('aria-pressed',String(key==='lang'?val===lang:key==='sound'?(val==='on')===on:(val==='on')===full()));if(key!=='lang')b.textContent=t[val==='on'?4:5]}
- dialog.querySelector('[data-fullscreen]').hidden=matchMedia('(hover:none), (pointer:coarse), (display-mode:standalone)').matches||!(fullDoc.documentElement.requestFullscreen||fullDoc.documentElement.webkitRequestFullscreen);
+ for(const el of document.querySelectorAll(selector)){if(el.matches('.tr-desktop-prefs>summary,[data-threshold-label],[data-threshold-desktop]')){el.textContent=t[0];el.setAttribute('aria-label',t[0])}}
+ if(!panel)return;
+ const on=localStorage.getItem('tr-sound')==='on',f=full(),s=panel.querySelector('[data-setting="sound"]'),b=panel.querySelector('[data-setting="full"]');
+ s.textContent=t[1]+': '+t[on?3:4];s.setAttribute('aria-pressed',String(on));b.textContent=t[2]+': '+t[f?3:4];b.setAttribute('aria-pressed',String(f));
+ b.hidden=matchMedia('(hover:none),(pointer:coarse),(display-mode:standalone)').matches||!(fullDoc.documentElement.requestFullscreen||fullDoc.documentElement.webkitRequestFullscreen);
+ panel.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===lang)));
 }
-function closeNavigation(){const p=document.querySelector('#tr-menu-panel'),b=document.querySelector('#tr-menu-toggle');if(p&&!p.hidden)b?.click();document.querySelector('.tr-desktop-prefs')?.removeAttribute('open')}
-function show(triggerElement){
- trigger=triggerElement;closeNavigation();
- if(!dialog){
-  dialog=document.createElement('dialog');dialog.id='tr-public-settings';dialog.setAttribute('aria-labelledby','tr-settings-title');dialog.innerHTML='<header><h2 id="tr-settings-title">Settings</h2><button type="button" data-close>Close</button></header><section><p data-label="language">Language</p><div class="tr-settings-options"><button data-setting="lang:en">English</button><button data-setting="lang:fr">Français</button><button data-setting="lang:zh">中文</button><button data-setting="lang:tr">Türkçe</button></div></section><section><p data-label="sound">Sound</p><div class="tr-settings-options"><button data-setting="sound:on">On</button><button data-setting="sound:off">Off</button></div></section><section data-fullscreen><p data-label="fullscreen">Full screen</p><div class="tr-settings-options"><button data-setting="full:on">On</button><button data-setting="full:off">Off</button></div></section>';
-  document.body.append(dialog);
-  dialog.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b){if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}return}if(b.hasAttribute('data-close')){dialog.close();return}const [key,val]=b.dataset.setting.split(':');if(key==='lang'){document.querySelector('[data-public-lang="'+val+'"]')?.click();b.focus()}else if(key==='sound'){if((localStorage.getItem('tr-sound')==='on')!==(val==='on'))document.querySelector('#tr-menu-sound')?.click()}else if(key==='full'){try{if(val==='on'&&!full()){const el=fullDoc.documentElement;await (el.requestFullscreen||el.webkitRequestFullscreen).call(el)}else if(val==='off'&&full())await (fullDoc.exitFullscreen||fullDoc.webkitExitFullscreen).call(fullDoc)}catch(err){console.warn('Fullscreen unavailable',err)}}refresh()});
-  dialog.addEventListener('close',()=>{if(trigger?.getClientRects().length)trigger.focus();else document.querySelector('#tr-menu-toggle')?.focus()});
+function position(){
+ if(!trigger||!panel||panel.hidden)return;let r=trigger.getBoundingClientRect();const glyphs=[...trigger.querySelectorAll('.tr-optical-glyph')].map(e=>e.getBoundingClientRect());
+ if(glyphs.length)r={left:Math.min(...glyphs.map(g=>g.left)),right:Math.max(...glyphs.map(g=>g.right)),top:Math.min(...glyphs.map(g=>g.top)),bottom:Math.max(...glyphs.map(g=>g.bottom))};
+ const w=panel.offsetWidth,h=panel.offsetHeight,center=trigger.matches('[data-public-label],[data-threshold-label]');
+ const left=center?(r.left+r.right-w)/2:r.right-w;
+ panel.style.left=Math.max(12,Math.min(innerWidth-w-12,left))+'px';panel.style.top=Math.max(10,Math.min(innerHeight-h-12,r.bottom+10))+'px';
+}
+function hide(focus=false){if(!panel||panel.hidden)return;panel.hidden=true;try{panel.hidePopover?.()}catch{}trigger?.setAttribute('aria-expanded','false');if(focus)trigger?.focus()}
+function show(el){
+ if(panel&&!panel.hidden&&trigger===el){hide(true);return}if(panel&&!panel.hidden)hide();trigger=el;
+ if(!panel){panel=document.createElement('section');panel.id='tr-public-settings';panel.setAttribute('aria-label','Settings');panel.setAttribute('popover','manual');panel.hidden=true;panel.innerHTML='<button data-setting="sound" type="button"></button><button data-setting="full" type="button"></button><div class="tr-settings-languages"><button type="button" data-lang="en">EN</button><button type="button" data-lang="fr">FR</button><button type="button" data-lang="zh">中文</button><button type="button" data-lang="tr">TR</button></div>';document.body.append(panel);
+ panel.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.lang){const btn=document.querySelector('[data-public-lang="'+b.dataset.lang+'"],[data-threshold-lang="'+b.dataset.lang+'"]');if(btn)btn.click();else {localStorage.setItem('tr-language',b.dataset.lang);document.dispatchEvent(new Event('public-preferences'))}}
+ else if(b.dataset.setting==='sound'){const btn=document.querySelector('#tr-menu-sound,#tr-threshold-sound');if(btn)btn.click();else{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');document.dispatchEvent(new Event('public-preferences'))}}
+ else if(b.dataset.setting==='full'){try{if(!full()){const root=fullDoc.documentElement;await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)}else await (fullDoc.exitFullscreen||fullDoc.webkitExitFullscreen).call(fullDoc)}catch(err){console.warn('Fullscreen unavailable',err)}}refresh();position();b.focus()});
  }
- refresh();if(!dialog.open)dialog.showModal();
+ refresh();panel.hidden=false;try{panel.showPopover?.()}catch{}el.setAttribute('aria-expanded','true');el.setAttribute('aria-controls',panel.id);position()
 }
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-public-label="controls"],[data-desktop-label="controls"],.tr-desktop-prefs>summary');if(!b)return;e.preventDefault();e.stopImmediatePropagation();show(b)},true);
-document.addEventListener('public-preferences',refresh);
-for(const event of ['fullscreenchange','webkitfullscreenchange'])fullDoc.addEventListener(event,refresh);
-window.addEventListener('storage',refresh);
-document.documentElement.classList.add('tr-settings-ready');
-refresh();
+document.addEventListener('click',e=>{const b=e.target.closest?.(selector);if(!b)return;e.preventDefault();e.stopImmediatePropagation();show(b)},true);
+document.addEventListener('pointerdown',e=>{if(panel&&!panel.hidden&&!panel.contains(e.target)&&!e.target.closest?.(selector))hide();else if(panel?.contains(e.target))e.stopPropagation()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!panel.hidden){e.preventDefault();e.stopImmediatePropagation();hide(true)}},true);
+document.addEventListener('public-preferences',refresh);window.addEventListener('resize',position);window.addEventListener('scroll',position,{passive:true});for(const event of ['fullscreenchange','webkitfullscreenchange'])fullDoc.addEventListener(event,()=>{refresh();position()});window.addEventListener('storage',refresh);
+document.documentElement.classList.add('tr-settings-ready');refresh();
