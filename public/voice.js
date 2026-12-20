@@ -116,6 +116,17 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     if (recorded) cancelRecorded()
   }
 
+  function discardRecording() {
+    const job=dictation||recorded
+    if(!job)return
+    cancelDictation()
+    question.value=job.original??job.initial
+    spokenLocale=job.previousLocale||''
+    question.dispatchEvent(new Event('input',{bubbles:true}))
+    onSound(false)
+    announce('Recording cancelled.')
+  }
+
   function readyMessage(job) {
     return job.segments.length || job.parts.some(part => part?.text.trim())
       ? 'Voice question ready. Review it, then send.'
@@ -141,7 +152,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       if (!isCurrent()) return
       browser.clearTimeout(job.startTimer)
       phase = 'listening'
-      announce('Listening. Tap Done speaking when you’re ready.')
+      announce('Listening. Tap stop to finish.')
       sync()
     }
     activeRecognition.onsoundstart = () => { if (isCurrent()) onSound(true) }
@@ -217,7 +228,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   async function beginRecorded() {
     if (recorded || busy) return
     stopSpeaking()
-    const job={initial:question.value.trimEnd(),language:locale.value,parts:[],controller:new AbortController()}
+    const job={original:question.value,previousLocale:spokenLocale,initial:question.value.trimEnd(),language:locale.value,parts:[],controller:new AbortController()}
     recorded=job
     phase='starting'
     sync()
@@ -255,7 +266,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       }
       recorder.start()
       phase='listening';sync();onSound(true)
-      announce('Recording · tap Done speaking to transcribe (up to 60 seconds).')
+      announce('Recording · tap stop to transcribe (up to 60 seconds).')
       job.timer=browser.setTimeout(()=>{if(recorded===job&&recorder.state==='recording'){phase='finishing';sync();recorder.stop()}},60000)
     } catch (error) {
       if(recorded!==job)return
@@ -290,7 +301,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     }
     if (!Recognition || busy) return
     stopSpeaking()
-    const job = { initial: question.value.trimEnd(), language: locale.value, segments: [], parts: [], emptyRestarts: 0 }
+    const job = { original: question.value, previousLocale:spokenLocale, initial: question.value.trimEnd(), language: locale.value, segments: [], parts: [], emptyRestarts: 0 }
     dictation = job
     announce('Waiting for microphone…')
     beginRecognition(job)
@@ -392,6 +403,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     clearSpoken() { spokenLocale = '' },
     setBusy(value) { busy = value; sync() },
     prepareReply,
+    discardRecording,
+    finishRecording(){if(dictation||recorded)toggleDictation()},
     setLatest(answer) { latest = answer || ''; sync() },
     speak,
     speakReply(answer) { if (autoplay.checked) speak(answer) },

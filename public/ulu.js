@@ -20,8 +20,8 @@ export function createUlu() {
   const ctx = canvas.getContext('2d',{willReadFrequently:true})
   const videos = new Map()
   const failed = new Set()
-  let wanted = 'idle', current = '', paused = matchMedia('(prefers-reduced-motion: reduce)').matches, ticket = 0, lastAction = Date.now(), nextAction = 14000, idleSequence = 0
-  let autonomous = '', raf = 0, entrance = null, entranceTimer = 0, starting = false
+  let wanted = 'idle', current = '', paused = matchMedia('(prefers-reduced-motion: reduce)').matches, ticket = 0
+  let raf = 0, entrance = null, entranceTimer = 0, starting = false
   let entranceReadyAt = 0
   let enabled = false, lastFrame = -1, lastVideo = null
   let blendStart = 0, blendDuration = 220, previousTime = -1
@@ -30,7 +30,7 @@ export function createUlu() {
   function captureTransition(){if(canvas.hidden)return;transitionCtx.clearRect(0,0,480,480);transitionCtx.drawImage(canvas,0,0);blendStart=performance.now()}
   function finishEntrance() {
     if(!entrance)return
-    const done=entrance; entrance=null; clearTimeout(entranceTimer); lastAction=Date.now(); done()
+    const done=entrance; entrance=null; clearTimeout(entranceTimer);  done()
   }
   function beginEntrance(done) {
     if(paused || failed.has('emergence')) {done();return}
@@ -42,24 +42,25 @@ export function createUlu() {
       ++ticket;starting=false;videos.get('emergence')?.pause();current='';finishEntrance();select(wanted)
     },18000)
   }
+  const idleCycle=['idle','wave','bored','thinking']
+  function nextIdle(name) {
+    for(let i=1;i<=idleCycle.length;i++){
+      const candidate=idleCycle[(idleCycle.indexOf(name)+i)%idleCycle.length]
+      if(!failed.has(candidate))return candidate
+    }
+    return 'idle'
+  }
   function videoFor(name) {
     if (videos.has(name)) return videos.get(name)
     const v = document.createElement('video')
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline',''); v.preload = 'auto'
     v.src = '/assets/ulu/' + name + '.mp4'
     v.loop = false
-    v.addEventListener('error', () => { failed.add(name); if(name==='emergence' && entrance){++ticket;starting=false;current='';finishEntrance();select(wanted)}else if(current===name){ current='';poster.hidden=false;canvas.hidden=true; autonomous=''; if(name!=='idle') select('idle') } })
+    v.addEventListener('error', () => { failed.add(name); if(name==='emergence' && entrance){++ticket;starting=false;current='';finishEntrance();select(wanted)}else if(current===name){ current='';poster.hidden=false;canvas.hidden=true;  if(name!=='idle') select('idle') } })
     v.addEventListener('ended', () => {
       if(current!==name || !enabled || paused)return
       if(name==='emergence'){finishEntrance();select(wanted);return}
-      if(autonomous){autonomous='';lastAction=Date.now();nextAction=14000+Math.random()*9000}
-      let next=wanted
-      if(wanted==='idle' && name==='idle' && Date.now()-lastAction>nextAction){
-        const choice=['wave','bored'][idleSequence++%2]
-        lastAction=Date.now();nextAction=25000+Math.random()*35000
-        if(!failed.has(choice)){autonomous=choice;next=choice}
-      }
-      select(next)
+      select(wanted==='idle'?nextIdle(name):wanted)
     })
     videos.set(name,v)
     return v
@@ -72,7 +73,7 @@ export function createUlu() {
     starting=true
     const v = videoFor(name)
     try { v.currentTime=0; await v.play() } catch {
-      if(id===ticket){starting=false;autonomous='';if(name==='emergence'){finishEntrance();select(wanted)}else if(!current){poster.hidden=false;canvas.hidden=true}}
+      if(id===ticket){starting=false;if(name==='emergence'){finishEntrance();select(wanted)}else if(!current){poster.hidden=false;canvas.hidden=true}}
       return
     }
     if(id!==ticket || paused || !enabled){if(current!==name)v.pause();return}
@@ -83,7 +84,7 @@ export function createUlu() {
   function draw() {
     raf=requestAnimationFrame(draw)
     const visible = !document.hidden && panel.getClientRects().length>0
-    if(!visible){if(enabled){enabled=false;autonomous='';lastAction=Date.now();++ticket;starting=false;for(const v of videos.values())v.pause();current=''}return}
+    if(!visible){if(enabled){enabled=false;++ticket;starting=false;for(const v of videos.values())v.pause();current=''}return}
     if(!enabled){
       if(entrance && performance.now()<entranceReadyAt)return
       enabled=true;select(entrance?'emergence':wanted)
@@ -108,13 +109,13 @@ export function createUlu() {
     canvas.hidden=false;poster.hidden=true
   }
   function setState(name) {
-    if(wanted===name && !autonomous)return
-    wanted=name;lastAction=Date.now();if(!entrance && !starting && (!current || videos.get(current)?.ended))select(name)
+    if(wanted===name)return
+    wanted=name;if(!entrance && !starting && (!current || videos.get(current)?.ended))select(name)
   }
-  function activity(){lastAction=Date.now()}
+  function activity(){}
   document.getElementById('chat').addEventListener('input',activity)
   document.getElementById('chat').addEventListener('pointerdown',activity)
-  toggle.onclick=()=>{paused=!paused;toggle.textContent=paused?'Animate Ulu':'Pause animation';toggle.setAttribute('aria-pressed',String(paused));if(paused){++ticket;autonomous='';for(const v of videos.values())v.pause();current='';canvas.hidden=true;poster.hidden=false}else select(wanted)}
+  toggle.onclick=()=>{paused=!paused;toggle.textContent=paused?'Animate Ulu':'Pause animation';toggle.setAttribute('aria-pressed',String(paused));if(paused){++ticket;for(const v of videos.values())v.pause();current='';canvas.hidden=true;poster.hidden=false}else select(wanted)}
   if(paused){toggle.textContent='Animate Ulu';toggle.setAttribute('aria-pressed','true')}
   window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);for(const v of videos.values())v.pause()})
   window.addEventListener('pageshow',event=>{if(event.persisted){enabled=false;draw()}})

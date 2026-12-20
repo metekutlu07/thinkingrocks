@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex">
   <title>Thinking Rocks · Studio</title>
   <link rel="stylesheet" href="/style.css?v=studio6">
-  <script type="module" src="/studio.js?v=studio12"></script>
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/thinking-rocks-app-icons/public/icons/ulu-180.png"><link rel="apple-touch-icon" sizes="167x167" href="/assets/thinking-rocks-app-icons/public/icons/ulu-167.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/thinking-rocks-app-icons/public/icons/ulu-32.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="stylesheet" href="/horizon-menu.css?v=10"><link rel="stylesheet" href="/studio-threshold.css?v=11"><link rel="stylesheet" href="https://use.typekit.net/pcf8tiy.css"><script type="module" src="/studio-public-menu.js?v=3"></script><link rel="stylesheet" href="/page-transitions.css?v=7"><link rel="stylesheet" href="/public-settings.css?v=4"><script type="module" src="/public-settings.js?v=3"></script></head>
+  <script type="module" src="/studio.js?v=studio13"></script>
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/thinking-rocks-app-icons/public/icons/ulu-180.png"><link rel="apple-touch-icon" sizes="167x167" href="/assets/thinking-rocks-app-icons/public/icons/ulu-167.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/thinking-rocks-app-icons/public/icons/ulu-32.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="stylesheet" href="/horizon-menu.css?v=10"><link rel="stylesheet" href="/studio-threshold.css?v=12"><link rel="stylesheet" href="https://use.typekit.net/pcf8tiy.css"><script type="module" src="/studio-public-menu.js?v=3"></script><link rel="stylesheet" href="/page-transitions.css?v=7"><link rel="stylesheet" href="/public-settings.css?v=4"><script type="module" src="/public-settings.js?v=3"></script></head>
 <body class="studio-page studio-locked">
   <main>
     <div class="tr-mobile-studio-head">
@@ -89,7 +89,7 @@
       </section>
 
       <section class="dialogue" aria-labelledby="dialogue-title">
-        <div class="ulu-presence"><div class="panel-heading"><h2 id="dialogue-title">Ulu</h2><span class="meta" id="model"></span></div>
+        <div class="ulu-presence"><div class="panel-heading"><h2 id="dialogue-title">ulu</h2><span class="meta" id="model"></span></div>
         <p class="ulu-intro">A geological being. A companion in research.</p></div>
         <div class="dialogue-panel"><div id="conversation" aria-label="Current conversation"></div>
         <div id="sources" class="sources" hidden></div>
@@ -97,7 +97,7 @@
           <div class="voice-toolbar" id="voice-toolbar" aria-label="Message and voice controls">
             <button type="button" id="attach-study" aria-label="Attach image" title="Attach image"><svg class="tr-composer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="tr-action-label">Image</span></button>
             
-            <label class="voice-playback" title="Automatic spoken replies"><input id="voice-autoplay" type="checkbox" checked aria-label="Automatic spoken replies"><svg class="sound-symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="tr-sound-on" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="tr-sound-off" d="m16 9 6 6m0-6-6 6"/></svg><span class="voice-playback-label">Spoken answers: On</span></label><button type="button" id="ulu-replay" hidden aria-label="Play Ulu’s reply" title="Play Ulu’s reply">Play reply</button>
+            <label class="voice-playback" title="Automatic spoken replies"><input id="voice-autoplay" type="checkbox" checked aria-label="Automatic spoken replies"><svg class="sound-symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="tr-sound-on" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="tr-sound-off" d="m16 9 6 6m0-6-6 6"/></svg><span class="voice-playback-label">Spoken answers: On</span></label>
             <button type="button" id="reply-voice" hidden>Reply voice · Ethan</button>
             <button type="button" id="voice-play" hidden>▶ Play reply</button>
             <button type="button" id="voice-stop" hidden>Stop audio</button>
@@ -108,11 +108,16 @@
               <option value="zh-CN">中文</option>
             </select>
           </div>
+          <div id="recording-controls" class="tr-recording-controls" hidden>
+            <button type="button" id="voice-cancel" aria-label="Cancel recording" title="Cancel recording"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+            <div class="tr-recording-wave" aria-hidden="true"><span style="--i:0;--h:12px"></span><span style="--i:1;--h:20px"></span><span style="--i:2;--h:9px"></span><span style="--i:3;--h:24px"></span><span style="--i:4;--h:16px"></span><span style="--i:5;--h:30px"></span><span style="--i:6;--h:10px"></span><span style="--i:7;--h:19px"></span><span style="--i:8;--h:25px"></span><span style="--i:9;--h:11px"></span><span style="--i:10;--h:16px"></span><span style="--i:11;--h:12px"></span><span style="--i:12;--h:20px"></span><span style="--i:13;--h:9px"></span><span style="--i:14;--h:24px"></span><span style="--i:15;--h:16px"></span><span style="--i:16;--h:30px"></span><span style="--i:17;--h:10px"></span><span style="--i:18;--h:19px"></span><span style="--i:19;--h:25px"></span><span style="--i:20;--h:11px"></span><span style="--i:21;--h:16px"></span></div>
+            <button type="button" id="voice-finish" aria-label="Stop and transcribe" title="Stop and transcribe"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+          </div>
           <p class="meta voice-status" id="voice-status" role="status"></p>
           <p class="meta voice-status" id="spoken-reply-status" role="status"></p>
           <audio id="spoken-reply" preload="none" aria-label="Latest spoken reply" hidden></audio>
           <label class="sr-only" for="question">Talk to Ulu</label>
-          <textarea id="question" maxlength="4000" rows="1" required placeholder="Talk to Ulu…"></textarea>
+          <textarea id="question" maxlength="4000" rows="1" required placeholder="Talk to ulu…"></textarea>
           <div id="chat-images" class="chat-images"></div>
           <label class="context research-option"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
           <label class="context research-option"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
