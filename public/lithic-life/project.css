@@ -51,3 +51,38 @@ html body.archive-page #about .tr-project-heading span {
   html body.archive-page #about .tr-project-scroll:hover {color:#b7a3ed;}
   html body.archive-page #about .tr-project-scroll[hidden] {display:none;}
 }
+
+/* Desktop opening is a complete first-screen composition, never a clipped heading. */
+#about .tr-project-ambient { display:none; }
+@keyframes tr-project-scroll-arrow {
+  0%,100% { transform:translateY(-5px); }
+  50% { transform:translateY(7px); }
+}
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+  html body.archive-page #about .tr-project-life {
+    min-height:calc(100dvh - 56px - clamp(12px,2dvh,24px));
+    margin-bottom:44px;
+  }
+  html body.archive-page #about .tr-project-scroll {
+    right:12vw;bottom:8vh;gap:18px;
+    font-size:26px;
+    color:#e0d6fa;
+    text-shadow:0 1px 8px #000,0 1px 3px #000;
+  }
+  html body.archive-page #about .tr-project-scroll span {
+    display:inline-block;font-size:40px;
+    animation:tr-project-scroll-arrow 1.65s ease-in-out infinite;
+  }
+  html body.archive-page #about .tr-project-ambient {
+    display:block;position:fixed;inset:56px 0 0;width:100%;height:calc(100dvh - 56px);
+    pointer-events:none;z-index:0;visibility:hidden;
+  }
+  html body.archive-page #about .tr-project-ambient.is-active {visibility:visible;}
+  html body.archive-page #about > :is(.tr-project-heading,article,.tr-project-credits) {
+    position:relative;z-index:1;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body.archive-page #about .tr-project-scroll span {animation:none;}
+  html body.archive-page #about .tr-project-ambient {display:none!important;}
+}
