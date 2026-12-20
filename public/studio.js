@@ -81,8 +81,14 @@ function arrangeSidebarActions(compact){
   }
 }
 function isChatView(){return !get('studio').hidden&&!get('notebook-view').hidden&&get('notebook-view').classList.contains('ulu-mode')}
+const speakerSlot=document.querySelector('.tr-mobile-speaker-slot'), speakerControl=get('voice-autoplay').closest('.voice-playback'), speakerToolbar=get('voice-toolbar');
 function arrangeWorkspace(){
   const chatView=isChatView();
+  const speakerTarget=chatView&&mobileStudio.matches?speakerSlot:speakerToolbar;
+  if(speakerControl.parentElement!==speakerTarget){
+    if(speakerTarget===speakerToolbar)get('attach-study').after(speakerControl);
+    else speakerTarget.append(speakerControl);
+  }
   arrangeSidebarActions(chatView&&mobileStudio.matches);
   if(chatView){
     if(workspaceHeader.parentElement!==entrySidebar)entrySidebar.prepend(workspaceHeader);
