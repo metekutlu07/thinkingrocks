@@ -132,7 +132,7 @@ async function showScene(next,push=true,destination){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=89');
+   if(!archiveModule)archiveModule=import('/archive.js?v=90');
    let timer;const loaded=await Promise.race([archiveModule.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),3500)})]);clearTimeout(timer);
    if(!loaded){fallbackArchive();archiveModule.then(()=>{const menu=$('tr-menu-toggle');if(menu)menu.onclick=null;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape()}).catch(e=>console.warn('Archive module unavailable',e));return}
    document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
@@ -153,12 +153,13 @@ window.TRReturnHome=()=>{
  if(!fullHost||!archiveModule)return false;
  clearInterval(hostTimer);fullHost.remove();fullHost=null;history.replaceState({scene:'archive'},'','/');
  document.body.className='archive-page';$('archive-scene').hidden=false;$('studio-scene').hidden=true;$('entry-gate').hidden=true;scene='archive';
- document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();return true;
+ document.dispatchEvent(new Event('tr-home-unpark'));document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();return true;
 };
  function startFullHost(url){
   if(framed||fullHost)return;
   sessionStorage.setItem('tr-entered','1');
   fullHost=document.createElement('iframe');fullHost.id='tr-fullscreen-host';fullHost.title='Thinking Rocks';fullHost.allow='autoplay; fullscreen';fullHost.src=url.pathname+url.search+url.hash;
+  document.dispatchEvent(new Event('tr-home-park'));
   document.body.className='tr-fullscreen-host-page';
   for(const id of ['entry-gate','archive-scene','studio-scene']) $(id).hidden=true;
   document.body.append(fullHost);scene='host';window.TRPageTransition?.hostReady();
@@ -176,7 +177,7 @@ document.addEventListener('click',e=>{
  if(framed){if(scene==='controls'&&path==='/studio')applyFullscreen();return}
  if(scene==='controls'&&path==='/studio'&&wantFull&&fullAvailable()){
   e.preventDefault();e.stopImmediatePropagation();primeGestureAudio();applyFullscreen();startFullHost(url);
- }else if((fullActive()&&['/mineral-atlas','/studio'].includes(path))||(macSafari&&scene==='archive'&&path==='/mineral-atlas')){
+ }else if((fullActive()&&['/mineral-atlas','/studio'].includes(path))||((macSafari||ios)&&scene==='archive'&&path==='/mineral-atlas')){
   e.preventDefault();e.stopImmediatePropagation();startFullHost(url);
  }
  },true);

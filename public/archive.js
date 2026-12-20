@@ -142,6 +142,8 @@ const testSettings={enabled:true,res:92,tol:45,count:8,visible:3,rotate:true,rot
 const settingsReady=specimenPreview?Promise.resolve(basketry.configure({...testSettings,res:112,tol:45,count:24,visible:5,colour:'bright',motion:'snake',speed:14,length:65})):opticsPreview?Promise.resolve():fetch('/api/background-animation',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(annotatedPreview)basketry.configure({...testSettings,...s,enabled:true,count:Math.max(3,s?.count||8),visible:3,length:Math.max(60,s?.length||65)});else if(s)basketry.configure(s)}).catch(()=>{if(annotatedPreview)basketry.configure(testSettings)});
 function active(){return !hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page')}
 function pauseHome(){routePaused=true;clearTimeout(cycleTimer)}
+document.addEventListener('tr-home-park',()=>{pauseHome();optics.suspend(true);basketry.suspend(true)});
+document.addEventListener('tr-home-unpark',()=>{optics.suspend(false);basketry.suspend(false)});
 async function resumeHome(){
  routePaused=false;optics.suspend(false);basketry.suspend(false);
  if(initialOverlay&&active()){
