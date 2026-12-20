@@ -5,12 +5,18 @@ const neutral={flute:.65,crystal:.65,drone:.72,air:.5,pulse:.38,brightness:.5,de
 let target={...neutral},current={...neutral};
 // Artistic associations, not measured frequencies or mineral identification.
 const profiles=[[/quartz/i,[.73,.95,.48,.65,.25]],[/feldspar|plagioclase/i,[.68,.78,.62,.48,.48]],[/muscovite|mica|lepidolite|phlogopite/i,[.95,.58,.52,.9,.28]],[/biotite|chromite|magnetite/i,[.44,.32,.94,.37,.45]],[/garnet/i,[.52,.62,.88,.45,.65]],[/olivine/i,[.63,.66,.68,.52,.72]],[/augite|pyroxene/i,[.55,.5,.82,.46,.56]]];
+// A continuous score whose orchestration is driven by local optical colour.
+// Rows: hue angle, flute, crystal, drone, air, pulse, rhythmic density.
+const hueVoices=[[0,1.42,.12,.48,.20,1.30,.80],[58,.32,1.65,.23,.44,1.45,.95],[120,.92,.72,.24,1.45,.30,.55],[185,.18,1.55,.48,1.22,.13,.38],[240,.15,.25,1.45,.65,.10,.12],[300,1.35,1.18,.27,.25,.48,.70],[360,1.42,.12,.48,.20,1.30,.80]];
 export function setAtlasSample(sample){
  if(!sample)return;const p=profiles.find(([re])=>re.test(sample.name||''))?.[1]||[.68,.63,.70,.58,.43];
- const l=clamp(sample.brightness),sat=clamp(sample.saturation),c=clamp(sample.contrast),warm=clamp(sample.warmth);
- target={flute:.30+.52*p[0]+.16*(1-c),crystal:.22+.55*p[1]+.28*l,drone:.38+.42*p[2]+.16*(1-l),air:.20+.50*p[3]+.19*(1-sat),pulse:.12+.43*p[4]+.30*c,brightness:l,density:clamp(.15+.45*c+.24*sat+.12*p[4]),warmth:warm,complexity:clamp(.25+.55*c+.18*sat)};
+ const [r,g,b]=(sample.rgb||[128,128,128]).map(x=>x/255),v=Math.max(r,g,b),min=Math.min(r,g,b),delta=v-min,sat=v?delta/v:0;
+ const hue=!delta?0:60*(v===r?((g-b)/delta+6)%6:v===g?(b-r)/delta+2:(r-g)/delta+4);
+ const k=Math.max(0,hueVoices.findIndex((a,i)=>i<hueVoices.length-1&&hue>=a[0]&&hue<=hueVoices[i+1][0])),a=hueVoices[k],z=hueVoices[k+1],f=(hue-a[0])/(z[0]-a[0]);
+ const dark=[.08,.12,1.52,.25,.80,.23],neutralLight=[.76,1.18,.35,.80,.14,.30],l=clamp(sample.brightness),c=clamp(sample.contrast),chrom=clamp(sat*1.65)*clamp((v-.12)/.35),light=clamp((v-.12)/.62),mix=a.slice(1).map((x,i)=>chrom*(x+(z[i+1]-x)*f)+(1-chrom)*(dark[i]+(neutralLight[i]-dark[i])*light));
+ target={flute:mix[0]*(.87+.28*p[0]),crystal:mix[1]*(.87+.28*p[1]),drone:mix[2]*(.87+.28*p[2]),air:mix[3],pulse:mix[4],brightness:clamp(.65*v+.35*l),density:clamp(.85*mix[5]+.15*c),warmth:clamp((r-b+1)/2),complexity:clamp(.25+.55*c+.18*sat)};
 }
-function modulate(now){for(const k of Object.keys(current))current[k]+=(target[k]-current[k])*(['density','complexity','warmth'].includes(k)?.055:.10);for(const k of ['flute','crystal','drone','air','pulse'])tracks[k].gain.setTargetAtTime(current[k],now,.65)}
+function modulate(now){for(const k of Object.keys(current))current[k]+=(target[k]-current[k])*.42;for(const k of ['flute','crystal','drone','air','pulse'])tracks[k].gain.setTargetAtTime(current[k],now,.19)}
 const sampleBank=new Map();let loadingSamples=null,rootHz=0,phraseIndex=0;
 function analyzeSample(buffer,detectPitch=false){
  const a=buffer.getChannelData(0),sr=buffer.sampleRate,block=Math.max(1,Math.floor(sr*.01));let peak=0,start=0,end=a.length;
@@ -47,9 +53,9 @@ const ir=ctx.createBuffer(2,ctx.sampleRate*5.2,ctx.sampleRate);for(let ch=0;ch<2
 // Stable lithic fundamental, slowly changing upper partials, no metrical loop.
 function bed(){
  const now=ctx.currentTime;droneGains=[];harmonyIndex=0;
- for(const [ratio,v] of [[1,.030],[2,.024],[3,.014],[4,.007],[6,.004],[8,.003],[9,.002],[12,.002]]){
+ for(const [ratio,v] of [[1,.030],[2,.024],[3,.014],[4,.007],[6,.009],[8,.007],[9,.004],[12,.003]]){
   const f=(tunedRoot()||55)*ratio;
-  const o=ctx.createOscillator(),g=gain(0),p=pan(rand(-.55,.55));o.frequency.value=f+rand(-.16,.16);o.connect(g).connect(p).connect(tracks.drone);
+  const o=ctx.createOscillator(),g=gain(0),p=pan(rand(-.55,.55));o.frequency.value=f+rand(-.16,.16);o.connect(g).connect(p).connect(ratio>=6?tracks.crystal:tracks.drone);
   g.gain.linearRampToValueAtTime(v,now+rand(2,5));o.start();voices.push(o);droneGains.push({g,v,o,ratio});
   const l=ctx.createOscillator(),lg=gain(v*.16);l.frequency.value=rand(.018,.055);l.connect(lg).connect(g.gain);l.start();voices.push(l);
  }
@@ -74,19 +80,19 @@ function phrase(now){
  if(!rootHz||sampleBank.size<7){phraseAt=now+.8;return}
  // One returning theme, interpreted with measured pauses and recorded articulations.
  const motifs=[[[1,1.8],[3,.7],[4,2.1],[3,1.3],[2,.8],[1,2.6]],[[1,1.4],[3,.65],[4,1.7],[5,.85],[4,1.5],[3,2.4]],[[4,1.6],[3,.65],[2,1.5],[3,.8],[1,3]],[[1,2.2],[3,1.1],[4,2.6],[3,.75],[1,3.2]]];
- let t=now+.12;const p=rand(-.22,.22),pace=rand(.97,1.15)*(1.10-.25*current.density),motif=motifs[phraseIndex++%motifs.length];
+ let t=now+.12;const p=rand(-.22,.22),pace=rand(.97,1.15)*(1.22-.50*current.density),motif=motifs[phraseIndex++%motifs.length];
  for(let k=0;k<motif.length;k++){const [i,len]=motif[k],d=len*pace,kind=d<.95?'Short':(k===2&&phraseIndex%4===0?'Flutter':'');const actual=flute(i,t,d,p,rand(.78,1.13),kind);t+=Math.max(actual,.25)+rand(.12,.38)}
- phraseAt=t+rand(5,10)*(1.25-.65*current.density);
+ phraseAt=t+rand(3,8)*(1.25-.90*current.density);
 }
 function crystal(now){
  if(!rootHz){crystalAt=now+2;return}const f=tunedRoot()*pick(current.brightness>.53?[8,9,12,16]:[4,6,8,9,12]);const p=rand(-.8,.8),d=rand(4,7);
  for(const [ratio,amp] of [[1,.012],[2.01,.0038],[3.007,.0015]])voice(f*ratio,'sine',amp,now+.03,d/Math.sqrt(ratio),.36,Math.max(.5,d/Math.sqrt(ratio)-.5),tracks.crystal,p);
- crystalAt=now+rand(4,10)*(1.28-.7*current.density)
+ crystalAt=now+rand(3,8)*(1.35-1.10*current.density)
 }
 function pulse(now){
  const t=now+.04;const n=noise(),f=filter('lowpass',125+current.warmth*105),g=gain(0),p=pan(rand(-.22,.22));n.connect(f).connect(g).connect(p).connect(tracks.pulse);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.012,t+.045);g.gain.exponentialRampToValueAtTime(.0001,t+.7);n.start(t);n.stop(t+.8);voices.push(n);n.onended=()=>{voices=voices.filter(v=>v!==n);n.disconnect();f.disconnect();g.disconnect();p.disconnect()};
- voice((tunedRoot()||55)*1.5,'sine',.009,t,.65,.045,.58,tracks.pulse);pulseAt=now+rand(9,20)*(1.30-.83*current.density)
+ voice((tunedRoot()||55)*1.5,'sine',.009,t,.65,.045,.58,tracks.pulse);pulseAt=now+rand(5,13)*(1.25-1.02*current.density)
 }
 function tick(){if(!active||ctx.state!=='running')return;const now=ctx.currentTime;modulate(now);if(now>=phraseAt)phrase(now);if(now>=crystalAt)crystal(now);if(now>=pulseAt)pulse(now);if(now>=harmonyAt)harmony(now)}
 
@@ -98,7 +104,7 @@ export async function startAtlasSound(duration=.9){
   if(!ctx&&!init())return false;
   if(ctx.state!=='running')await ctx.resume();
   if(id!==request||!wanted||ctx.state!=='running')return false;
-  if(!active){active=true;const now=ctx.currentTime;current={...target};for(const k of ['flute','crystal','drone','air','pulse'])tracks[k].gain.value=current[k];bed();phraseIndex=0;phraseAt=now+.65;crystalAt=now+2.7;pulseAt=now+14;harmonyAt=now+18;timer=setInterval(tick,250);}
+  if(!active){active=true;const now=ctx.currentTime;current={...target};for(const k of ['flute','crystal','drone','air','pulse'])tracks[k].gain.value=current[k];bed();phraseIndex=0;phraseAt=now+.65;crystalAt=now+2.7;pulseAt=now+3;harmonyAt=now+18;timer=setInterval(tick,250);}
   ramp(.85,duration);return true;
  }catch(e){if(id===request){stopNow();console.warn('Mineral Atlas audio unavailable',e)}return false;}
 }

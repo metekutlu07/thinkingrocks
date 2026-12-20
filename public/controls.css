@@ -7,9 +7,9 @@
 #entry-gate .options{display:flex;gap:7px;justify-content:center}
 #entry-gate button,#entry-gate .enter{font:inherit;color:#aaa;background:transparent;border:1px solid #36343b;border-radius:0;min-width:65px;padding:9px 14px;cursor:pointer;text-decoration:none;text-align:center}
 #entry-gate button[aria-pressed=true]{color:#e4caff;border-color:#c5a7ed;background:#20182b}
-#entry-gate .enter{width:140px;margin-top:8px;color:#ddd}
+#entry-gate .enter{width:140px;margin-top:16px;color:#ddd}
 #entry-gate .studio{position:fixed;top:max(22px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));color:#aaa;text-decoration:none;font-size:14px}
-#entry-gate footer{position:absolute;top:calc(100% + 48px);left:0;right:0;text-align:center}
+#entry-gate footer{position:absolute;top:calc(100% + 96px);left:0;right:0;text-align:center}
 #entry-gate footer button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;font-size:13px;color:#aaa;padding:8px 0}
 #entry-gate .paired-controls{display:flex;justify-content:center;align-items:flex-start;gap:24px}
 #entry-gate .paired-controls section{min-width:96px}
@@ -30,3 +30,5 @@ body.tr-fullscreen-host-page{margin:0;overflow:hidden;background:#000}#tr-fullsc
 
 @media (hover:hover) and (pointer:fine){#entry-gate footer #install:is(:hover,:focus-visible){color:#cba6fa!important;background:transparent!important;box-shadow:none!important;border-color:transparent!important}}
 @media(max-height:450px){#entry-gate footer{margin-top:16px}}
+
+@media(max-height:680px){#entry-gate footer{position:static;margin-top:24px}}

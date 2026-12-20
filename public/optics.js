@@ -1,4 +1,4 @@
-import { opticalResonance } from "/public-soundtrack.js?v=2";
+import { opticalResonance } from "/public-soundtrack.js?v=3";
 // Optical studies of mineral images. Procedural, not a physical polarization model.
 export function opticalLab(hero,{autonomous=false}={}){
  const canvas=hero.querySelector('#tr-optical-canvas'),select=hero.querySelector('#tr-optical-mode');

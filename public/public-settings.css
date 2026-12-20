@@ -1,0 +1,12 @@
+.tr-settings-ready .tr-desktop-pref-panel,.tr-settings-ready #tr-menu-panel :is(#tr-menu-sound,#tr-menu-language,#tr-menu-languages,.tr-menu-divider){display:none!important}
+#tr-public-settings{box-sizing:border-box;background:#09090b;color:#ddd;border:1px solid #67616c;padding:24px;width:min(92vw,400px);font:14px ui-monospace,SFMono-Regular,Consolas,monospace;max-height:85dvh;overflow:auto;box-shadow:0 12px 64px #000b;border-radius:0}
+#tr-public-settings::backdrop{background:#000b}
+#tr-public-settings header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;border-bottom:1px solid #434047;padding-bottom:13px}
+#tr-public-settings h2{color:#eee;font:inherit;font-size:17px;margin:0;text-transform:uppercase;letter-spacing:.06em}
+#tr-public-settings section{margin:0 0 24px}#tr-public-settings section:last-child{margin-bottom:0}
+#tr-public-settings p{margin:0 0 10px;color:#ddd}
+#tr-public-settings .tr-settings-options{display:flex;gap:7px;flex-wrap:wrap}
+#tr-public-settings button{font:inherit;background:transparent;border:1px solid #47434d;color:#bbb;padding:9px 12px;cursor:pointer;border-radius:0}
+#tr-public-settings button:is(:hover,:focus-visible),#tr-public-settings button[aria-pressed=true]{color:#d8b8ff;border-color:#b99ade}
+#tr-public-settings [data-close]{border-color:transparent;padding:5px}
+#tr-public-settings [hidden]{display:none!important}
