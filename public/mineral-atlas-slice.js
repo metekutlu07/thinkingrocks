@@ -1,6 +1,6 @@
 import {profiles} from '/atlas-slice-profiles.js';
 import {readClip,hasBank} from '/atlas-slice-bank.js';
-import {classifyAtlasColour} from '/mineral-atlas-sound.js?v=6';
+import {classifyAtlasColour} from '/mineral-atlas-sound.js?v=7';
 let waveformAnalyser,waveformData,sampleGate,samplePresent=true,gateMotion=null;
 let cache4=new Map(),pending4=new Map(),cedar4=[],cedarPromise=null,nctx=null,master4=null,timer4=null,active4=false,generation4=0,current4=null,loading4=false,target='violet',targetSince=0,pendingMode=null,stopTimer4=0,startRequest4=0;
 const volumes4={voice:1,drum:.9,crystal:1,elec:.4};
@@ -44,6 +44,7 @@ function tick4(){if(!active4||nctx.state!=='running')return;const now=nctx.curre
 async function choose4(mode){if(!active4||loading4)return;const token=++generation4,profile=profiles[mode];loading4=true;pendingMode=mode;
  try{await Promise.all(profile.layers.map(l=>decode4(l.file)));if(token!==generation4||!active4)return;if(mode!==target&&current4)return;const old=current4;current4=createScene4(mode);retire4(old);if(mode==='green'||mode==='pink')void loadCedar4();document.body.dataset.atlasSonicState=mode;document.body.dataset.atlasSonicTempo=String(profile.bpm);tick4()}catch(e){if(token===generation4){console.warn('Atlas study could not decode',e);targetSince=performance.now()+1500}}finally{if(token===generation4){loading4=false;pendingMode=null}}}
 export function setAtlasSample(sample){if(!sample)return;const next=classifyAtlasColour(sample.rgb);if(next!==target){target=next;targetSince=performance.now()}}
+export function unlockAtlasSound(){try{init4();if(nctx.state!=='running')void nctx.resume().catch(()=>{})}catch(e){console.warn('Audio activation unavailable',e)}}
 export async function startAtlasSound(duration=.85){clearTimeout(stopTimer4);const request=++startRequest4;try{init4();await nctx.resume();if(nctx.state!=='running'||!await hasBank()||request!==startRequest4)return false;if(!active4){active4=true;master4.gain.setValueAtTime(0,nctx.currentTime);clearInterval(timer4);timer4=setInterval(tick4,35);await choose4(target)}if(request!==startRequest4)return false;if(!current4){stopAtlasSound();return false}set4(master4.gain,.78,nctx.currentTime,Math.max(.03,duration/3));return true}catch(e){console.warn('Atlas trial unavailable',e);stopAtlasSound();return false}}
 function stopNow4(){++startRequest4;++generation4;active4=false;loading4=false;pendingMode=null;clearInterval(timer4);clearTimeout(stopTimer4);const old=current4;current4=null;retire4(old);if(nctx){master4.gain.cancelScheduledValues(nctx.currentTime);master4.gain.setValueAtTime(0,nctx.currentTime);void nctx.suspend().catch(()=>{})}}
 export function fadeAtlasSound(duration=.42){if(!nctx)return;++startRequest4;clearTimeout(stopTimer4);const g=master4.gain,now=nctx.currentTime;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now);else g.cancelScheduledValues(now);g.linearRampToValueAtTime(0,now+Math.max(.02,duration));stopTimer4=setTimeout(stopNow4,duration*1000+25)}

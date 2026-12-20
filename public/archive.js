@@ -1,7 +1,7 @@
-import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=6";
+import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=9";
 installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
-import { installMineralAtlas } from '/mineral-atlas.js?v=5';
+
 const publicRoutes={'public-home':'/','about':'/project','research':'/appalachian-diaries','minerals':'/mineral-atlas'};
 const publicViews=Object.keys(publicRoutes);
 const viewForPath=path=>publicViews.find(id=>publicRoutes[id]===(path.replace(/\/$/,'')||'/'));
@@ -230,7 +230,7 @@ function previewBackground(index){
   // Never run the mineral shader transition and the route fade simultaneously.
   if(!current&&!isAbstract){
    current=to;surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);
-   optics.image(img,right);showMineralCaption(file);await settingsReady;if(request!==bgRequest)return;try{await basketry.prepare(img,right);if(request!==bgRequest)return;if(!basketry.activatePrepared(img,right))basketry.image(img,right)}catch(e){console.warn('Initial mineral overlay preparation',e);basketry.image(img,right)}if(request!==bgRequest)return;basketry.element.style.opacity='1';initialOverlay=null;optics.suspend(false);basketry.suspend(false);
+   optics.image(img,right);showMineralCaption(file);await Promise.race([settingsReady,new Promise(r=>setTimeout(r,650))]);if(request!==bgRequest)return;try{await basketry.prepare(img,right);if(request!==bgRequest)return;if(!basketry.activatePrepared(img,right))basketry.image(img,right)}catch(e){console.warn('Initial mineral overlay preparation',e);basketry.image(img,right)}if(request!==bgRequest)return;basketry.element.style.opacity='1';initialOverlay=null;optics.suspend(false);basketry.suspend(false);
    hero.classList.add('tr-weave-ready');loading=false;if(!routePaused&&active())void resumeHome();return;
   }
   await settingsReady;if(request!==bgRequest)return;
@@ -266,9 +266,9 @@ previewBackground(bgIndex);
 
 // The public Mineral Atlas is a standalone route. Do not initialize its hidden legacy canvas during Home entrance.
 // Its references and instrument are loaded only if that legacy panel is explicitly exposed.
-const legacyAtlas=document.getElementById('minerals');if(legacyAtlas&&!legacyAtlas.hidden){referenceGallery(document.querySelector('#reference-gallery'));installMineralAtlas(legacyAtlas)}
+const legacyAtlas=document.getElementById('minerals');if(legacyAtlas&&!legacyAtlas.hidden){referenceGallery(document.querySelector('#reference-gallery'));void import('/mineral-atlas.js?v=5').then(m=>m.installMineralAtlas(legacyAtlas))}
 
-const archive = document.querySelector('#archive');
+void (async()=>{const archive = document.querySelector('#archive');
 const diaryDate=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat(document.documentElement.lang||'en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)};
 try {
   const entries = await api('archive');
@@ -297,4 +297,4 @@ try {
     details.addEventListener('toggle',()=>article.classList.toggle('tr-diary-open',details.open));
   }
   if(!entries.length)archive.append(element('p','The first entries will appear here as the research unfolds.','tr-diary-empty'));
-} catch {archive.append(element('p','The archive is temporarily unavailable.','tr-diary-empty'))}
+} catch {archive.append(element('p','The archive is temporarily unavailable.','tr-diary-empty'))}})();

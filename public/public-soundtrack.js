@@ -1,7 +1,7 @@
 // Route-aware music: fixed soundtrack on public pages, interactive Lithic Breath in the Atlas.
 // The sound engine must never block the visual route from loading.
 let atlasRouter=null,lastAtlasSample=null,atlasRequest=0,atlasPresent=false;
-const atlasRouterReady=import('/atlas-audio-router.js?v=4').then(m=>{atlasRouter=m;m.setAtlasPresence(atlasPresent);if(lastAtlasSample)m.setAtlasSample(lastAtlasSample);return m}).catch(e=>{console.warn('Optional Atlas sound unavailable',e);return null});
+const atlasRouterReady=import('/atlas-audio-router.js?v=5').then(m=>{atlasRouter=m;m.setAtlasPresence(atlasPresent);if(lastAtlasSample)m.setAtlasSample(lastAtlasSample);return m}).catch(e=>{console.warn('Optional Atlas sound unavailable',e);return null});
 export function setAtlasSample(sample){lastAtlasSample=sample;atlasRouter?.setAtlasSample(sample)}
 export function setAtlasPresence(inside){atlasPresent=!!inside;atlasRouter?.setAtlasPresence(atlasPresent)}
 export function atlasWaveform(){return atlasRouter?.atlasWaveform()||null}
@@ -41,7 +41,10 @@ function sync(duration=.85){
 }
 export function installSoundscape(){
  if(installed)return;installed=true;
- for(const e of ['pointerdown','click','touchend','keydown','public-preferences'])document.addEventListener(e,()=>sync(),{passive:true,capture:e==='pointerdown'});
+ for(const e of ['pointerdown','pointerup','click','touchend','keydown','public-preferences'])document.addEventListener(e,()=>{
+  if(enabled()&&isAtlas())atlasRouter?.unlockAtlasSound();
+  sync();
+ },{passive:true,capture:false});
  document.addEventListener('tr-route-audio-out',e=>{routeLeaving=true;routeReady=false;const seconds=(e.detail?.duration||420)/1000;mode='';fadeHome(seconds);fadeAtlasSound(seconds)});
  document.addEventListener('tr-route-audio-in',e=>{routeLeaving=false;routeReady=true;sync((e.detail?.duration||850)/1000)});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopEverything(true);else sync()});

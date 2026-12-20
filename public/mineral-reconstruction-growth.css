@@ -730,3 +730,17 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
  #minerals #atlas-sonic-wave{flex:0 1 56px;width:56px}
  #minerals .tr-chunk-label{right:154px}
 }
+
+/* Resonance is anchored to the left of its toolbar compartment, on the midline. */
+#minerals .tr-atlas-sonic{margin-left:0;justify-content:flex-start;align-self:stretch;align-items:center;flex:1 1 330px}
+#minerals .tr-instrument-toolbar #atlas-sonic-toggle{justify-content:flex-start;align-items:center;flex:none;width:auto;min-width:0;max-width:100%;margin:0;padding:0;transform-origin:center}
+#minerals .tr-sonic-label{color:inherit;align-self:center}
+#minerals #atlas-sonic-tempo{text-align:left;min-width:6ch;align-self:center}
+#minerals #atlas-sonic-wave{flex:0 1 144px}
+@media(min-width:901px) and (hover:hover) and (pointer:fine){#minerals .tr-atlas-sonic{padding-top:3px}}
+@media(max-width:900px),(hover:none),(pointer:coarse){#minerals .tr-atlas-sonic{align-self:auto;right:13px;top:calc(100% + 13px);padding:0}#minerals #atlas-sonic-wave{flex:0 1 56px}}
+
+#minerals.tr-sample-loading #atlas-status{opacity:1!important;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;color:#aaa}
+#minerals.tr-sample-loading #atlas-status::after{content:'...';display:inline-block;width:3ch;clip-path:inset(0 100% 0 0);animation:tr-loading-dots 1.2s steps(3,end) infinite}
+@keyframes tr-loading-dots{to{clip-path:inset(0 0 0 0)}}
+@media(prefers-reduced-motion:reduce){#minerals.tr-sample-loading #atlas-status::after{animation:none;clip-path:none}}
