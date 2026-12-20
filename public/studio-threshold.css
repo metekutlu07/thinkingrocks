@@ -383,8 +383,9 @@ html body.studio-page #conversation .tr-typing-dots i{display:block;width:6px;he
 html body.studio-page #conversation .tr-typing-dots i:nth-child(2){animation-delay:.15s}
 html body.studio-page #conversation .tr-typing-dots i:nth-child(3){animation-delay:.3s}
 @keyframes tr-typing-pulse{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-3px);opacity:1}}
-html body.studio-page #conversation .tr-answer-arriving{animation:tr-message-arrive .25s cubic-bezier(.2,.8,.25,1) both;transform-origin:bottom left}
-@keyframes tr-message-arrive{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+html body.studio-page #conversation :is(.tr-answer-arriving,.tr-question-arriving){animation:tr-message-arrive .40s cubic-bezier(.22,.72,.24,1) both;transform-origin:bottom left}
+html body.studio-page #conversation .tr-question-arriving{transform-origin:bottom right}
+@keyframes tr-message-arrive{0%{opacity:0;transform:translateY(12px) scale(.85)}68%{opacity:1;transform:translateY(-1px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1)}}
 html body.studio-page .ulu-mode #conversation article>.read-answer{display:inline-flex!important;align-items:center;margin:0 auto 0 0;color:#bca9db;font:400 .73rem/1.5 var(--face,system-ui);min-height:30px}
 html body.studio-page .ulu-mode #conversation article>.read-answer:disabled{opacity:.5}
-@media(prefers-reduced-motion:reduce){html body.studio-page #chat .tr-recording-wave span,html body.studio-page #conversation :is(.tr-typing-dots i,.tr-answer-arriving){animation:none!important}}
+@media(prefers-reduced-motion:reduce){html body.studio-page #chat .tr-recording-wave span,html body.studio-page #conversation :is(.tr-typing-dots i,.tr-answer-arriving,.tr-question-arriving){animation:none!important}}

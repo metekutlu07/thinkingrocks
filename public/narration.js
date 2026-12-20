@@ -1,5 +1,5 @@
 import { api, element } from './transcript.js'
-import { spokenText } from './voice.js'
+import { spokenText } from './voice.js?v=voicefix5'
 import { combineWaves, silentWave, splitPassage } from './narration-audio.js?v=voicefix3'
 
 const spokenLanguages = new Set(['en-US', 'fr-FR', 'zh-CN'])
@@ -272,7 +272,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     },
     get generating(){ return busy },
     speakLatest(selected) {
-      if (!selected || !enabled || !latest || busy) return false
+      if (!selected || !enabled || !latest || busy || !spokenLanguages.has(selected)) return false
       void generate(spokenText(latest), 'Full reply', selected)
       return true
     },

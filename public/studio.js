@@ -1,9 +1,11 @@
 import { createUlu } from './ulu.js?v=11'
-import { createNarration } from './narration.js?v=voicefix5'
+import { createNarration } from './narration.js?v=voicefix6'
 import { streamReply } from './reply-stream.js'
-import { createVoiceControls } from './voice.js?v=voicefix4'
+import { createVoiceControls } from './voice.js?v=voicefix5'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
+import { detectLocale, browserLocale } from './studio-language.js?v=1'
+import { playMessageSound } from './studio-sound.js?v=1'
 
 const get = id => document.getElementById(id)
 const status = text => { get('status').textContent = text }
@@ -29,6 +31,7 @@ function reportTiming(stage){
   console.debug('[ulu latency] '+stage+': '+replyTiming[stage]+' ms')
 }
 spokenAudio.addEventListener('playing',()=>{if(!spokenAudio.hidden)reportTiming('voice started')})
+get('voice-locale').value=browserLocale(navigator.language)
 const voice = createVoiceControls({
   onState: ({speaking,phase}) => {
     deviceSpeaking = speaking; if(speaking)reportTiming('voice started');
@@ -66,7 +69,7 @@ get('voice-mic').addEventListener('click', () => {
 })
 
 const questionInput=get('question'), conversation=get('conversation'), historyToggle=get('studio-history-toggle');
-function resizeQuestion(){
+function resizeQuestion(keepBottom=true){
   if(!questionInput.getClientRects().length)return;
   const style=getComputedStyle(questionInput), line=parseFloat(style.lineHeight)||24,
     extra=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth);
@@ -75,7 +78,7 @@ function resizeQuestion(){
   const limit=Math.min(line*7+extra,Math.max(line+extra,window.innerHeight*.32));
   const size=Math.max(line+extra,Math.min(questionInput.scrollHeight+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth),limit));
   questionInput.style.height=size+'px';questionInput.style.overflowY=questionInput.scrollHeight>size+1?'auto':'hidden';
-  if(oldBottom)conversation.scrollTop=conversation.scrollHeight;
+  if(oldBottom&&keepBottom!==false)conversation.scrollTop=conversation.scrollHeight;
 }
 questionInput.addEventListener('input',resizeQuestion);
 questionInput.addEventListener('keydown',event=>{
@@ -130,6 +133,7 @@ get('studio-history-close').addEventListener('click',()=>setHistoryOpen(false));
 mobileStudio.addEventListener('change',()=>{if(!get('studio').hidden){setHistoryOpen(false);arrangeWorkspace();requestAnimationFrame(resizeQuestion)}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')setHistoryOpen(false)});
 function nearConversationBottom(){return conversation.scrollHeight-conversation.scrollTop-conversation.clientHeight<70;}
+function scrollNewMessage(){conversation.scrollTo({top:conversation.scrollHeight,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})}
 let playbackAnswer = ''
 const autoVoice = get('voice-autoplay')
 function latestAnswer(){return active.turns.at(-1)?.answer || ''}
@@ -147,7 +151,7 @@ function playAnswer(answer){
   voice.stopSpeaking()
   narration.clearReply()
   playbackAnswer=answer
-  if(preferDevicePlayback || !narration.speakText(answer,get('voice-locale').value)){
+  if(preferDevicePlayback || !narration.speakText(answer,detectLocale(answer,get('voice-locale').value))){
     if(voice.canSpeak){if(preferDevicePlayback)get('spoken-reply-status').textContent='Using device voice. Reload the studio to retry Ethan.';voice.speak(answer)}
     else get('spoken-reply-status').textContent='No speech playback service is currently available.'
   }
@@ -339,6 +343,8 @@ function openEntry(entry) {
   playbackAnswer=''
   active = { ...blankEntry(), ...entry }
   rememberEntry()
+  const previousTurn=active.turns.at(-1)
+  if(previousTurn)get('voice-locale').value=detectLocale(previousTurn.answer,detectLocale(previousTurn.question,get('voice-locale').value))
   voice.setLatest(active.turns.at(-1)?.answer)
   narration.setLatest(active.turns.at(-1)?.answer)
   narration.clearReply()
@@ -649,15 +655,18 @@ get('chat').onsubmit = async event => {
   voice.stopSpeaking()
   narration.pause()
   playbackAnswer=''
-  const replyVoiceLocale = autoVoice.checked && !preferDevicePlayback ? narration.prepareReply(voice.spokenLocale || get('voice-locale').value) : ''
+  const questionLocale=detectLocale(question,voice.spokenLocale || get('voice-locale').value)
+  get('voice-locale').value=questionLocale
+  const replyVoiceLocale = autoVoice.checked && !preferDevicePlayback ? narration.prepareReply(questionLocale) : ''
   if(autoVoice.checked&&!replyVoiceLocale)voice.prepareReply()
   get('spoken-reply-status').textContent=''
 
   replyTiming={start:performance.now()}
   setBusy(true)
+  row.article.querySelector('.question').classList.add('tr-question-arriving')
+  get('question').value = ''; resizeQuestion(false)
   get('conversation').append(row.article)
-  get('question').value = ''; resizeQuestion()
-  get('conversation').scrollTop = get('conversation').scrollHeight
+  playMessageSound('outgoing')
   
   row.answer.hidden=true
   const typing=element('div','','tr-ulu-typing')
@@ -667,7 +676,7 @@ get('chat').onsubmit = async event => {
   for(let i=0;i<3;i++)dots.append(element('i'))
   typing.append(dots,element('span','ulu is writing','tr-typing-label'))
   row.article.insertBefore(typing,row.answer)
-  conversation.scrollTop=conversation.scrollHeight
+  scrollNewMessage()
   chatStatus('')
   try {
     const response = await fetch('/api/chat', {
@@ -684,7 +693,7 @@ get('chat').onsubmit = async event => {
       if(delta.content){
         reportTiming('first text')
         turn.answer+=delta.content
-        if(replyVoiceLocale && autoVoice.checked && !preferDevicePlayback)narration.prefetchReply(turn.answer,replyVoiceLocale)
+        if(replyVoiceLocale && autoVoice.checked && !preferDevicePlayback)narration.prefetchReply(turn.answer,detectLocale(turn.answer,questionLocale))
       }
     })
     reportTiming('complete text')
@@ -706,18 +715,21 @@ get('chat').onsubmit = async event => {
     }
     if (!active.model) active.model = turn.model
     active.turns.push(turn)
-    get('question').value = ''; resizeQuestion()
+    const answerLocale=detectLocale(turn.answer,questionLocale)
+    get('voice-locale').value=answerLocale
+    get('question').value = ''; resizeQuestion(false)
     voice.clearSpoken()
     change()
     addPlayback(row.article, turn)
     voice.setLatest(turn.answer)
     narration.setLatest(turn.answer)
-    if(follow)conversation.scrollTop=conversation.scrollHeight;
+    if(follow)scrollNewMessage()
+    playMessageSound('incoming')
     chatStatus('')
     if(autoVoice.checked)playbackAnswer=turn.answer
     
     if(get('notebook-view').hidden || !autoVoice.checked)narration.cancelPrefetch()
-    if (!get('notebook-view').hidden && autoVoice.checked && (preferDevicePlayback || !narration.speakLatest(replyVoiceLocale))) {
+    if (!get('notebook-view').hidden && autoVoice.checked && (preferDevicePlayback || !narration.speakLatest(answerLocale))) {
       narration.cancelPrefetch()
       
       if(voice.canSpeak)voice.speakReply(turn.answer)

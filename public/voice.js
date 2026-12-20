@@ -1,3 +1,4 @@
+import { detectLocale } from './studio-language.js?v=1'
 const recognitionErrors = {
   'audio-capture': 'The browser could not access a microphone.',
   'no-speech': 'No speech detected. You can try the microphone again.',
@@ -57,10 +58,12 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   let primer = null
   let primed = false
   let recorded = null
-  const mime = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(type => browser.MediaRecorder?.isTypeSupported?.(type))
+  const canDecode=Boolean((browser.AudioContext||browser.webkitAudioContext)&&(browser.OfflineAudioContext||browser.webkitOfflineAudioContext))
+  const mime = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus',...(canDecode?['audio/mp4']:[])].find(type => browser.MediaRecorder?.isTypeSupported?.(type))
+  const needsWav=mime==='audio/mp4'
+  const recordingSeconds=needsWav?30:60
   const canRecord = Boolean(mime && browser.navigator?.mediaDevices?.getUserMedia && browser.fetch && browser.FileReader)
-  const isMobile = browser.matchMedia?.('(pointer:coarse)').matches ?? false
-  let preferRecording = canRecord && (!Recognition || !isMobile)
+  let preferRecording = canRecord
 
   function sync() {
     const active = Boolean(dictation || recorded)
@@ -103,7 +106,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     browser.clearTimeout(job.finishTimer)
     phase = 'idle'
     const captured = updateDraft(job)
-    if (job.segments.length || captured) spokenLocale = job.language
+    if (job.segments.length || captured) {spokenLocale=detectLocale([...job.segments,captured].join(' '),job.language);locale.value=spokenLocale}
     if (abort && job.recognition) {
       try { job.recognition.abort() } catch { /* The browser may have already closed the session. */ }
     }
@@ -246,7 +249,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
         if(recorded!==job)return
         phase='finishing';sync();announce('Transcribing with Qwen…')
         try {
-          const blob=new Blob(job.parts,{type:mime.split(';')[0]})
+          let blob=new Blob(job.parts,{type:mime.split(';')[0]})
+          if(needsWav&&blob.size>=500)blob=await convertToWav(blob,browser)
           if(blob.size<500)throw new Error('No speech captured. Try Speak again.')
           if(blob.size>1200000)throw new Error('Recording is too long. Try a shorter question.')
           const audio=await new Promise((resolve,reject)=>{const reader=new browser.FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read the recording.'));reader.readAsDataURL(blob)})
@@ -259,15 +263,15 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
           if(!transcript)throw new Error('No speech recognized. Try again.')
           question.value=[job.initial,transcript].filter(Boolean).join(' ').slice(0,question.maxLength)
     question.dispatchEvent(new Event('input',{bubbles:true}))
-          spokenLocale=job.language
+          spokenLocale=detectLocale(transcript,job.language);locale.value=spokenLocale
           cancelRecorded()
           announce('Voice question ready. Review it, then send.')
         }catch(error){if(recorded===job){cancelRecorded();if(Recognition)preferRecording=false;announce((error.message||'Transcription failed.')+(Recognition?' Tap Speak to try browser dictation.':''))}}
       }
       recorder.start()
       phase='listening';sync();onSound(true)
-      announce('Recording · tap stop to transcribe (up to 60 seconds).')
-      job.timer=browser.setTimeout(()=>{if(recorded===job&&recorder.state==='recording'){phase='finishing';sync();recorder.stop()}},60000)
+      announce('Recording · tap stop to transcribe (up to '+recordingSeconds+' seconds).')
+      job.timer=browser.setTimeout(()=>{if(recorded===job&&recorder.state==='recording'){phase='finishing';sync();recorder.stop()}},recordingSeconds*1000)
     } catch (error) {
       if(recorded!==job)return
       cancelRecorded()
@@ -333,7 +337,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       primer = null
       synth.cancel()
     }
-    const language = locale.value
+    const language = detectLocale(answer,locale.value)
     const chunks = speechChunks(answer, language)
     if (!chunks.length) return
     const job = { index: 0, started: false }
@@ -416,4 +420,30 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       if (Recognition) announce('')
     }
   }
+}
+
+// Older Safari records AAC/MP4. Convert locally to the ASR model's supported WAV format.
+export async function convertToWav(blob,browser) {
+  const Audio=browser.AudioContext||browser.webkitAudioContext
+  const Offline=browser.OfflineAudioContext||browser.webkitOfflineAudioContext
+  const ctx=new Audio()
+  let decoded
+  try {decoded=await ctx.decodeAudioData(await blob.arrayBuffer())}
+  finally {await ctx.close().catch(()=>{})}
+  const rate=16000, frames=Math.min(Math.ceil(decoded.duration*rate),rate*35)
+  if(frames<1)throw new Error('Empty recording.')
+  const offline=new Offline(1,frames,rate),source=offline.createBufferSource()
+  source.buffer=decoded;source.connect(offline.destination);source.start()
+  const mono=(await offline.startRendering()).getChannelData(0)
+  return pcmWav(mono,rate)
+}
+export function pcmWav(samples,rate=16000) {
+  const buffer=new ArrayBuffer(44+samples.length*2),view=new DataView(buffer)
+  const tag=(at,value)=>{for(let i=0;i<value.length;i++)view.setUint8(at+i,value.charCodeAt(i))}
+  tag(0,'RIFF');view.setUint32(4,buffer.byteLength-8,true);tag(8,'WAVE');tag(12,'fmt ')
+  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true)
+  view.setUint32(24,rate,true);view.setUint32(28,rate*2,true)
+  view.setUint16(32,2,true);view.setUint16(34,16,true);tag(36,'data');view.setUint32(40,samples.length*2,true)
+  for(let i=0;i<samples.length;i++){const s=Math.max(-1,Math.min(1,samples[i]));view.setInt16(44+i*2,s<0?s*32768:s*32767,true)}
+  return new Blob([buffer],{type:'audio/wav'})
 }
