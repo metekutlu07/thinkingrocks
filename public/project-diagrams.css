@@ -43,3 +43,31 @@ html body.archive-page #about .tr-project-diagram .tr-diagram-note { display:blo
 
 html body.archive-page #about article h3 { color:#b7a3ed; }
 html body.archive-page #about .tr-project-diagrams { margin-top:clamp(35px,5vw,65px); }
+
+/* Desktop diagrams retain their SVG geometry, but use a smaller viewing scale.
+   The editorial caption stays aligned with the main text. Mobile sizing is unchanged. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+  html body.archive-page #about .tr-project-diagram {
+    width:100%;
+    margin:32px 0 52px;
+  }
+  html body.archive-page #about .tr-project-diagram svg {
+    width:min(100%,460px);
+    margin-inline:auto;
+  }
+  html body.archive-page #about .tr-project-diagram figcaption {
+    margin-top:22px;
+    font-size:16px;
+    line-height:1.55;
+  }
+  html body.archive-page #about .tr-project-diagram .tr-diagram-note {
+    font-size:15px;
+    line-height:1.65;
+    max-width:76ch;
+    margin-top:10px;
+  }
+  html body.archive-page #about .tr-project-diagram+.tr-project-diagram {
+    border-top:1px solid #29272e;
+    padding-top:42px;
+  }
+}

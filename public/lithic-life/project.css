@@ -20,3 +20,19 @@ html body.archive-page #about .tr-project-life {
   #about .tr-project-life-stage{aspect-ratio:4/5;}
   #about .tr-project-life figcaption{max-width:none;margin:14px 0 0;}
 }
+
+/* Keep the project heading secondary to the living artwork. */
+html body.archive-page #about .tr-project-heading {
+  font-size:clamp(34px,4vw,48px);
+  letter-spacing:-.035em;
+  line-height:1.12;
+}
+html body.archive-page #about .tr-project-heading span {
+  font-size:.62em;
+  color:#e4e1e9;
+  line-height:1.25;
+  margin-top:7px;
+}
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+  html body.archive-page #about .tr-project-life figcaption {font-size:15px;}
+}
