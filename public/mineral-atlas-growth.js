@@ -180,9 +180,14 @@ export function installMineralAtlas(root,experiment=null){
   const w=Math.round((b.width+pad*2)*dp),h=Math.round((b.height+pad*2)*dp);
   if(elementCanvas.width!==w||elementCanvas.height!==h){elementCanvas.width=w;elementCanvas.height=h}
   elementCtx.setTransform(dp,0,0,dp,0,0);
-  elementRows=mobile.matches?Math.max(6,Math.min(24,Math.floor(b.height/11.5))):32;
-  elementFont=mobile.matches?Math.max(7,Math.min(10,b.height/elementRows*.74,b.width/7)):Math.max(8,Math.min(12,innerWidth*.008));
-  elementPositions=elementSlots.slice(0,elementRows*3).map((_,i)=>{const x=b.width*((i%3)+.5)/3,y=b.height*(Math.floor(i/3)+.5)/elementRows,p=localPoint(b,x,y),q=localPoint(b,x+1,y);return [p[0]+pad,p[1]+pad,Math.atan2(q[1]-p[1],q[0]-p[0])]});
+  const compact=mobile.matches;
+  elementRows=compact?Math.max(4,Math.min(18,Math.floor(b.height/17.25))):32;
+  const rowPitch=b.height/elementRows;
+  // A near-square symbol grid: match the column pitch to the row pitch rather
+  // than spreading three isolated columns across the full chemical panel.
+  const colPitch=compact?Math.min(b.width/3,rowPitch*1.07):b.width/3;
+  elementFont=compact?Math.max(8,Math.min(15,rowPitch*.74,colPitch*.74)):Math.max(8,Math.min(12,innerWidth*.008));
+  elementPositions=elementSlots.slice(0,elementRows*3).map((_,i)=>{const x=b.width/2+((i%3)-1)*colPitch,y=rowPitch*(Math.floor(i/3)+.5),p=localPoint(b,x,y),q=localPoint(b,x+1,y);return [p[0]+pad,p[1]+pad,Math.atan2(q[1]-p[1],q[0]-p[0])]});
  }
  function tintElements(){
   if(!showElements()||bloomCols<3||!bloomRows||!cellColors.length)return;

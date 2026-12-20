@@ -766,7 +766,7 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 /* The portrait chromatic map shares its existing panel with a three-column
    chemical code. Both surfaces use the same CRT projection and palette clock. */
 @media(max-width:700px) and (orientation:portrait){
- #minerals[data-analysis-tab=pixel] .tr-instrument-left{--tr-mobile-elements-width:clamp(57px,23%,91px);--tr-mobile-chroma-gap:8px}
+ #minerals[data-analysis-tab=pixel] .tr-instrument-left{--tr-mobile-elements-width:clamp(57px,19.5%,76px);--tr-mobile-chroma-gap:8px}
  #minerals[data-analysis-tab=pixel] .tr-chroma-meta{display:flex;grid-area:1/1/2/3;align-items:center;gap:var(--tr-mobile-chroma-gap);min-width:0;width:100%;margin:0}
  #minerals[data-analysis-tab=pixel] .tr-chroma-meta #atlas-sample-meta{flex:1 1 0;min-width:0;text-align:left;margin:0;font-size:clamp(8px,2.1vw,10px);white-space:nowrap}
  #minerals[data-analysis-tab=pixel] .tr-chroma-meta .tr-element-heading{display:block;flex:0 0 var(--tr-mobile-elements-width);text-align:center;font:400 clamp(7px,1.9vw,9px)/1.2 ui-monospace,monospace;color:#bbb;white-space:nowrap;margin:0}
