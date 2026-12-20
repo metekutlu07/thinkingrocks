@@ -20,7 +20,7 @@ export function createUlu() {
   const ctx = canvas.getContext('2d',{willReadFrequently:true})
   const videos = new Map()
   const failed = new Set()
-  let wanted = 'idle', current = '', paused = matchMedia('(prefers-reduced-motion: reduce)').matches, ticket = 0, lastAction = Date.now(), nextAction = 25000
+  let wanted = 'idle', current = '', paused = matchMedia('(prefers-reduced-motion: reduce)').matches, ticket = 0, lastAction = Date.now(), nextAction = 14000, idleSequence = 0
   let autonomous = '', raf = 0, entrance = null, entranceTimer = 0, starting = false
   let entranceReadyAt = 0
   let enabled = false, lastFrame = -1, lastVideo = null
@@ -52,10 +52,10 @@ export function createUlu() {
     v.addEventListener('ended', () => {
       if(current!==name || !enabled || paused)return
       if(name==='emergence'){finishEntrance();select(wanted);return}
-      if(autonomous){autonomous='';lastAction=Date.now();nextAction=25000+Math.random()*35000}
+      if(autonomous){autonomous='';lastAction=Date.now();nextAction=14000+Math.random()*9000}
       let next=wanted
       if(wanted==='idle' && name==='idle' && Date.now()-lastAction>nextAction){
-        const choice=Math.random()<.5?'wave':'bored'
+        const choice=['wave','bored'][idleSequence++%2]
         lastAction=Date.now();nextAction=25000+Math.random()*35000
         if(!failed.has(choice)){autonomous=choice;next=choice}
       }

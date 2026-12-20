@@ -1,4 +1,4 @@
-import { createUlu } from './ulu.js?v=8'
+import { createUlu } from './ulu.js?v=9'
 import { createNarration } from './narration.js?v=voicefix4'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=voicefix3'
@@ -18,11 +18,12 @@ let active = blankEntry()
 let dirty = false
 let busy = false
 
+const mobileStudio = matchMedia('(max-width:820px)');
 const ulu = createUlu()
 let uluPending = false, deviceSpeaking = false, voiceExpected = false
 const spokenAudio = get('spoken-reply')
 function syncUlu() {
-  ulu.setState(deviceSpeaking || (!spokenAudio.hidden && !spokenAudio.paused && !spokenAudio.ended) ? 'speaking' : uluPending || voiceExpected ? 'thinking' : 'idle')
+  ulu.setState(!mobileStudio.matches && (deviceSpeaking || (!spokenAudio.hidden && !spokenAudio.paused && !spokenAudio.ended)) ? 'speaking' : uluPending || voiceExpected ? 'thinking' : 'idle')
 }
 for (const event of ['playing','pause','ended','error','emptied']) spokenAudio.addEventListener(event, () => { if(event === 'playing' && !spokenAudio.hidden || event === 'error' || event === 'ended') voiceExpected = false; syncUlu() })
 const voice = createVoiceControls({
@@ -69,13 +70,34 @@ questionInput.addEventListener('keydown',event=>{
 });
 window.addEventListener('resize',resizeQuestion,{passive:true});
 const workspaceHeader=document.querySelector('.tr-workspace-header'), studioMain=workspaceHeader.parentElement, entrySidebar=document.querySelector('.entry-index'), uluPresence=document.querySelector('.ulu-presence'), dialoguePanel=document.querySelector('.dialogue-panel');
+const mobileSlot=document.querySelector('.tr-mobile-ulu-slot'), historyBackdrop=get('studio-history-backdrop'), mobileNew=get('studio-mobile-new');
+function isChatView(){return !get('studio').hidden&&!get('notebook-view').hidden&&get('notebook-view').classList.contains('ulu-mode')}
 function arrangeWorkspace(){
-  const chatView=!get('notebook-view').hidden&&get('notebook-view').classList.contains('ulu-mode');
-  if(chatView){if(workspaceHeader.parentElement!==entrySidebar)entrySidebar.prepend(workspaceHeader);if(uluPresence.parentElement!==entrySidebar)entrySidebar.append(uluPresence);}
-  else{if(workspaceHeader.parentElement!==studioMain)studioMain.insertBefore(workspaceHeader,studioMain.querySelector('.tr-studio-public'));if(uluPresence.parentElement!==dialoguePanel.parentElement)dialoguePanel.before(uluPresence);}
+  const chatView=isChatView();
+  if(chatView){
+    if(workspaceHeader.parentElement!==entrySidebar)entrySidebar.prepend(workspaceHeader);
+    const target=mobileStudio.matches?mobileSlot:entrySidebar;
+    if(uluPresence.parentElement!==target)target.append(uluPresence);
+  }else{
+    if(workspaceHeader.parentElement!==studioMain)studioMain.insertBefore(workspaceHeader,studioMain.querySelector('.tr-studio-public'));
+    if(uluPresence.parentElement!==dialoguePanel.parentElement)dialoguePanel.before(uluPresence);
+  }
+  entrySidebar.inert=chatView&&mobileStudio.matches&&!document.body.classList.contains('tr-history-open');
 }
-function setHistoryOpen(open){document.body.classList.toggle('tr-history-open',Boolean(open));historyToggle.setAttribute('aria-expanded',String(Boolean(open)));}
+function setHistoryOpen(open){
+  open=Boolean(open&&mobileStudio.matches&&isChatView());
+  const wasOpen=document.body.classList.contains('tr-history-open');
+  document.body.classList.toggle('tr-history-open',open);
+  historyToggle.setAttribute('aria-expanded',String(open));
+  entrySidebar.inert=isChatView()&&mobileStudio.matches&&!open;
+  if(open)get('studio-history-close').focus({preventScroll:true});
+  else if(wasOpen&&isChatView()&&mobileStudio.matches)historyToggle.focus({preventScroll:true});
+}
 historyToggle.addEventListener('click',()=>setHistoryOpen(historyToggle.getAttribute('aria-expanded')!=='true'));
+historyBackdrop.addEventListener('click',()=>setHistoryOpen(false));
+get('studio-history-close').addEventListener('click',()=>setHistoryOpen(false));
+mobileNew.addEventListener('click',()=>get('new-dialogue').click());
+mobileStudio.addEventListener('change',()=>{if(!get('studio').hidden){setHistoryOpen(false);arrangeWorkspace();syncUlu();requestAnimationFrame(resizeQuestion)}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')setHistoryOpen(false)});
 function nearConversationBottom(){return conversation.scrollHeight-conversation.scrollTop-conversation.clientHeight<70;}
 const replay = get('ulu-replay')
@@ -219,6 +241,7 @@ function updateControls() {
   get('publication').hidden = !active.id
   get('delete-entry').disabled = busy || Boolean(snapshot)
   get('new-dialogue').disabled = busy
+  mobileNew.disabled = busy
   get('image-count').textContent = active.images.length + ' / 3'
   for (const id of ['save-button', 'reset', 'new-entry', 'logout', 'unpublish', 'image-files']) {
     get(id).disabled = busy || (id === 'image-files' && active.images.length >= 3)
