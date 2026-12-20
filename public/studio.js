@@ -7,7 +7,7 @@ import { api, element, renderTurn } from './transcript.js'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
 import { createBenchmark } from './studio-benchmark.js?v=2'
-import { createRecordingWave } from './studio-wave.js?v=3'
+import { createRecordingWave } from './studio-wave.js?v=4'
 
 const get = id => document.getElementById(id)
 const status = text => { get('status').textContent = text }
