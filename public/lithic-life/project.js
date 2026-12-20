@@ -18,6 +18,7 @@ if(about&&cue&&heading){
 // Only cell births, deaths and survival can advance the figures. No sprite motion or fades.
 const ambient=about?.querySelector('.tr-project-ambient');
 const diagrams=about?.querySelector('.tr-project-diagrams');
+const credits=about?.querySelector('.tr-project-credits');
 if(ambient&&heading){
   const desktop=matchMedia('(min-width:901px) and (hover:hover) and (pointer:fine)');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -64,17 +65,21 @@ if(ambient&&heading){
     const size=Math.max(2,Math.min(7,Math.floor((margin-20)/25)));
     const cols=Math.max(16,Math.min(32,Math.floor((margin-16)/size))),rows=36;
     const top=heading.getBoundingClientRect().top-about.getBoundingClientRect().top+about.scrollTop;
-    const end=diagrams?diagrams.getBoundingClientRect().top-about.getBoundingClientRect().top+about.scrollTop:about.scrollHeight;
-    const spacing=Math.max(510,Math.round(about.clientHeight*.72));
+    const end=credits?credits.getBoundingClientRect().bottom-about.getBoundingClientRect().top+about.scrollTop:about.scrollHeight;
+    // Continue through all research diagrams and credits; 15% higher spatial density.
+    const spacing=Math.round(Math.max(510,about.clientHeight*.72)/1.15);
     const key=[width,size,cols,Math.round(top),Math.round(end),spacing].join(':');
     if(key===layoutKey){schedule();return;}
     layoutKey=key;stop();io.disconnect();visible.clear();ambient.replaceChildren();fields=[];
-    // One population per long stretch of prose, alternating sides with varied vertical placement.
-    for(let i=0,y=top+80;y+rows*size<end;y+=spacing,i++){
+    // Distribute from the first paragraph to the final credits, with a field near the bottom.
+    const start=top+80,last=Math.max(start,end-rows*size-24);
+    const count=Math.max(1,Math.round((last-start)/spacing)+1);
+    for(let i=0;i<count;i++){
+      const y=start+(last-start)*(count===1?0:i/(count-1));
       const c=document.createElement('canvas');c.width=cols*size;c.height=rows*size;
       const room=Math.max(0,margin-c.width),offset=Math.max(0,Math.floor(room*(.25+Math.random()*.5)/size)*size);
       c.style.left=(i%2===0?offset:Math.floor((width-c.width-offset)/size)*size)+'px';
-      c.style.top=Math.round((y+randomInt(65))/size)*size+'px';
+      c.style.top=Math.floor(Math.min(last,y+randomInt(65))/size)*size+'px';
       c.setAttribute('aria-hidden','true');
       const world=new LithicLife(cols,rows,{mode:'conway',landscape:true,regenerate:false,symmetry:false,seed:randomInt(2**30)}).reset({empty:true});
       const f={canvas:c,ctx:c.getContext('2d',{alpha:true}),size,world,index:i};
@@ -83,6 +88,7 @@ if(ambient&&heading){
   }
   const ro=new ResizeObserver(layout);ro.observe(about);ro.observe(heading);
   if(diagrams)ro.observe(diagrams);
+  if(credits)ro.observe(credits);
   for(const article of about.querySelectorAll(':scope > article'))ro.observe(article);
   const sync=()=>{if(active()){layout();schedule();}else stop();};
   desktop.addEventListener('change',sync);motion.addEventListener('change',sync);
