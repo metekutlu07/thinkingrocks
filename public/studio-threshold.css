@@ -53,3 +53,68 @@ body.studio-locked .tr-studio-public .tr-threshold-wordmark{
  html body.studio-page:not(.studio-locked) .studio-menu>summary .tr-studio-tools-label{display:inline!important;background:none;width:auto;height:auto;font:inherit;color:inherit;position:static}
  html body.studio-page:not(.studio-locked) .studio-menu>summary .tr-studio-tools-label::before,html body.studio-page:not(.studio-locked) .studio-menu>summary .tr-studio-tools-label::after{display:none}
 }
+
+
+/* Private workspace: distinct from the fixed public navigation. */
+html body.studio-page:not(.studio-locked) .studio-header.tr-workspace-header{
+  width:100%;margin:0 0 12px;padding:0 5vw 8px;min-height:36px;box-sizing:border-box;justify-content:space-between;align-items:center;border-bottom:1px solid #25232b;
+}
+html body.studio-page .tr-workspace-header .tr-workspace-nav{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tr-workspace-tabs,.tr-workspace-actions{display:flex;align-items:center;gap:clamp(10px,2vw,26px);flex-wrap:wrap}
+html body.studio-page .tr-workspace-nav button{background:transparent;border:0;padding:5px 0;min-height:30px;font:400 .85rem/1.35 var(--face,system-ui);color:#bcb9c6;white-space:nowrap;box-shadow:none}
+html body.studio-page .tr-workspace-nav button[aria-pressed=true]{color:var(--accent);text-decoration:underline;text-underline-offset:6px}
+html body.studio-page .tr-workspace-nav button:is(:hover,:focus-visible){color:var(--accent);background:transparent}
+html body.studio-page .tr-workspace-actions button{font-size:.78rem}
+@media not all and (min-width:901px) and (hover:hover) and (pointer:fine){
+ html body.studio-page:not(.studio-locked) .tr-studio-public{display:flex!important;position:fixed;top:0;left:0;right:0;height:calc(58px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 5vw 0;box-sizing:border-box;align-items:center;justify-content:space-between;background:#000;z-index:1000}
+ html body.studio-page:not(.studio-locked) .tr-studio-public .tr-threshold-wordmark{display:block;color:#fff;text-decoration:none;font:600 clamp(16px,1.3vw,20px)/1.4 var(--face,system-ui);margin-right:auto}
+ html body.studio-page:not(.studio-locked) .tr-studio-public .tr-threshold-menu{display:block}
+ html body.studio-page:not(.studio-locked) main{padding-top:calc(64px + env(safe-area-inset-top))!important}
+}
+@media(max-width:600px){
+ html body.studio-page:not(.studio-locked) .studio-header.tr-workspace-header{padding:0 3vw 6px;margin-bottom:8px}
+ .tr-workspace-tabs,.tr-workspace-actions{gap:12px}
+ html body.studio-page .tr-workspace-nav button{font-size:.76rem}
+ html body.studio-page .tr-workspace-actions button{font-size:.7rem}
+}
+/* Two sides of the conversation, with readable Markdown. */
+html body.studio-page #conversation article>.question{background:#29292f;color:#f0eff3;border:0;border-radius:12px!important;font-weight:400;width:fit-content;max-width:84%;padding:10px 14px;margin:6px 0 14px auto;white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:border-box}
+html body.studio-page #conversation article>.tr-ulu-answer{background:#292139;color:#eeebf7;border:1px solid #443751;border-radius:12px!important;width:fit-content;max-width:92%;padding:12px 15px;margin:0 auto 8px 0;line-height:1.55;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+html body.studio-page #conversation article>.tr-ulu-answer:empty{display:none}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) p{margin:0 0 .65em;white-space:pre-wrap}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) :last-child{margin-bottom:0}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) :is(h2,h3,h4){margin:.9em 0 .35em;font:600 1.05em/1.35 var(--face,system-ui);color:#e6d9fc;letter-spacing:normal}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) :is(ul,ol){margin:.45em 0 .75em;padding-left:1.4em}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) li{margin:.25em 0}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) strong{font-weight:650;color:#fff}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) code{font: .85em ui-monospace,monospace;background:#17141e;padding:.12em .25em}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) pre{overflow:auto;background:#17141e;padding:10px;margin:.6em 0;white-space:pre}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) blockquote{margin:.5em 0;padding-left:.8em;border-left:2px solid #b7a3ed;color:#d4c9e6}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) a{color:#d5b9ff;text-decoration:underline}
+html body.studio-page #conversation :is(.tr-ulu-answer,.tr-studio-thinking) hr{border:0;border-top:1px solid #52445e;margin:.8em 0}
+/* Input actions are together, spoken output is independent. */
+html body.studio-page #chat{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html body.studio-page #chat #question{order:-3;flex:0 0 100%;width:100%;box-sizing:border-box;margin:0}
+html body.studio-page #chat #chat-images{order:-2;flex:0 0 100%}
+html body.studio-page #chat #chat-images:empty{display:none}
+html body.studio-page #chat .research-option{order:-1;flex:0 0 100%}
+html body.studio-page #chat .voice-toolbar{order:0;flex:1 1 auto;min-width:0;border:0;padding:0;gap:8px}
+html body.studio-page #chat .tr-send-actions{order:0;display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:6px;margin:0 0 0 auto}
+html body.studio-page #chat .tr-send-actions button{min-height:34px;padding:5px 9px;font-size:.8rem}
+html body.studio-page #chat #save-dialogue[hidden]{display:none!important}
+html body.studio-page #chat .voice-playback{position:relative;display:flex;align-items:center;gap:7px;min-height:34px;width:auto;height:auto;opacity:1;border:0;background:transparent;padding:0;color:#b9b5c3;font:400 .8rem/1.3 var(--face,system-ui)}
+html body.studio-page #chat .voice-playback:has(input:checked){color:var(--accent)}
+html body.studio-page #chat .voice-playback:has(input:not(:checked)){opacity:1}
+html body.studio-page #chat .voice-playback input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+html body.studio-page #chat .voice-playback-label{display:inline;white-space:nowrap}
+html body.studio-page #chat .voice-playback svg{width:17px;height:17px;flex:none}
+html body.studio-page #chat .tr-chat-utilities{order:2;display:flex;justify-content:flex-end;gap:12px;flex:0 0 100%}
+html body.studio-page #chat .tr-chat-utilities button{background:transparent;color:#aaa5b7;border:0;padding:3px 0;font:400 .73rem var(--face,system-ui);min-height:24px}
+html body.studio-page #chat .tr-chat-utilities button:hover{color:var(--accent)}
+html body.studio-page #chat :is(.voice-status,#chat-status){order:3;flex:0 0 100%}
+@media(max-width:600px){
+ html body.studio-page #chat .tr-send-actions{gap:4px}
+ html body.studio-page #chat .tr-send-actions button{font-size:.75rem;padding:5px 7px}
+ html body.studio-page #chat .voice-playback{font-size:.75rem}
+ html body.studio-page #conversation article>.tr-ulu-answer{max-width:94%;padding:10px 12px}
+}

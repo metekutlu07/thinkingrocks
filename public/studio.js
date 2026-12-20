@@ -78,7 +78,7 @@ replay.onclick=()=>{
   if(!spokenAudio.hidden&&spokenAudio.getAttribute('src')&&!spokenAudio.error){if(spokenAudio.ended)spokenAudio.currentTime=0;spokenAudio.play().catch(()=>{playAnswer(latestAnswer())});return}
   playAnswer(latestAnswer())
 }
-function syncAutoplayLabel(){autoVoice.parentElement.title=autoVoice.checked?'Automatic spoken replies: on':'Automatic spoken replies: off';autoVoice.setAttribute('aria-label',autoVoice.checked?'Automatic spoken replies on':'Automatic spoken replies off')}
+function syncAutoplayLabel(){const label='Spoken answers: '+(autoVoice.checked?'On':'Off');autoVoice.parentElement.title=label;autoVoice.setAttribute('aria-label',label);autoVoice.parentElement.querySelector('.voice-playback-label').textContent=label}
 syncAutoplayLabel()
 autoVoice.addEventListener('change',()=>{
   syncAutoplayLabel()
@@ -94,8 +94,59 @@ function addPlayback(article, turn) {
   article.append(button)
 }
 
+
+// Safe, restrained Markdown rendering. Never interpret model output as HTML.
+function inlineMarkdown(parent,value){
+  const pattern=/(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
+  let start=0;
+  for(const match of value.matchAll(pattern)){
+    if(match.index>start)parent.append(document.createTextNode(value.slice(start,match.index)));
+    const token=match[0];let node;
+    if(token.startsWith('`'))node=element('code',token.slice(1,-1));
+    else if(token.startsWith('**')||token.startsWith('__'))node=element('strong',token.slice(2,-2));
+    else if(token.startsWith('[')){
+      const parts=token.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+      node=element('a',parts[1]);node.href=parts[2];node.target='_blank';node.rel='noopener noreferrer';
+    }else node=element('em',token.slice(1,-1));
+    parent.append(node);start=match.index+token.length;
+  }
+  if(start<value.length)parent.append(document.createTextNode(value.slice(start)));
+}
+function renderMarkdown(target,value){
+  const out=document.createDocumentFragment(),lines=String(value||'').replace(/\r\n?/g,'\n').split('\n');
+  let para=[],list=null,listType='',code=null;
+  function flush(){if(!para.length)return;const p=element('p');inlineMarkdown(p,para.join('\n'));out.append(p);para=[];}
+  function endList(){list=null;listType='';}
+  for(const line of lines){
+    if(/^\s*```/.test(line)){
+      flush();endList();
+      if(code){out.append(code.parentElement);code=null;}
+      else {const pre=element('pre');code=element('code');pre.append(code);}
+      continue;
+    }
+    if(code){code.textContent+=(code.textContent?'\n':'')+line;continue;}
+    const heading=line.match(/^\s*(#{1,6})\s+(.+)/),item=line.match(/^\s*([-*+]|\d+[.)])\s+(.+)/),quote=line.match(/^\s*>\s?(.*)/);
+    if(!line.trim()){flush();endList();continue;}
+    if(heading){flush();endList();const n=element('h'+Math.min(4,heading[1].length+1));inlineMarkdown(n,heading[2]);out.append(n);continue;}
+    if(item){flush();const t=/^\d/.test(item[1])?'ol':'ul';if(t!==listType){list=element(t);out.append(list);listType=t;}const li=element('li');inlineMarkdown(li,item[2]);list.append(li);continue;}
+    if(quote){flush();endList();const q=element('blockquote');inlineMarkdown(q,quote[1]);out.append(q);continue;}
+    if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){flush();endList();out.append(element('hr'));continue;}
+    endList();para.push(line);
+  }
+  if(code)out.append(code.parentElement);
+  flush();target.replaceChildren(out);
+}
+function makeStudioTurn(turn){
+  const row=renderTurn(turn);
+  const answer=element('div','','transcript tr-ulu-answer');
+  row.answer.replaceWith(answer);row.answer=answer;renderMarkdown(answer,turn.answer);
+  const thinking=element('div','','transcript thinking tr-studio-thinking');
+  row.thinking.replaceWith(thinking);row.thinking=thinking;renderMarkdown(thinking,turn.thinking);
+  return row;
+}
+
 function renderStudioTurn(turn) {
-  const row = renderTurn(turn)
+  const row = makeStudioTurn(turn)
   addPlayback(row.article, turn)
   return row.article
 }
@@ -115,12 +166,17 @@ function activate(session) {
     get('chat').inert=false
     setTimeout(()=>document.body.classList.remove('studio-revealed'),900)
   }
-  document.body.classList.add('studio-emerging')
-  document.body.classList.remove('studio-locked')
-  get('chat').inert=true
-  ulu.beginEntrance(reveal)
-  get('studio').hidden = false
-  for(const id of ['logout','show-ulu','show-notebook','show-collection','new-dialogue','menu-settings']) get(id).hidden=false
+  let returning=false;
+  try{returning=sessionStorage.getItem('tr-ulu-entrance-seen')==='1';sessionStorage.setItem('tr-ulu-entrance-seen','1')}catch{}
+  document.body.classList.remove('studio-locked');
+  get('studio').hidden=false;
+  for(const id of ['logout','show-ulu','show-notebook','show-collection','new-dialogue']) get(id).hidden=false;
+  if(returning){
+    document.body.classList.remove('studio-emerging','studio-revealed');
+    get('chat').inert=false;syncUlu();
+  }else{
+    document.body.classList.add('studio-emerging');get('chat').inert=true;ulu.beginEntrance(reveal);
+  }
 }
 
 function updateControls() {
@@ -196,6 +252,7 @@ function openEntry(entry) {
   voiceExpected = false; syncUlu()
   voice.close()
   active = { ...blankEntry(), ...entry }
+  rememberEntry()
   voice.setLatest(active.turns.at(-1)?.answer)
   narration.setLatest(active.turns.at(-1)?.answer)
   narration.clearReply()
@@ -283,21 +340,8 @@ function renderSources() {
   }
 }
 
-const studioMenu = get('studio-menu')
-document.addEventListener('pointerdown', event => {
-  if (studioMenu.open && !studioMenu.contains(event.target)) studioMenu.open = false
-}, true)
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && studioMenu.open) {
-    studioMenu.open = false
-    studioMenu.querySelector('summary').focus()
-  }
-})
-studioMenu.querySelector('nav').addEventListener('click', event => {
-  if (event.target.closest('button,a')) studioMenu.open = false
-})
 function switchView(collection, notebook = false) {
-  get('studio-menu').open = false
+  
   document.body.classList.remove('show-ulu-settings')
   if(collection) { voiceExpected = false; syncUlu() }
   if (collection) { voice.close(); narration.pause() }
@@ -350,7 +394,6 @@ async function renderStudies() {
   }
 }
 
-get('menu-settings').onclick = () => { switchView(false); document.body.classList.toggle('show-ulu-settings',true) }
 get('show-ulu').onclick = () => switchView(false)
 get('show-notebook').onclick = () => switchView(false, true)
 get('show-collection').onclick = () => switchView(true)
@@ -415,11 +458,11 @@ async function studyImage(file) {
 }
 
 get('attach-study').onclick = () => get('image-files').click()
-get('new-dialogue').onclick = () => { if(busy)return; get('studio-menu').open=false; get('new-entry').click(); switchView(false) }
+get('new-dialogue').onclick = () => { if(busy)return;  get('new-entry').click(); switchView(false) }
 get('save-dialogue').onclick = async () => { if(busy)return; setBusy(true); try { await saveDialogue(); chatStatus('') } catch(error){chatStatus('Not saved: '+error.message)} finally{setBusy(false)} }
 async function saveDialogue(){
   if(!active.title.trim()){active.title=(active.turns[0]?.question || 'Dialogue with Ulu').slice(0,160);get('title').value=active.title}
-  const entry=await api('entries',active);active={...blankEntry(),...entry};dirty=false;get('save-dialogue').hidden=true;updateControls();try{await refreshEntries()}catch{/* Saved successfully; refresh later. */}
+  const entry=await api('entries',active);active={...blankEntry(),...entry};rememberEntry();dirty=false;get('save-dialogue').hidden=true;updateControls();try{await refreshEntries()}catch{/* Saved successfully; refresh later. */}
 }
 get('image-files').onchange = async event => {
   const files = Array.from(event.target.files)
@@ -438,14 +481,19 @@ get('image-files').onchange = async event => {
   finally { renderImages(); setBusy(false) }
 }
 
+function rememberEntry(){try{if(active.id)sessionStorage.setItem('tr-ulu-last-entry',active.id);else sessionStorage.removeItem('tr-ulu-last-entry')}catch{}}
+async function restoreEntry(){
+  let id;try{id=sessionStorage.getItem('tr-ulu-last-entry')}catch{}
+  if(!id||!entryIndex.some(entry=>entry.id===id))return;
+  try{openEntry(await api('entries?id='+encodeURIComponent(id)));get('conversation').scrollTop=get('conversation').scrollHeight}catch{}
+}
 async function start() {
   if(document.body.dataset.shell==='true')return;
-  if(new URLSearchParams(location.search).get('enter')==='1'){get('login').hidden=false;return}
   try {
     activate(await api('session'))
-    await refreshEntries()
+    await refreshEntries();await restoreEntry()
   } catch (error) {
-    if (get('studio').hidden) get('login').hidden = false
+    if (get('studio').hidden) {try{sessionStorage.removeItem('tr-ulu-entrance-seen');sessionStorage.removeItem('tr-ulu-last-entry')}catch{}get('login').hidden = false}
     else status(error.message)
   }
 }
@@ -459,7 +507,7 @@ get('login').onsubmit = async event => {
     get('password').value = ''
     if(new URLSearchParams(location.search).has('enter'))history.replaceState(null,'','/studio/')
     status('')
-    await refreshEntries()
+    await refreshEntries();await restoreEntry()
   } catch (error) { status(error.message) }
   finally { button.disabled = false }
 }
@@ -469,6 +517,7 @@ get('logout').onclick = async () => {
   try {
     voice.close()
     await api('logout', {})
+    try{sessionStorage.removeItem('tr-ulu-entrance-seen');sessionStorage.removeItem('tr-ulu-last-entry')}catch{}
     dirty = false
     if(document.body.dataset.shell==='true'){openEntry(blankEntry());entryIndex=[];publications.clear();sourceShelf.clear();renderSources();get('entries').replaceChildren();get('study-collection').replaceChildren();document.dispatchEvent(new Event('studio-signed-out'))}else location.reload()
   } catch (error) { status(error.message) }
@@ -492,13 +541,13 @@ get('reset').onclick = () => {
 get('chat').onsubmit = async event => {
   event.preventDefault()
   if (busy || voice.recording) return
-  if (active.turns.length >= 80) { chatStatus('This dialogue is full. Start another from the menu.'); return }
+  if (active.turns.length >= 80) { chatStatus('This dialogue is full. Start a new dialogue.'); return }
   const question = get('question').value.trim()
   if (!question) return
   const material = (get('use-material').checked || active.images.length) && (active.notes.trim() || active.images.length)
     ? { notes: active.notes, images: active.images } : undefined
   const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material) }
-  const row = renderTurn(turn)
+  const row = makeStudioTurn(turn)
   voice.stopSpeaking()
   narration.pause()
   const replyVoiceLocale = autoVoice.checked && !preferDevicePlayback ? narration.prepareReply(voice.spokenLocale || get('voice-locale').value) : ''
@@ -521,20 +570,20 @@ get('chat').onsubmit = async event => {
         findRelated: get('find-related').checked, excludeId: material ? active.id : undefined
       })
     })
-    let startedThinking = false
+    let startedThinking = false, paintFrame = 0;
+    const paint = () => { paintFrame=0; renderMarkdown(row.thinking,turn.thinking);renderMarkdown(row.answer,turn.answer);get('conversation').scrollTop=get('conversation').scrollHeight; };
     await streamReply(response, delta => {
       if (delta.reasoning_content) {
         turn.thinking += delta.reasoning_content
         row.details.hidden = false
         if (!startedThinking) { row.details.open = !get('notebook-view').classList.contains('ulu-mode'); startedThinking = true }
-        row.thinking.textContent = turn.thinking
       }
       if (delta.content) {
         turn.answer += delta.content
-        row.answer.textContent = turn.answer
       }
-      get('conversation').scrollTop = get('conversation').scrollHeight
+      if(!paintFrame)paintFrame=requestAnimationFrame(paint);
     })
+    if(paintFrame)cancelAnimationFrame(paintFrame);paint();
     if (!turn.answer.trim()) throw new Error('Ulu returned an empty answer. Try a shorter prompt.')
     turn.model = response.headers.get('X-Qwen-Model') || model
     try {
@@ -578,6 +627,7 @@ get('save').onsubmit = async event => {
   try {
     const entry = await api('entries', active)
     active = { ...blankEntry(), ...entry }
+    rememberEntry();
     dirty = false
     await refreshEntries()
     status(publications.has(entry.id) ? 'Draft saved. The public copy is unchanged.' : 'Private draft saved.')
@@ -627,13 +677,17 @@ get('unpublish').onclick = () => publish(false)
 await start()
 
 if(document.body.dataset.shell==='true'){
- document.addEventListener('studio-access',()=>{
-  document.body.className='studio-page studio-locked';
-  get('studio-menu').open=false;get('studio').hidden=true;get('login').hidden=false;get('password').value='';status('');
-  switchView(false);
+ document.addEventListener('studio-access',async()=>{
+  get('password').value='';status('');get('login').hidden=true;get('studio').hidden=true;
+  try{
+    const session=await api('session');activate(session);await refreshEntries();if(!active.id&&!dirty)await restoreEntry();
+  }catch{
+    document.body.className='studio-page studio-locked';get('studio').hidden=true;get('login').hidden=false;switchView(false);
+    try{sessionStorage.removeItem('tr-ulu-entrance-seen');sessionStorage.removeItem('tr-ulu-last-entry')}catch{}
+  }
  });
  document.addEventListener('studio-leave',event=>{
   if(busy||!canLeave()){event.preventDefault();return}
-  voice.close();narration.pause();get('studio-menu').open=false;
+  voice.close();narration.pause();
  });
 }

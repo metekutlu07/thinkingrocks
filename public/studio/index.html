@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Thinking Rocks · Studio</title>
-  <link rel="stylesheet" href="/style.css?v=voicefix4">
-  <script type="module" src="/studio.js?v=voicefix4"></script>
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/thinking-rocks-app-icons/public/icons/ulu-180.png"><link rel="apple-touch-icon" sizes="167x167" href="/assets/thinking-rocks-app-icons/public/icons/ulu-167.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/thinking-rocks-app-icons/public/icons/ulu-32.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="stylesheet" href="/horizon-menu.css?v=10"><link rel="stylesheet" href="/studio-threshold.css?v=4"><link rel="stylesheet" href="https://use.typekit.net/pcf8tiy.css"><script type="module" src="/studio-public-menu.js?v=3"></script><link rel="stylesheet" href="/page-transitions.css?v=7"><link rel="stylesheet" href="/public-settings.css?v=4"><script type="module" src="/public-settings.js?v=3"></script></head>
+  <link rel="stylesheet" href="/style.css?v=studio6">
+  <script type="module" src="/studio.js?v=studio6"></script>
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/thinking-rocks-app-icons/public/icons/ulu-180.png"><link rel="apple-touch-icon" sizes="167x167" href="/assets/thinking-rocks-app-icons/public/icons/ulu-167.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/thinking-rocks-app-icons/public/icons/ulu-32.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="stylesheet" href="/horizon-menu.css?v=10"><link rel="stylesheet" href="/studio-threshold.css?v=5"><link rel="stylesheet" href="https://use.typekit.net/pcf8tiy.css"><script type="module" src="/studio-public-menu.js?v=3"></script><link rel="stylesheet" href="/page-transitions.css?v=7"><link rel="stylesheet" href="/public-settings.css?v=4"><script type="module" src="/public-settings.js?v=3"></script></head>
 <body class="studio-page studio-locked">
   <main>
-    <header class="studio-header">
-      <div><h1 aria-label="Thinking Rocks"><span class="tr-brand-glyphs" aria-hidden="true">ᎢᏲᎥᏁᏥᎥᏁᎶ ᎡᎾᏟᏥᎦ</span></h1><p class="meta">A dialogue with matter</p></div>
-      <details id="studio-menu" class="studio-menu"><summary aria-label="Studio tools"><span class="tr-studio-tools-label">Studio tools</span><svg class="tr-horizon-icon" viewBox="0 0 100 80" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path class="tr-ridge-a" d="M17 23 L31 19 L45 7 L58 19 L67 13 L77 20 L83 23"/><path class="tr-ridge-b" d="M11 45 L28 38 L35 42 L48 29 L64 44 L72 37 L83 43 L89 45"/><path class="tr-ridge-c" d="M8 67 L19 65 L32 56 L47 65 L63 56 L78 65 L92 67"/></svg></summary><nav aria-label="Studio navigation"><button id="show-ulu" type="button" aria-pressed="true" hidden>Ulu</button><button id="show-notebook" type="button" aria-pressed="false" hidden>Notebook</button><button id="show-collection" type="button" aria-pressed="false" hidden>Collection</button><a href="/">Public archive</a><a href="/controls">Controls</a><button type="button" id="new-dialogue" hidden>New dialogue</button><button type="button" id="menu-settings" hidden>Settings</button><button type="button" id="logout" hidden>Sign out</button></nav></details>
+    <header class="studio-header tr-workspace-header">
+      <nav id="studio-menu" class="tr-workspace-nav" aria-label="Studio workspace">
+        <div class="tr-workspace-tabs"><button id="show-ulu" type="button" aria-pressed="true" hidden>Ulu</button><button id="show-notebook" type="button" aria-pressed="false" hidden>Notebook</button><button id="show-collection" type="button" aria-pressed="false" hidden>Collection</button></div>
+        <div class="tr-workspace-actions"><button type="button" id="new-dialogue" hidden>＋ New dialogue</button><button type="button" id="logout" hidden>Sign out</button></div>
+      </nav>
     </header>
     <header class="tr-studio-public"><a class="tr-threshold-wordmark" href="/" aria-label="Thinking Rocks"><span class="tr-brand-glyphs" aria-hidden="true">ᎢᏲᎥᏁᏥᎥᏁᎶ ᎡᎾᏟᏥᎦ</span></a><nav class="tr-threshold-desktop" aria-label="Main navigation"><a href="/" data-threshold-desktop="home">Home</a><a href="/project" data-threshold-desktop="project">Project</a><a href="/appalachian-diaries" data-threshold-desktop="archive">Appalachian Diaries</a><a href="/mineral-atlas" data-threshold-desktop="atlas">Mineral Atlas</a><a href="/studio/" data-threshold-desktop="studio" aria-current="page">Ulu Studio</a><a href="#settings" data-threshold-desktop="controls">Settings</a></nav><div class="tr-threshold-menu" id="tr-threshold-menu"><button type="button" class="tr-threshold-toggle" id="tr-threshold-toggle" aria-label="Menu" aria-expanded="false" aria-controls="tr-threshold-panel"><svg class="tr-horizon-icon" viewBox="0 0 100 80" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path class="tr-ridge-a" d="M17 23 L31 19 L45 7 L58 19 L67 13 L77 20 L83 23"/><path class="tr-ridge-b" d="M11 45 L28 38 L35 42 L48 29 L64 44 L72 37 L83 43 L89 45"/><path class="tr-ridge-c" d="M8 67 L19 65 L32 56 L47 65 L63 56 L78 65 L92 67"/></svg></button><nav id="tr-threshold-panel" aria-label="Public navigation" hidden><a href="/" data-threshold-label="home">Home</a><a href="/project" data-threshold-label="project">Project</a><a href="/appalachian-diaries" data-threshold-label="archive">Appalachian Diaries</a><a href="/mineral-atlas" data-threshold-label="atlas">Mineral Atlas</a><a href="/studio/" data-threshold-label="studio" aria-current="page">Ulu Studio</a><a href="#settings" data-threshold-label="controls">Settings</a><div class="tr-threshold-divider"></div><button type="button" id="tr-threshold-sound" aria-pressed="false">Sound: Off</button><button type="button" id="tr-threshold-language" aria-expanded="false" aria-controls="tr-threshold-languages">Language: English</button><div id="tr-threshold-languages" hidden><button type="button" data-threshold-lang="en" lang="en">English</button><button type="button" data-threshold-lang="fr" lang="fr">Français</button><button type="button" data-threshold-lang="tr" lang="tr">Türkçe</button><button type="button" data-threshold-lang="zh" lang="zh">中文</button></div></nav></div></header>
     <form id="login" hidden>
@@ -89,10 +91,8 @@
         <div id="sources" class="sources" hidden></div>
         <form id="chat">
           <div class="voice-toolbar" id="voice-toolbar" aria-label="Voice controls">
-            <button type="button" class="voice-mic" id="voice-mic" aria-pressed="false">
-              <span class="mic-symbol" aria-hidden="true"></span><span class="voice-label">Speak</span>
-            </button>
-            <label class="voice-playback" title="Automatic spoken replies"><input id="voice-autoplay" type="checkbox" checked aria-label="Automatic spoken replies"><svg class="sound-symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span class="voice-playback-label">Speak replies</span></label><button type="button" id="ulu-replay" hidden aria-label="Play Ulu’s reply" title="Play Ulu’s reply">Play reply</button>
+            
+            <label class="voice-playback" title="Automatic spoken replies"><input id="voice-autoplay" type="checkbox" checked aria-label="Automatic spoken replies"><svg class="sound-symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span class="voice-playback-label">Spoken answers: On</span></label><button type="button" id="ulu-replay" hidden aria-label="Play Ulu’s reply" title="Play Ulu’s reply">Play reply</button>
             <button type="button" id="reply-voice" hidden>Reply voice · Ethan</button>
             <button type="button" id="voice-play" hidden>▶ Play reply</button>
             <button type="button" id="voice-stop" hidden>Stop audio</button>
@@ -111,14 +111,16 @@
           <div id="chat-images" class="chat-images"></div>
           <label class="context research-option"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
           <label class="context research-option"><input id="find-related" type="checkbox"> Find related entries in my archive</label>
-          <div class="actions">
+          <div class="actions tr-send-actions">
             <button type="button" id="attach-study" aria-label="Attach image" title="Attach image">＋ Image</button>
             <button type="button" id="save-dialogue" hidden>Retry saving</button>
 
+            <button type="button" class="voice-mic" id="voice-mic" aria-pressed="false">
+              <span class="mic-symbol" aria-hidden="true"></span><span class="voice-label">Speak</span>
+            </button>
             <button class="primary" id="send-question">Send ↑</button>
-            <button type="button" id="suggest">Suggest an experiment</button>
-            <button type="button" id="reset">Clear</button>
           </div>
+          <div class="tr-chat-utilities"><button type="button" id="suggest">Suggest an experiment</button><button type="button" id="reset">Clear dialogue</button></div>
           <p class="meta" id="chat-status" role="status"></p>
         </form></div>
         <details id="narration" class="narration" hidden>
