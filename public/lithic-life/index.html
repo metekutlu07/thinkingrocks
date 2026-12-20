@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000"><meta name="robots" content="noindex,nofollow"><title>Lithic Life | Thinking Rocks</title><link rel="stylesheet" href="/lithic-life/lab.css?v=1"></head>
+<body><header><a href="/experiments">← Experiments</a><a href="/project">Thinking Rocks ↗</a></header>
+<main><h1>Lithic Life</h1><p class="intro">An evolving digital weave. Original geometric motifs inspired by basketry and beadwork meet Conway’s cellular automaton. Patterns grow, fragment, collide and generate new forms.</p>
+<div class="stage"><canvas id="life-canvas" width="112" height="54" aria-label="Living geometric pixel patterns"></canvas></div>
+<div class="readout"><span>Generation <b id="generation">0</b></span><span>Living cells <b id="population">0</b></span><span id="dimensions"></span></div>
+<div class="toolbar"><button id="pause">Pause</button><button id="step">Step</button><button id="restart">Restart</button><button id="new">New seed</button><button id="clear">Clear</button></div>
+<section class="controls" aria-label="Simulation settings">
+<label>Rules<select id="mode"><option value="weave">Lithic weave</option><option value="conway">Conway (B3/S23)</option></select></label>
+<label>Seed pattern<select id="pattern"><option value="mixed">Mixed motifs</option><option value="rosette">Rosette</option><option value="diamond">Diamond</option><option value="chevron">Chevron</option><option value="stairs">Stepped figure</option><option value="archive">Lithic Weaving VII</option></select></label>
+<label>Speed <output id="rate">8 generations/s</output><input id="speed" type="range" min="1" max="20" value="8" step="1"></label>
+<div class="checks"><label><input id="regenerate" type="checkbox" checked> Regenerate motifs</label><label><input id="symmetry" type="checkbox" checked> Paired seeds</label></div>
+<label>Insert pattern<select id="insert"><option value="glider">Glider</option><option value="ship">Spaceship</option><option value="oscillator">Pulsar</option><option value="rosette">Rosette</option><option value="diamond">Diamond</option><option value="chevron">Chevron</option><option value="stairs">Stepped figure</option><option value="archive">Lithic Weaving VII</option></select></label>
+<p class="hint">Click or tap the field to introduce a pattern.</p>
+</section>
+<p class="note">Lithic weave briefly preserves the geometry of new motifs, then releases them into Conway's rules. Conway mode removes these constraints. Regeneration is optional; colour is inherited from neighbouring cells.</p>
+<footer>Mete Kutlu · 2026</footer></main>
+<script type="module" src="/lithic-life/lab.js?v=1"></script></body></html>

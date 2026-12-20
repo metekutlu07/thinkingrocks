@@ -1,0 +1,22 @@
+import { mountLithicLife } from './engine.js?v=1';
+const $=id=>document.getElementById(id);
+const canvas=$('life-canvas');
+let seed=20261220;
+const life=mountLithicLife(canvas,{lab:true,onFrame:w=>{
+  $('generation').textContent=w.generation;
+  $('population').textContent=w.live;
+  $('dimensions').textContent=w.w+' × '+w.h;
+}});
+const sync=()=>{$('pause').textContent=life.paused?'Play':'Pause';$('pause').setAttribute('aria-pressed',String(life.paused));};
+sync();
+$('pause').onclick=()=>{life.toggle();sync();};
+$('step').onclick=()=>{life.step();sync();};
+$('restart').onclick=()=>life.restart(seed);
+$('new').onclick=()=>{seed=(Math.random()*4294967296)>>>0;life.restart(seed);};
+$('clear').onclick=()=>life.clear();
+$('speed').oninput=e=>{life.setSpeed(e.target.value);$('rate').textContent=e.target.value+' generations/s';};
+$('mode').onchange=e=>{const woven=e.target.value==='weave';life.setMode(e.target.value);$('regenerate').checked=woven;life.setRegeneration(woven);life.restart(seed);};
+$('pattern').onchange=e=>{life.setPattern(e.target.value);life.restart(seed);};
+$('regenerate').onchange=e=>life.setRegeneration(e.target.checked);
+$('symmetry').onchange=e=>life.setSymmetry(e.target.checked);
+canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect(),w=life.world;if(!w)return;life.add(Math.min(w.w-1,Math.floor((e.clientX-r.left)/r.width*w.w)),Math.min(w.h-1,Math.floor((e.clientY-r.top)/r.height*w.h)),$('insert').value);});
