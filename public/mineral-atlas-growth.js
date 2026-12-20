@@ -1,4 +1,4 @@
-import {setAtlasSample} from '/public-soundtrack.js?v=3';
+import {setAtlasSample} from '/public-soundtrack.js?v=4';
 import { specimens, formulas } from '/mineral-map.js?v=1';
 import { createPaletteRenderer } from '/mineral-palette-renderer.js?v=1';
 const catalogue=[
@@ -784,7 +784,7 @@ export function installMineralAtlas(root,experiment=null){
   }else hudKey='';
  }
  function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!root.hidden)render()})}
- let pointerFrame=0,readingTimer=0,lastReading=-Infinity;
+ let pointerFrame=0,readingTimer=0,lastReading=-Infinity,lastSoundReading=-Infinity;
  function readings(){
   if(swap||!pixels||entryPending||entryStarted!==null&&!root.classList.contains('tr-atlas-data-ready'))return;
   const interval=desktopOptics.matches?(auxBusy()?350:180):65;
@@ -800,6 +800,8 @@ export function installMineralAtlas(root,experiment=null){
    canvas.classList.toggle('is-sampling',inside);
    if(inside){
     lastOpticalMotion=performance.now();px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);
+    // Cheap audio-only sampling, independent of the heavier palette and labels.
+    const audioNow=performance.now();if(audioNow-lastSoundReading>=90&&localStorage.getItem('tr-sound')==='on'){lastSoundReading=audioNow;setAtlasSample({rgb:color(px,py)})}
     if(!desktopOptics.matches){selected=nearest(px,py);if(selected>=0)markerGroup=selected}
     experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||event.pointerType==='touch',true);
    }else experiment?.hover?.(null,null,false,true);

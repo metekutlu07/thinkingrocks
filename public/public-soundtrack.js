@@ -1,5 +1,5 @@
 // Route-aware music: fixed soundtrack on public pages, interactive Lithic Breath in the Atlas.
-import {startAtlasSound,fadeAtlasSound,stopAtlasSound,setAtlasSample,atlasSoundStatus} from '/mineral-atlas-sound.js?v=2';
+import {startAtlasSound,fadeAtlasSound,stopAtlasSound,setAtlasSample,atlasSoundStatus} from '/mineral-atlas-sound.js?v=3';
 export {setAtlasSample};
 let audio,homeCtx,homeGain,installed=false,mode='',homeTimer=0,homeRamp=0,routeReady=!document.documentElement.classList.contains('tr-route-boot'),routeLeaving=false;
 function enabled(){return localStorage.getItem('tr-sound')==='on'}

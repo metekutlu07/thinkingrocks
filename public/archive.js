@@ -1,4 +1,4 @@
-import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=3";
+import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=4";
 installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
 import { installMineralAtlas } from '/mineral-atlas.js?v=5';
@@ -83,7 +83,7 @@ import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
-import { opticalLab } from "./optics.js?v=27";
+import { opticalLab } from "./optics.js?v=28";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
