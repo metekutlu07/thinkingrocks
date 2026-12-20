@@ -1,4 +1,4 @@
-import {setAtlasSample,atlasWaveform,atlasSoundStatus} from '/public-soundtrack.js?v=6';
+import {setAtlasSample,setAtlasPresence,atlasWaveform,atlasSoundStatus} from '/public-soundtrack.js?v=7';
 import { specimens, formulas } from '/mineral-map.js?v=1';
 import { createPaletteRenderer } from '/mineral-palette-renderer.js?v=1';
 const catalogue=[
@@ -58,6 +58,8 @@ export function installMineralAtlas(root,experiment=null){
  const entryClasses=['tr-atlas-entering','tr-atlas-running','tr-atlas-lines-ready','tr-atlas-labels-ready','tr-atlas-object-ready','tr-atlas-data-ready'];
  const clearEntry=()=>{entryPending=false;entryStarted=null;entryElapsed=entryLastFrame=0;root.style.removeProperty('--atlas-frame-first');root.style.removeProperty('--atlas-frame-last');root.classList.remove(...entryClasses);setFrameProgress(1,1)};
  if(reducedMotion.matches)root.classList.remove('tr-atlas-entering');
+ let cursorPoint=null,samplingImage=false;root.dataset.atlasSampling='empty';
+ function samplePresence(inside){inside=!!inside;if(samplingImage===inside)return;samplingImage=inside;root.dataset.atlasSampling=inside?'image':'empty';setAtlasPresence(inside);if(!inside){clearTimeout(readingTimer);readingTimer=0}}
  let index=0,request=0,loaded=false,photo=null,pixels=null,px=0,py=0,selected=-1,pinned=-1,markers=false,markerGroup=-1,rect=null,frame=0,lastPointer=null,touchStart=null,touchDragged=false,lastTouchEnd=0;
 
  // The optical display is independent of the measurement plane and sampled colours.
@@ -690,14 +692,14 @@ export function installMineralAtlas(root,experiment=null){
   const {w,h,x,y,iw,ih}=rect,dp=Math.min(devicePixelRatio||1,desktopOptics.matches?1:fallbackLens?1:1.5),cw=Math.round(w*dp),ch=Math.round(h*dp);
   if(cursorLayer.width!==cw||cursorLayer.height!==ch){cursorLayer.width=cw;cursorLayer.height=ch}
   const cc=cursorCtx;cc.setTransform(cw/w,0,0,ch/h,0,0);cc.clearRect(0,0,w,h);
-  if(!photo||!pixels||!iw||!ih||entryPending||(entryStarted!==null&&entryElapsed<ENTRY_DURATION))return;
+  if(!photo||!pixels||!iw||!ih||!cursorPoint||entryPending||(entryStarted!==null&&entryElapsed<ENTRY_DURATION))return;
   const alpha=swap?clamp(1-(performance.now()-swap.startedAt)/600,0,1):guideInAt?clamp((performance.now()-guideInAt)/700,0,1):1;
   if(!alpha)return;
   const box=cursorBox||canvas.getBoundingClientRect(),map=(a,b)=>stageProjected?localPoint(box,a,b):[a,b];
   const move=(a,b)=>cc.moveTo(...map(a,b)),to=(a,b)=>cc.lineTo(...map(a,b));
   const segment=(a,b,c,d)=>{move(a,b);const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/16));for(let i=1;i<=n;i++)to(a+(c-a)*i/n,b+(d-b)*i/n)};
-  if(!swap)experiment?.drawHover?.(cc,x,y,iw,ih,alpha,map,[index,x,y,iw,ih,box.left,box.top,lensRect.width,lensRect.height,lensInterior,stageProjected].join('/'));
-  const a=x+px/sample.width*iw,b=y+py/sample.height*ih,half=halfRegion(),corner=half*22/70;
+  if(!swap&&samplingImage)experiment?.drawHover?.(cc,x,y,iw,ih,alpha,map,[index,x,y,iw,ih,box.left,box.top,lensRect.width,lensRect.height,lensInterior,stageProjected].join('/'));
+  const a=clamp(cursorPoint.u,0,1)*w,b=clamp(cursorPoint.v,0,1)*h,half=halfRegion(),corner=half*22/70;
   cc.save();cc.globalAlpha=alpha;cc.strokeStyle='rgba(255,255,255,.85)';cc.lineWidth=.8;cc.setLineDash([3,3]);cc.beginPath();
   const topEdge=rect.topAt(a),bottomEdge=rect.bottomAt(a),leftEdge=rect.leftAt(b),rightEdge=rect.rightAt(b);
   if(b-half>topEdge)segment(a,topEdge,a,b-half);if(b+half<bottomEdge)segment(a,b+half,a,bottomEdge);
@@ -707,7 +709,7 @@ export function installMineralAtlas(root,experiment=null){
   for(const d of [-1,1]){move(a+d*3,b);to(a+d*10,b);move(a,b+d*3);to(a,b+d*10)}cc.stroke();
   cc.font='9px ui-monospace,monospace';cc.fillStyle='#fff';cc.textAlign='left';cc.textBaseline='top';
   const tx=clamp(a+half+5,rect.left,w-rect.right-100),ty=clamp(b+half+5,rect.top,h-rect.bottom-12),p=map(tx,ty),q=map(tx+1,ty);
-  cc.save();cc.translate(...p);cc.rotate(Math.atan2(q[1]-p[1],q[0]-p[0]));cc.fillText(position(px,py),0,0);cc.restore();
+  cc.save();cc.translate(...p);cc.rotate(Math.atan2(q[1]-p[1],q[0]-p[0]));if(samplingImage)cc.fillText(position(px,py),0,0);cc.restore();
   const bottomBase=Math.min(rect.bottomAt(a-4),bottomEdge,rect.bottomAt(a+4)),rightBase=Math.min(rect.rightAt(b-4),rightEdge,rect.rightAt(b+4));
   cc.beginPath();move(a,bottomBase-11);to(a-4,bottomBase);to(a+4,bottomBase);cc.closePath();cc.fill();
   cc.beginPath();move(rightBase-11,b);to(rightBase,b-4);to(rightBase,b+4);cc.closePath();cc.fill();cc.restore();
@@ -772,7 +774,7 @@ export function installMineralAtlas(root,experiment=null){
  function updateHUD(){
   const hud=$('#atlas-chunk-label'),info=experiment?.hoverInfo?.();setElements(info?.name);
    // Only update musical targets at the existing readout cadence, never per animation frame.
-   if(localStorage.getItem('tr-sound')==='on'&&cellColors.length){
+   if(samplingImage&&localStorage.getItem('tr-sound')==='on'&&cellColors.length){
     let brightness=0,saturation=0,warmth=0,sum2=0,n=0;
     for(let i=0;i<cellColors.length;i+=8){const [r,g,b]=cellColors[i],max=Math.max(r,g,b),min=Math.min(r,g,b),l=(.2126*r+.7152*g+.0722*b)/255;brightness+=l;sum2+=l*l;saturation+=max?(max-min)/max:0;warmth+=(r-b+255)/510;n++}
     const mean=brightness/n;setAtlasSample({rgb:color(px,py),name:info?.name||def()[selected]?.name||'',brightness:mean,saturation:saturation/n,warmth:warmth/n,contrast:Math.min(1,Math.sqrt(Math.max(0,sum2/n-mean*mean))*3.3)});
@@ -786,7 +788,7 @@ export function installMineralAtlas(root,experiment=null){
  function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!root.hidden)render()})}
  let pointerFrame=0,readingTimer=0,lastReading=-Infinity,lastSoundReading=-Infinity;
  function readings(){
-  if(swap||!pixels||entryPending||entryStarted!==null&&!root.classList.contains('tr-atlas-data-ready'))return;
+  if(!samplingImage||swap||!pixels||entryPending||entryStarted!==null&&!root.classList.contains('tr-atlas-data-ready'))return;
   const interval=desktopOptics.matches?(auxBusy()?350:180):65;
   if(performance.now()-lastReading<interval){if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},interval);return}
   lastReading=performance.now();if(desktopOptics.matches){selected=nearest(px,py);if(selected>=0)markerGroup=selected}drawPalette();material();updateHUD();
@@ -796,47 +798,56 @@ export function installMineralAtlas(root,experiment=null){
    pointerFrame=0;if(root.hidden||swap||!photo||!rect||!lastPointer)return;
    observePointerFrame(performance.now());const event=lastPointer;lastPointer=null;
    const p=event.leave?null:opticalPoint(event),box=cursorBox||canvas.getBoundingClientRect(),u=p?p.x-box.left:-Infinity,v=p?p.y-box.top:-Infinity;
-   const inside=u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih;
+   const inField=!!p&&u>=0&&u<=rect.w&&v>=0&&v<=rect.h;
+   cursorPoint=inField?{u:u/rect.w,v:v/rect.h}:null;
+   const inside=inField&&u>=rect.x&&u<=rect.x+rect.iw&&v>=rect.y&&v<=rect.y+rect.ih&&!entryPending&&(entryStarted===null||entryElapsed>=ENTRY_DURATION);
+   const entered=inside&&!samplingImage;
    canvas.classList.toggle('is-sampling',inside);
    if(inside){
     lastOpticalMotion=performance.now();px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);
     // Cheap audio-only sampling, independent of the heavier palette and labels.
-    const audioNow=performance.now();if(audioNow-lastSoundReading>=90&&localStorage.getItem('tr-sound')==='on'){lastSoundReading=audioNow;setAtlasSample({rgb:color(px,py)})}
+    const audioNow=performance.now();if(entered||audioNow-lastSoundReading>=90){lastSoundReading=audioNow;setAtlasSample({rgb:color(px,py)})}
     if(!desktopOptics.matches){selected=nearest(px,py);if(selected>=0)markerGroup=selected}
     experiment?.hover?.((u-rect.x)/rect.iw,(v-rect.y)/rect.ih,mobile.matches||event.pointerType==='touch',true);
    }else experiment?.hover?.(null,null,false,true);
+   samplePresence(inside);
    drawCursor();if(inside){if(!entryPending&&(entryStarted===null||root.classList.contains('tr-atlas-data-ready')))drawPalette(false);if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},desktopOptics.matches?50:0)}else updateHUD();if(markers)queue();
   })
  }
  // The waveform samples the active audio output at 10 Hz, independent of cursor rendering.
  const sonic=$('#atlas-sonic-toggle'),wave=$('#atlas-sonic-wave'),waveCtx=wave?.getContext('2d');
  if(sonic&&waveCtx){
-  const refreshSonic=()=>{const on=localStorage.getItem('tr-sound')==='on';sonic.setAttribute('aria-pressed',String(on));sonic.setAttribute('aria-label',on?'Mineral music: on. Turn off.':'Mineral music: off. Turn on.');};
+  const refreshSonic=()=>{const on=localStorage.getItem('tr-sound')==='on';sonic.setAttribute('aria-pressed',String(on));sonic.setAttribute('aria-label',on?'Mineral resonance: on. Turn off.':'Mineral resonance: off. Turn on.');};
   sonic.addEventListener('click',()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refreshSonic();document.dispatchEvent(new Event('public-preferences'))});
   document.addEventListener('public-preferences',refreshSonic);window.addEventListener('storage',refreshSonic);refreshSonic();
-  const drawSonic=()=>{if(document.hidden)return;const on=sonic.getAttribute('aria-pressed')==='true',data=on?atlasWaveform():null,w=wave.width,h=wave.height;waveCtx.clearRect(0,0,w,h);waveCtx.lineWidth=1.5;waveCtx.strokeStyle=on?'#c5a5ef':'#666';waveCtx.beginPath();
-   if(data&&atlasSoundStatus().active){const step=Math.max(1,Math.floor(data.length/64));for(let j=0;j<64;j++){const v=data[j*step]??128,x=j*(w-2)/63+1,y=h/2-(v-128)/128*(h/2-2);if(j)waveCtx.lineTo(x,y);else waveCtx.moveTo(x,y)}}else{waveCtx.moveTo(1,h/2);waveCtx.lineTo(w-1,h/2)}waveCtx.stroke();};
+  let previousShade='';const tempo=$('#atlas-sonic-tempo'),signalColours={red:'#f45555',orange:'#f2a04b',yellow:'#f5e363',green:'#60cf91',cyan:'#58e5e9',blue:'#6789ef',violet:'#b38af6',pink:'#e984c9',white:'#eaeaea',black:'#777b90'};
+  const drawSonic=()=>{if(document.hidden)return;const on=sonic.getAttribute('aria-pressed')==='true',audio=atlasSoundStatus(),data=on?atlasWaveform():null,w=wave.width,h=wave.height,live=on&&samplingImage&&audio.active&&audio.context==='running';
+   const shade=live?(signalColours[audio.profile?.mode]||'#b38af6'):'#777';const readout=live&&audio.profile?.bpm?audio.profile.bpm+' BPM':'— BPM';
+   if(tempo&&tempo.textContent!==readout)tempo.textContent=readout;if(previousShade!==shade){previousShade=shade;sonic.style.color=shade}
+   waveCtx.clearRect(0,0,w,h);waveCtx.lineWidth=1.5;waveCtx.strokeStyle=shade;waveCtx.beginPath();
+   if(data&&audio.active){const step=Math.max(1,Math.floor(data.length/64));for(let j=0;j<64;j++){const v=data[j*step]??128,x=j*(w-2)/63+1,y=h/2-(v-128)/128*(h/2-2);if(j)waveCtx.lineTo(x,y);else waveCtx.moveTo(x,y)}}else{waveCtx.moveTo(1,h/2);waveCtx.lineTo(w-1,h/2)}waveCtx.stroke();};
   const waveTimer=setInterval(drawSonic,100);window.addEventListener('pagehide',()=>clearInterval(waveTimer),{once:true});drawSonic();
  }
  const hint=$('.tr-instrument-hint');const hintInput=hint?.querySelector('span');if(hintInput){const updateHintInput=()=>{hintInput.textContent=desktopOptics.matches?'Move the cursor across the mineral image':'Tap the mineral image';scheduleGeometry()};desktopOptics.addEventListener?.('change',updateHintInput);updateHintInput()}
  let hintShown=false,hintDismissed=false;
  const showHint=()=>{if(!hintDismissed&&!hintShown){hintShown=true;hint.classList.add('is-hint-visible')}};
  const hideHint=()=>{if(hintShown){hintDismissed=true;hint.classList.remove('is-hint-visible')}};
+ canvas.addEventListener('pointerenter',move,{passive:true});
  canvas.addEventListener('pointermove',hideHint,{passive:true});
  canvas.addEventListener('pointerdown',hideHint,{passive:true});
  canvas.addEventListener('keydown',hideHint);
  function clearRegion(){if(swap)return;lastPointer=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.clearRegion?.();$('#atlas-chunk-label').hidden=true;queue()}
  function move(e){if(swap||!photo||!rect)return;lastPointer={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType};queuePointer()}
- canvas.addEventListener('pointerleave',e=>{canvas.classList.remove('is-sampling');if(e.pointerType!=='touch'){lastPointer={leave:true};queuePointer()}});canvas.addEventListener('click',e=>{if(touchDragged&&performance.now()-lastTouchEnd<800)return;if(swap||!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=(p.x-b.left-rect.x)/rect.iw,v=(p.y-b.top-rect.y)/rect.ih;if(u>=0&&u<=1&&v>=0&&v<=1)experiment?.pick?.(u,v);else clearRegion()});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touchStart&&Math.hypot(e.clientX-touchStart[0],e.clientY-touchStart[1])>7)touchDragged=true;move(e)},{passive:true});
+ canvas.addEventListener('pointerleave',e=>{canvas.classList.remove('is-sampling');if(e.pointerType!=='touch'){lastPointer={leave:true};samplePresence(false);queuePointer()}});canvas.addEventListener('click',e=>{if(touchDragged&&performance.now()-lastTouchEnd<800)return;if(swap||!photo||!rect)return;const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=(p.x-b.left-rect.x)/rect.iw,v=(p.y-b.top-rect.y)/rect.ih;if(u>=0&&u<=1&&v>=0&&v<=1)experiment?.pick?.(u,v);else clearRegion()});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touchStart&&Math.hypot(e.clientX-touchStart[0],e.clientY-touchStart[1])>7)touchDragged=true;move(e)},{passive:true});
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchStart=[e.clientX,e.clientY];touchDragged=false;canvas.setPointerCapture?.(e.pointerId);if(photo&&rect){const p=opticalPoint(e),b=canvas.getBoundingClientRect(),u=p.x-b.left,v=p.y-b.top;if(u<rect.x||u>rect.x+rect.iw||v<rect.y||v>rect.y+rect.ih)clearRegion()}}move(e)},{passive:true});
  canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){lastTouchEnd=performance.now();touchStart=null}});
- canvas.addEventListener('pointercancel',e=>{if(e.pointerType==='touch'){touchDragged=true;lastTouchEnd=performance.now();touchStart=null}});
- canvas.addEventListener('keydown',e=>{if(pixels&&(e.key==='Enter'||e.key===' ')){e.preventDefault();experiment?.pick?.(px/sample.width,py/sample.height);return}if(!pixels||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const step=e.shiftKey?16:4;px=clamp(px+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0),0,sample.width-1);py=clamp(py+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0),0,sample.height-1);selected=nearest(px,py);if(selected>=0)markerGroup=selected;queue()});
+ canvas.addEventListener('pointercancel',e=>{if(e.pointerType==='touch'){touchDragged=true;lastTouchEnd=performance.now();touchStart=null}cursorPoint=null;samplePresence(false);drawCursor()});
+ canvas.addEventListener('keydown',e=>{if(pixels&&samplingImage&&(e.key==='Enter'||e.key===' ')){e.preventDefault();experiment?.pick?.(px/sample.width,py/sample.height);return}if(!pixels||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const step=e.shiftKey?16:4;px=clamp(px+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0),0,sample.width-1);py=clamp(py+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0),0,sample.height-1);if(rect){cursorPoint={u:(rect.x+px/sample.width*rect.iw)/rect.w,v:(rect.y+py/sample.height*rect.ih)/rect.h};setAtlasSample({rgb:color(px,py)});samplePresence(true)}selected=nearest(px,py);if(selected>=0)markerGroup=selected;queue()});
  mapButton.onclick=()=>{markers=!markers;if(markerGroup<0)markerGroup=pinned>=0?pinned:selected>=0?selected:0;mapButton.setAttribute('aria-pressed',String(markers));queue()};
  experiment?.connect(queue);
  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{root.dataset.analysisTab=b.dataset.tab;root.querySelectorAll('[data-tab]').forEach(t=>t.setAttribute('aria-selected',String(t===b)));queue()});
  function loadNow(n,preloaded=null){
-  const first=!loaded;guideInAt=0;clearEntry();sampleReveal=!first&&!reducedMotion.matches;paletteKey='';entryPending=first&&!reducedMotion.matches;if(entryPending){root.classList.add('tr-atlas-entering');setFrameProgress(0,0)}
+  const first=!loaded;cursorPoint=null;samplePresence(false);guideInAt=0;clearEntry();sampleReveal=!first&&!reducedMotion.matches;paletteKey='';entryPending=first&&!reducedMotion.matches;if(entryPending){root.classList.add('tr-atlas-entering');setFrameProgress(0,0)}
   index=(n+catalogue.length)%catalogue.length;loaded=true;$('#atlas-specimen-name').dataset.fullName=catalogue[index][1];$('#atlas-specimen-name').textContent=catalogue[index][1];sizeEdges();select.setAttribute('aria-label','Choose mineral sample: '+catalogue[index][1]);[...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(index===i)));photo=null;pixels=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.reset();$('#atlas-chunk-label').hidden=true;lastPointer=null;contours.clear();for(const id of ['#atlas-hex','#atlas-rgb','#atlas-xy','#atlas-dimensions'])value(id,'—');canvas.classList.remove('is-sampling');effects.clear();cellColors=[];cellDelays=[];elementKey='';elementPool=[];elementSlots.forEach(slot=>{slot.sym='';slot.alpha=0});paletteRGBA.fill(0);paintElements();ignitionStart=0;palette.replaceChildren();tags.replaceChildren();sc.fillStyle='#000';sc.fillRect(0,0,swatch.width,swatch.height);material();status.textContent='';drawStage();
   const item=catalogue[index],token=++request,img=preloaded||new Image();root.dataset.specimenFile=item[0];value('#atlas-number',desktopOptics.matches?'IDENTIFICATION':'Mineral sample / '+String(index+1).padStart(3,'0'));setElements('');value('#atlas-name',item[1]);value('#atlas-description',item[2]);
   value('#atlas-credit',item[3]||'Image credit not recorded');value('#atlas-dimensions-note','');$('#atlas-dimensions-note').hidden=true;
@@ -847,7 +858,7 @@ export function installMineralAtlas(root,experiment=null){
  function load(n){
   n=(n+catalogue.length)%catalogue.length;if(swap||loaded&&n===index)return;
   if(!photo||!pixels||reducedMotion.matches||experiment?.isGrowing?.()){loadNow(n);return}
-  hideHint();clearEntry();sampleReveal=false;effects.clear();experiment?.resetDropouts?.();lastPointer=null;
+  hideHint();cursorPoint=null;samplePresence(false);clearEntry();sampleReveal=false;effects.clear();experiment?.resetDropouts?.();lastPointer=null;
   const next=new Image();next.src='/assets/bg/'+catalogue[n][0];
   const mapped=experiment?.isFullImage?.()===false;
   // Preserve exactly what was visible, including a partially grown selection.

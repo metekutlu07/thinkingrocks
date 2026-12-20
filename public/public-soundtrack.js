@@ -1,8 +1,9 @@
 // Route-aware music: fixed soundtrack on public pages, interactive Lithic Breath in the Atlas.
 // The sound engine must never block the visual route from loading.
-let atlasRouter=null,lastAtlasSample=null,atlasRequest=0;
-const atlasRouterReady=import('/atlas-audio-router.js?v=2').then(m=>{atlasRouter=m;if(lastAtlasSample)m.setAtlasSample(lastAtlasSample);return m}).catch(e=>{console.warn('Optional Atlas sound unavailable',e);return null});
+let atlasRouter=null,lastAtlasSample=null,atlasRequest=0,atlasPresent=false;
+const atlasRouterReady=import('/atlas-audio-router.js?v=3').then(m=>{atlasRouter=m;m.setAtlasPresence(atlasPresent);if(lastAtlasSample)m.setAtlasSample(lastAtlasSample);return m}).catch(e=>{console.warn('Optional Atlas sound unavailable',e);return null});
 export function setAtlasSample(sample){lastAtlasSample=sample;atlasRouter?.setAtlasSample(sample)}
+export function setAtlasPresence(inside){atlasPresent=!!inside;atlasRouter?.setAtlasPresence(atlasPresent)}
 export function atlasWaveform(){return atlasRouter?.atlasWaveform()||null}
 export function atlasSoundStatus(){return atlasRouter?.atlasSoundStatus()||{active:false}}
 async function startAtlasSound(duration){const id=++atlasRequest,m=atlasRouter||await atlasRouterReady;if(id!==atlasRequest||!m)return false;return m.startAtlasSound(duration)}

@@ -1,7 +1,7 @@
 // Mineral Atlas: Lithic Metamorphosis. Artistic audiovisual sonification,
 // not a measurement of mineral vibrations. Cedar flute recordings: Tchin,
 // engineer Omisha Chaitanya, Berklee Intersectional Soundbox Archive (CC BY).
-let waveformAnalyser,waveformData;
+let waveformAnalyser,waveformData,sampleGate,samplePresent=true;
 let ctx,master,mix,foundation,noiseBuffer,airBus,voices=[],timer,active=false,stopTimer=0,request=0,wanted=false,droneGains=[];
 let scene=null,sceneSince=0,nextBeat=0,currentMode='violet',targetMode='violet',stateBuses=new Set(),lastTexture={brightness:.5,contrast:.5},stepCounts={};
 const clamp=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:.5));
@@ -87,7 +87,7 @@ function flute(i,t,d,dest,level=1,kind=''){
 function init(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
- ctx=new AC();master=gain(0);const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=5;limiter.knee.value=12;limiter.attack.value=.004;limiter.release.value=.16;waveformAnalyser=ctx.createAnalyser();waveformAnalyser.fftSize=256;waveformData=new Uint8Array(256);master.connect(limiter).connect(waveformAnalyser).connect(ctx.destination);
+ ctx=new AC();master=gain(0);const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=5;limiter.knee.value=12;limiter.attack.value=.004;limiter.release.value=.16;waveformAnalyser=ctx.createAnalyser();waveformAnalyser.fftSize=256;waveformData=new Uint8Array(256);sampleGate=gain(samplePresent?1:0);master.connect(limiter).connect(sampleGate).connect(waveformAnalyser).connect(ctx.destination);
  mix=gain(.78);mix.connect(master);foundation=gain(.48);foundation.connect(mix);
  noiseBuffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  const ir=ctx.createBuffer(2,ctx.sampleRate*2.2,ctx.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.8)*.28}
@@ -179,4 +179,11 @@ export function fadeAtlasSound(duration=.42){wanted=false;++request;clearTimeout
 export function stopAtlasSound(){wanted=false;++request;stopNow()}
 export function atlasSoundStatus(){return {active,context:ctx?.state||'uninitialized',samples:sampleBank.size,profile:{mode:currentMode,target:targetMode,bpm:scores[currentMode].bpm,voices:voices.length,...lastTexture}}}
 
+
+export function setAtlasPresence(inside){
+ inside=!!inside;if(inside===samplePresent)return;samplePresent=inside;
+ if(!sampleGate||!ctx)return;const now=ctx.currentTime,g=sampleGate.gain;
+ if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now);else{const v=g.value;g.cancelScheduledValues(now);g.setValueAtTime(v,now)}
+ g.linearRampToValueAtTime(inside?1:0,now+(inside?.24:.32));
+}
 export function atlasWaveform(){if(!active||!waveformAnalyser)return null;waveformAnalyser.getByteTimeDomainData(waveformData);return waveformData}

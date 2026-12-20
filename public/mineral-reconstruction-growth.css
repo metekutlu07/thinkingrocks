@@ -709,3 +709,12 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 #minerals #atlas-sonic-toggle:focus-visible{outline:1px solid #c5a5ef;outline-offset:3px}
 #minerals.tr-atlas-entering:not(.tr-atlas-labels-ready) .tr-atlas-sonic{opacity:0}
 @media(max-width:900px),(hover:none),(pointer:coarse){#minerals .tr-atlas-sonic{position:absolute;right:13px;top:calc(100% + 13px);padding:0;z-index:4;flex:none}#minerals .tr-sonic-label{display:none}#minerals #atlas-sonic-wave{width:42px;height:13px}#minerals .tr-instrument-hint span{white-space:normal}}
+
+/* Wide, low-cost sonic readout. The active score supplies colour and tempo. */
+#minerals .tr-atlas-sonic{flex:0 1 270px;padding-inline:12px}
+#minerals #atlas-sonic-wave{width:clamp(54px,9vw,144px);height:20px;min-width:30px}
+#minerals #atlas-sonic-tempo{font-variant-numeric:tabular-nums;min-width:7ch;text-align:right}
+#minerals .tr-sonic-label{color:#aaa;text-transform:uppercase;letter-spacing:.04em}
+#minerals .tr-instrument-toolbar #atlas-sonic-toggle{gap:9px}
+@media(min-width:901px) and (max-width:1250px){#minerals .tr-sonic-label{display:none}}
+@media(max-width:900px),(hover:none),(pointer:coarse){#minerals .tr-atlas-sonic{flex:none;padding:0}#minerals #atlas-sonic-wave{width:64px;height:15px}#minerals #atlas-sonic-tempo{font-size:9px}#minerals .tr-instrument-toolbar #atlas-sonic-toggle{gap:5px}}
