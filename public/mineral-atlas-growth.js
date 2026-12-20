@@ -1,4 +1,4 @@
-import {setAtlasSample,setAtlasPresence,atlasWaveform,atlasSoundStatus} from '/public-soundtrack.js?v=7';
+import {setAtlasSample,setAtlasPresence,atlasWaveform,atlasSoundStatus} from '/public-soundtrack.js?v=8';
 import { specimens, formulas } from '/mineral-map.js?v=1';
 import { createPaletteRenderer } from '/mineral-palette-renderer.js?v=1';
 const catalogue=[
@@ -434,7 +434,7 @@ export function installMineralAtlas(root,experiment=null){
  // Without WebGL, the original measurement canvas remains visible and interactive.
  function installFallbackLens(){stageProjected=false;fallbackLens=false;}
 
- let edgeKey='',depthActive=false,lastDepthDraw=-Infinity,depthBuffer=null,edgeCells=[],contourKey='',contourPath=null,lastContourDraw=-Infinity;
+ let edgeKey='',depthActive=false,lastDepthDraw=-Infinity,depthBuffer=null,edgeCells=[],contourKey='',contourPath=null,lastContourDraw=-Infinity,contourCuts=[[],[]];
  const hashDepth=(n,seed)=>{let k=Math.imul(n+1,0x45d9f3b)^Math.imul(seed+31,0x27d4eb2d);k=Math.imul(k^(k>>>16),0x45d9f3b);return ((k^(k>>>16))>>>0)/4294967296};
  const smoothDepth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
  const depthNoise=(p,seed)=>{const k=Math.floor(p),t=smoothDepth(p-k);return hashDepth(k,seed)*(1-t)+hashDepth(k+1,seed)*t};
@@ -445,7 +445,7 @@ export function installMineralAtlas(root,experiment=null){
   const {w:gw,h:gh}=experiment?.gridSize?.()||{w:128,h:128},dx=iw/gw,dy=ih/gh;
   const now=edgeClock,speed=desktopOptics.matches?1.8:1,key=[index,x,y,iw,ih,gw,gh].join('/');
   if(!contourPath||key!==contourKey||now-lastContourDraw>=150/speed){
-   contourKey=key;lastContourDraw=now;contourPath=new Path2D();
+   contourKey=key;lastContourDraw=now;contourPath=new Path2D();contourCuts=[[],[]];
    const t=now*speed/3900,epoch=Math.floor(t),blend=smoothDepth(t-epoch);
    for(let side=0;side<2;side++){
     const count=side?gh:gw, max=Math.max(2,Math.round(Math.min(gw,gh)*.045)),seed=index*47+side*997+6151;
@@ -455,7 +455,9 @@ export function installMineralAtlas(root,experiment=null){
      const amount=Math.max(0,Math.min(1,(broad-.19)*1.25+(detail-.5)*.38));
      const n=Math.floor(max*amount+(.32*hashDepth(i,seed)));
      if(n>0){if(side)contourPath.rect(x+iw-n*dx,y+i*dy,n*dx+.15,dy+.15);else contourPath.rect(x+i*dx,y,dx+.15,n*dy+.15)}
-     if(n>0&&field(p,49,621)>.76&&hashDepth(i,seed+31)>.55){
+     const gap=n>0&&field(p,49,621)>.76&&hashDepth(i,seed+31)>.55;
+     contourCuts[side][i]={n,gap};
+     if(gap){
       if(side)contourPath.rect(x+iw-(n+2)*dx,y+i*dy,dx+.15,dy+.15);
       else contourPath.rect(x+i*dx,y+(n+1)*dy,dx+.15,dy+.15);
      }
@@ -468,18 +470,19 @@ export function installMineralAtlas(root,experiment=null){
   const d=Math.min(iw*.11,x-6,h-y-ih-16,52),gridSize=experiment?.gridSize?.()||{w:128,h:128},gw=gridSize.w,gh=gridSize.h,dx=iw/gw,dy=ih/gh;
   const maxSteps=Math.floor(d/Math.max(dx,dy));if(maxSteps<1){depth.hidden=true;return}
   const now=edgeClock,speed=desktopOptics.matches?1.8:1,key=[index,w,h,x,y,iw,ih,gw,gh,maxSteps].join('/'),changed=key!==edgeKey;
-  if(!changed&&!depth.hidden&&now-lastDepthDraw<80/speed)return;lastDepthDraw=now;
+  if(!changed&&!depth.hidden&&lastContourDraw<=lastDepthDraw&&now-lastDepthDraw<80/speed)return;lastDepthDraw=now;
   const vw=gw+maxSteps,vh=gh+maxSteps;
   if(changed){
    edgeKey=key;volume.width=vw;volume.height=vh;depthBuffer=vc.createImageData(vw,vh);edgeCells=[];
-   for(let side=0;side<2;side++){
-    const count=side?gw:gh;
+   // Left/bottom relief, then top/right in-place facets from the same lattice.
+   for(let side=0;side<4;side++){
+    const horizontal=side===1||side===2,count=horizontal?gw:gh,inboard=horizontal?gh:gw;
     for(let i=0;i<count;i++){
-     const u=side?(i+.5)/gw:.5/gw,v=side?1-.5/gh:(i+.5)/gh;
+     const u=horizontal?(i+.5)/gw:side===0?.5/gw:1-.5/gw,v=horizontal?(side===1?1-.5/gh:.5/gh):(i+.5)/gh;
      const c=experiment?.edgeColor?.(u,v)||color(u*(sample.width-1),v*(sample.height-1));
-     // Cache ten inboard cells from the same reconstruction grid.
-     const surface=Array.from({length:10},(_,k)=>{
-      const su=side?u:(k+.5)/gw,sv=side?1-(k+.5)/gh:v;
+     // The far rims begin after the contour's missing pixels, so cache extra cells.
+     const surface=Array.from({length:Math.min(inboard,side<2?10:20)},(_,k)=>{
+      const su=horizontal?u:side===0?(k+.5)/gw:1-(k+.5)/gw,sv=horizontal?(side===1?1-(k+.5)/gh:(k+.5)/gh):v;
       return {u:su,v:sv,c:experiment?.edgeColor?.(su,sv)||color(su*(sample.width-1),sv*(sample.height-1))};
      });
      edgeCells.push({side,i,u,v,c,surface,count,seed:index*47+side*997});
@@ -503,7 +506,22 @@ export function installMineralAtlas(root,experiment=null){
    // A wider, coherent relief field alternates thin and deep turning facets.
    const relief=Math.max(0,Math.min(1,(broad-.5)*1.9+(detail-.5)*.8+.5));
    const rim=Math.min(10,1+Math.floor(9.99*relief));
-   for(let k=0;k<rim;k++){
+   if(s.side>=2){
+    // Top/right: a non-extruded strip, following the actual notched silhouette.
+    // The existing contour's holes remain transparent, rather than being refilled.
+    const cut=contourCuts[s.side-2][s.i]||{n:0,gap:false};
+    const farRim=1+Math.floor(6*relief),end=Math.min(s.surface.length,cut.n+farRim);
+    for(let k=cut.n;k<end;k++){
+     if(cut.gap&&k===cut.n+1)continue;
+     const srf=s.surface[k],a=settled?Infinity:experiment?.edgeAge?.(srf.u,srf.v)??age;if(a<0)continue;
+     const xx=s.side===2?maxSteps+s.i:maxSteps+gw-1-k,yy=s.side===2?k:s.i;
+     const j=(yy*vw+xx)*4,f=.94+.06*(k-cut.n)/Math.max(1,farRim-1);
+     out[j]=Math.round(srf.c[0]*f);out[j+1]=Math.round(srf.c[1]*f);out[j+2]=Math.round(srf.c[2]*f);
+     out[j+3]=Math.round(255*Math.min(1,a/90));
+    }
+    continue; // never extend the top or right beyond the micrograph
+   }
+   for(let k=0;k<Math.min(rim,s.surface.length);k++){
     const srf=s.surface[k],a=settled?Infinity:experiment?.edgeAge?.(srf.u,srf.v)??age;if(a<0)continue;
     const xx=s.side?maxSteps+s.i:maxSteps+k,yy=s.side?gh-1-k:s.i;
     if(xx<0||yy<0||xx>=vw||yy>=vh)continue;
@@ -817,7 +835,7 @@ export function installMineralAtlas(root,experiment=null){
  // The waveform samples the active audio output at 10 Hz, independent of cursor rendering.
  const sonic=$('#atlas-sonic-toggle'),wave=$('#atlas-sonic-wave'),waveCtx=wave?.getContext('2d');
  if(sonic&&waveCtx){
-  const refreshSonic=()=>{const on=localStorage.getItem('tr-sound')==='on';sonic.setAttribute('aria-pressed',String(on));sonic.setAttribute('aria-label',on?'Mineral resonance: on. Turn off.':'Mineral resonance: off. Turn on.');};
+  const refreshSonic=()=>{const on=localStorage.getItem('tr-sound')==='on';sonic.setAttribute('aria-pressed',String(on));sonic.setAttribute('aria-label',on?'Ancestral Resonance: on. Turn off.':'Ancestral Resonance: off. Turn on.');};
   sonic.addEventListener('click',()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refreshSonic();document.dispatchEvent(new Event('public-preferences'))});
   document.addEventListener('public-preferences',refreshSonic);window.addEventListener('storage',refreshSonic);refreshSonic();
   let previousShade='';const tempo=$('#atlas-sonic-tempo'),signalColours={red:'#f45555',orange:'#f2a04b',yellow:'#f5e363',green:'#60cf91',cyan:'#58e5e9',blue:'#6789ef',violet:'#b38af6',pink:'#e984c9',white:'#eaeaea',black:'#777b90'};

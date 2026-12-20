@@ -718,3 +718,15 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 #minerals .tr-instrument-toolbar #atlas-sonic-toggle{gap:9px}
 @media(min-width:901px) and (max-width:1250px){#minerals .tr-sonic-label{display:none}}
 @media(max-width:900px),(hover:none),(pointer:coarse){#minerals .tr-atlas-sonic{flex:none;padding:0}#minerals #atlas-sonic-wave{width:64px;height:15px}#minerals #atlas-sonic-tempo{font-size:9px}#minerals .tr-instrument-toolbar #atlas-sonic-toggle{gap:5px}}
+
+/* Label follows the sample selector, before the waveform. */
+#minerals .tr-atlas-sonic{flex:0 1 330px}
+#minerals .tr-sonic-label{display:block;flex:none;white-space:normal;text-align:left;line-height:1.12}
+#minerals #atlas-sonic-wave{flex:1 1 144px;min-width:28px}
+@media(min-width:901px) and (max-width:1550px){#minerals .tr-sonic-label{max-width:10ch}}
+@media(max-width:900px),(hover:none),(pointer:coarse){
+ #minerals .tr-atlas-sonic{flex:none}
+ #minerals .tr-sonic-label{font-size:8px;max-width:10ch}
+ #minerals #atlas-sonic-wave{flex:0 1 56px;width:56px}
+ #minerals .tr-chunk-label{right:154px}
+}

@@ -1,7 +1,7 @@
 import {profiles} from '/atlas-slice-profiles.js';
 import {readClip,hasBank} from '/atlas-slice-bank.js';
-import {classifyAtlasColour} from '/mineral-atlas-sound.js?v=5';
-let waveformAnalyser,waveformData,sampleGate,samplePresent=true;
+import {classifyAtlasColour} from '/mineral-atlas-sound.js?v=6';
+let waveformAnalyser,waveformData,sampleGate,samplePresent=true,gateMotion=null;
 let cache4=new Map(),pending4=new Map(),cedar4=[],cedarPromise=null,nctx=null,master4=null,timer4=null,active4=false,generation4=0,current4=null,loading4=false,target='violet',targetSince=0,pendingMode=null,stopTimer4=0,startRequest4=0;
 const volumes4={voice:1,drum:.9,crystal:1,elec:.4};
 const sourceNotes=[76.77,67.08,69.04,71.25,72.9,74.73,77.88];
@@ -53,8 +53,13 @@ export function atlasSoundStatus(){return {active:active4,context:nctx?.state||'
 
 export function setAtlasPresence(inside){
  inside=!!inside;if(inside===samplePresent)return;samplePresent=inside;
- if(!sampleGate||!nctx)return;const now=nctx.currentTime,g=sampleGate.gain;
- if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now);else{const v=g.value;g.cancelScheduledValues(now);g.setValueAtTime(v,now)}
- g.linearRampToValueAtTime(inside?1:0,now+(inside?.24:.32));
+ if(!sampleGate||!nctx)return;const now=nctx.currentTime,g=sampleGate.gain,target=inside?1:0;
+ const smooth=t=>t*t*(3-2*t);
+ let from=inside?0:1;
+ if(gateMotion){const m=gateMotion,f=Math.max(0,Math.min(1,(now-m.time)/m.duration))*8,k=Math.min(7,Math.floor(f)),fraction=f-k;
+  const progress=smooth(k/8)+(smooth((k+1)/8)-smooth(k/8))*fraction;from=m.from+(m.to-m.from)*progress;}
+ if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now);else g.cancelScheduledValues(now);
+ g.setValueAtTime(from,now);const duration=inside?1.05:.95;gateMotion={from,to:target,time:now,duration};
+ for(let i=1;i<=8;i++){const t=i/8;g.linearRampToValueAtTime(from+(target-from)*smooth(t),now+duration*t)}
 }
 export function atlasWaveform(){if(!active4||!waveformAnalyser)return null;waveformAnalyser.getByteTimeDomainData(waveformData);return waveformData}

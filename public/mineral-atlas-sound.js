@@ -1,7 +1,7 @@
 // Mineral Atlas: Lithic Metamorphosis. Artistic audiovisual sonification,
 // not a measurement of mineral vibrations. Cedar flute recordings: Tchin,
 // engineer Omisha Chaitanya, Berklee Intersectional Soundbox Archive (CC BY).
-let waveformAnalyser,waveformData,sampleGate,samplePresent=true;
+let waveformAnalyser,waveformData,sampleGate,samplePresent=true,gateMotion=null;
 let ctx,master,mix,foundation,noiseBuffer,airBus,voices=[],timer,active=false,stopTimer=0,request=0,wanted=false,droneGains=[];
 let scene=null,sceneSince=0,nextBeat=0,currentMode='violet',targetMode='violet',stateBuses=new Set(),lastTexture={brightness:.5,contrast:.5},stepCounts={};
 const clamp=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:.5));
@@ -182,8 +182,13 @@ export function atlasSoundStatus(){return {active,context:ctx?.state||'uninitial
 
 export function setAtlasPresence(inside){
  inside=!!inside;if(inside===samplePresent)return;samplePresent=inside;
- if(!sampleGate||!ctx)return;const now=ctx.currentTime,g=sampleGate.gain;
- if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now);else{const v=g.value;g.cancelScheduledValues(now);g.setValueAtTime(v,now)}
- g.linearRampToValueAtTime(inside?1:0,now+(inside?.24:.32));
+ if(!sampleGate||!ctx)return;const now=ctx.currentTime,g=sampleGate.gain,target=inside?1:0;
+ const smooth=t=>t*t*(3-2*t);
+ let from=inside?0:1;
+ if(gateMotion){const m=gateMotion,f=Math.max(0,Math.min(1,(now-m.time)/m.duration))*8,k=Math.min(7,Math.floor(f)),fraction=f-k;
+  const progress=smooth(k/8)+(smooth((k+1)/8)-smooth(k/8))*fraction;from=m.from+(m.to-m.from)*progress;}
+ if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now);else g.cancelScheduledValues(now);
+ g.setValueAtTime(from,now);const duration=inside?1.05:.95;gateMotion={from,to:target,time:now,duration};
+ for(let i=1;i<=8;i++){const t=i/8;g.linearRampToValueAtTime(from+(target-from)*smooth(t),now+duration*t)}
 }
 export function atlasWaveform(){if(!active||!waveformAnalyser)return null;waveformAnalyser.getByteTimeDomainData(waveformData);return waveformData}

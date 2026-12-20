@@ -1,10 +1,10 @@
-import * as pre from '/mineral-atlas-sound.js?v=5';
+import * as pre from '/mineral-atlas-sound.js?v=6';
 const key='tr-atlas-audio-study';
 let selected=pre,trial=null,loadingTrial=null,starting=null,epoch=0,lastSample=null,present=false;
 pre.setAtlasPresence(false);
 export function setAtlasPresence(inside){present=!!inside;pre.setAtlasPresence(present);trial?.setAtlasPresence(present)}
 function wantsTrial(){try{return localStorage.getItem(key)==='slice-05'}catch{return false}}
-function getTrial(){if(!loadingTrial)loadingTrial=import('/mineral-atlas-slice.js?v=3').then(m=>{trial=m;m.setAtlasPresence(present);if(lastSample)m.setAtlasSample(lastSample);return m}).catch(e=>{loadingTrial=null;console.warn('Optional Atlas sound trial unavailable',e);return null});return loadingTrial}
+function getTrial(){if(!loadingTrial)loadingTrial=import('/mineral-atlas-slice.js?v=4').then(m=>{trial=m;m.setAtlasPresence(present);if(lastSample)m.setAtlasSample(lastSample);return m}).catch(e=>{loadingTrial=null;console.warn('Optional Atlas sound trial unavailable',e);return null});return loadingTrial}
 export function setAtlasSample(sample){lastSample=sample;pre.setAtlasSample(sample);if(trial&&wantsTrial())trial.setAtlasSample(sample)}
 export function startAtlasSound(duration=.85){
  if(starting)return starting;const ticket=++epoch;let promise;
