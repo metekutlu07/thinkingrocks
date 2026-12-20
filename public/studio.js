@@ -321,6 +321,14 @@ async function refreshEntries() {
     source.onclick = () => addSource(entry)
     const row = element('div', '', 'index-row')
     row.append(button, source)
+    if(!publications.has(entry.id)){
+      const remove=element('button','','tr-delete-dialogue');
+      remove.type='button';remove.setAttribute('aria-label','Delete dialogue: '+entry.title);remove.title='Delete dialogue';
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5');svg.append(path);remove.append(svg);
+      remove.onclick=()=>deletePrivateEntry(entry.id,entry.title);row.append(remove);
+    }
     return row
   })
   get('entries').replaceChildren(...(buttons.length ? buttons : [element('p', 'No saved entries yet.', 'meta')]))
@@ -697,12 +705,18 @@ async function publish(value) {
   finally { setBusy(false) }
 }
 
-get('delete-entry').onclick = async () => {
-  if(busy || !active.id || !confirm('Permanently delete this private research entry?'))return
-  setBusy(true)
-  try{await api('delete-entry',{id:active.id});openEntry(blankEntry());await refreshEntries();status('Entry deleted.')}
-  catch(error){status(error.message)}finally{setBusy(false)}
+async function deletePrivateEntry(id,title){
+  if(busy||!id||publications.has(id))return;
+  if(!confirm('Permanently delete "'+(title||'Untitled dialogue')+'"? This removes the saved dialogue, notes and images in this private entry. This cannot be undone.'))return;
+  setBusy(true);
+  try{
+    await api('delete-entry',{id});
+    if(active.id===id)openEntry(blankEntry());
+    if(sourceShelf.delete(id))renderSources();
+    await refreshEntries();status('Dialogue deleted.');
+  }catch(error){status(error.message)}finally{setBusy(false)}
 }
+get('delete-entry').onclick = () => deletePrivateEntry(active.id,active.title)
 get('publish').onclick = () => publish(true)
 get('unpublish').onclick = () => publish(false)
 await start()
