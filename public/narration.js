@@ -19,6 +19,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
   let running = null
   let silenceUrl = ''
   let spokenClip = ''
+  let prefetch = null
   const prepared = new Map()
 
   function updateCount() {
@@ -40,7 +41,10 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     updateCount()
   }
 
+  function cancelPrefetch(){if(prefetch){prefetch.controller.abort();prefetch=null}}
+
   function pause() {
+    cancelPrefetch()
     if (running) running.abort()
     for (const clip of prepared.values()) clip.player.pause()
     spoken.pause()
@@ -122,6 +126,26 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     }
   }
 
+  function fetchWave(script,options,signal){
+    return api('voice-clip',{...options,script},{signal}).then(({audio})=>Uint8Array.from(atob(audio),c=>c.charCodeAt(0)))
+  }
+
+  function prefetchReply(partial,locale){
+    if(!enabled || busy || prefetch || !spokenLanguages.has(locale) || partial.length<30 || !/[.!?。！？]/.test(partial))return
+    const text=spokenText(partial)
+    const sentences=typeof Intl.Segmenter==='function'
+      ? Array.from(new Intl.Segmenter(locale,{granularity:'sentence'}).segment(text),item=>item.segment.trim())
+      : text.match(/[^.!?。！？]+[.!?。！？]*|[.!?。！？]+/gu)||[]
+    // At least the next sentence must have started. Never guess at unfinished wording.
+    if(sentences.length<2)return
+    const prefix=sentences[0]
+    if(prefix.length<24 || prefix.length>540 || !/[.!?。！？]["'”’）)]*$/.test(prefix))return
+    const options={voice:voice.value,locale}
+    const controller=new AbortController()
+    const promise=fetchWave(prefix,options,controller.signal).then(wave=>({wave}),error=>({error}))
+    prefetch={prefix,options,controller,promise}
+  }
+
   async function generate(passage, description, spokenLocale) {
     if (!enabled || busy || !passage) return
     const isSpokenReply = Boolean(spokenLocale)
@@ -130,25 +154,43 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     const name = voiceNames[options.voice] || options.voice
     const key = JSON.stringify({ ...options, passage })
     if (prepared.has(key)) {
+      cancelPrefetch()
       const clip = prepared.get(key)
       try { await playClip(clip, name, isSpokenReply) } finally { if(isSpokenReply) onReplySettled() }
       return
     }
 
+    const candidate=prefetch
+    prefetch=null
+    const early=isSpokenReply && candidate && candidate.options.locale===options.locale &&
+      candidate.options.voice===options.voice && (passage===candidate.prefix||passage.startsWith(candidate.prefix+' ')) ? candidate : null
+    if(candidate&&!early)candidate.controller.abort()
     stopDeviceVoice()
     pause()
-    const controller = new AbortController()
+    const controller = early?.controller || new AbortController()
     running = controller
     busy = true
     controls()
-    const passages = splitPassage(passage, options.locale)
+    const passages = splitPassage(early?passage.slice(early.prefix.length).trim():passage, options.locale)
     try {
-      const waves = []
-      for (const [index, part] of passages.entries()) {
-        note.textContent = 'Preparing ' + name + '’s reply · ' + (index + 1) + ' / ' + passages.length + '…'
-        const { audio } = await api('voice-clip', { ...options, script: part }, { signal: controller.signal })
-        waves.push(Uint8Array.from(atob(audio), character => character.charCodeAt(0)))
+      const offset=early?1:0
+      const waves=new Array(passages.length+offset)
+      let cursor=0, completed=0
+      note.textContent='Preparing '+name+'’s reply…'
+      async function worker(){
+        while(cursor<passages.length && !controller.signal.aborted){
+          const index=cursor++
+          waves[index+offset]=await fetchWave(passages[index],options,controller.signal)
+          completed++
+          if(passages.length>1)note.textContent='Preparing '+name+'’s reply · '+(completed)+' / '+passages.length+'…'
+        }
       }
+      // Independent clips use bounded parallel requests, then join in their original order.
+      const jobs=Array.from({length:Math.min(early?2:3,passages.length)},()=>worker())
+      if(early)jobs.push(early.promise.then(async result=>{
+        waves[0]=result.wave||await fetchWave(early.prefix,options,controller.signal)
+      }))
+      await Promise.all(jobs)
       if (controller.signal.aborted) return
       const url = URL.createObjectURL(combineWaves(waves))
       const row = element('div', '', 'narration-clip')
@@ -177,8 +219,10 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       running = null
       await playClip(clip, name, isSpokenReply)
     } catch (error) {
-      note.textContent = controller.signal.aborted ? 'Audio generation canceled.' : error.message
-      if(isSpokenReply && !controller.signal.aborted) onReplyFailed(passage)
+      const wasAborted=controller.signal.aborted
+      if(!wasAborted)controller.abort()
+      note.textContent = wasAborted ? 'Audio generation canceled.' : error.message
+      if(isSpokenReply && !wasAborted) onReplyFailed(passage)
     } finally {
       running = null
       busy = false
@@ -218,6 +262,8 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       spoken.play().catch(() => {})
       return selected
     },
+    prefetchReply,
+    cancelPrefetch,
     setLatest(answer) { latest = answer || ''; controls() },
     speakText(answer, selected) {
       if (!selected || !enabled || !answer || busy || !spokenLanguages.has(selected)) return false

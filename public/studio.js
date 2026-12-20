@@ -1,5 +1,5 @@
-import { createUlu } from './ulu.js?v=10'
-import { createNarration } from './narration.js?v=voicefix4'
+import { createUlu } from './ulu.js?v=11'
+import { createNarration } from './narration.js?v=voicefix5'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=voicefix4'
 import { referenceGallery } from './collection.js'
@@ -19,16 +19,19 @@ let dirty = false
 let busy = false
 
 const mobileStudio = matchMedia('(max-width:820px)');
-const ulu = createUlu()
-let uluPending = false, deviceSpeaking = false, voiceExpected = false
+createUlu()
+let deviceSpeaking = false
 const spokenAudio = get('spoken-reply')
-function syncUlu() {
-  ulu.setState(mobileStudio.matches ? 'idle' : (deviceSpeaking || (!spokenAudio.hidden && !spokenAudio.paused && !spokenAudio.ended)) ? 'speaking' : uluPending || voiceExpected ? 'thinking' : 'idle')
+let replyTiming=null
+function reportTiming(stage){
+  if(!replyTiming || replyTiming[stage]!=null)return
+  replyTiming[stage]=Math.round(performance.now()-replyTiming.start)
+  console.debug('[ulu latency] '+stage+': '+replyTiming[stage]+' ms')
 }
-for (const event of ['playing','pause','ended','error','emptied']) spokenAudio.addEventListener(event, () => { if(event === 'playing' && !spokenAudio.hidden || event === 'error' || event === 'ended') voiceExpected = false; syncUlu() })
+spokenAudio.addEventListener('playing',()=>{if(!spokenAudio.hidden)reportTiming('voice started')})
 const voice = createVoiceControls({
   onState: ({speaking,phase}) => {
-    deviceSpeaking = speaking; syncUlu();
+    deviceSpeaking = speaking; if(speaking)reportTiming('voice started');
     const recording=get('recording-controls');
     recording.hidden=phase==='idle'; recording.dataset.phase=phase;
     get('chat').dataset.recording=phase;
@@ -54,12 +57,11 @@ const narration = createNarration({
   count: get('narration-count'), auto: get('narration-auto'), cancel: get('narration-cancel'),
   spoken: get('spoken-reply'), spokenStatus: get('spoken-reply-status'), voicePicker: get('reply-voice'),
   stopDeviceVoice: () => voice.stopSpeaking(),
-  onReplySettled: () => { voiceExpected = false; syncUlu(); refreshReplay() },
+  onReplySettled: () => { refreshReplay() },
   onReplyFailed: answer => { if(voice.canSpeak){ preferDevicePlayback = true; get('spoken-reply-status').textContent += ' Trying device voice instead. Tap Read reply aloud again for direct device playback.'; voice.speak(answer) } }
 })
 
 get('voice-mic').addEventListener('click', () => {
-  voiceExpected = false; syncUlu()
   if (voice.recording) narration.pause()
 })
 
@@ -125,7 +127,7 @@ function setHistoryOpen(open){
 historyToggle.addEventListener('click',()=>setHistoryOpen(historyToggle.getAttribute('aria-expanded')!=='true'));
 historyBackdrop.addEventListener('click',()=>setHistoryOpen(false));
 get('studio-history-close').addEventListener('click',()=>setHistoryOpen(false));
-mobileStudio.addEventListener('change',()=>{if(!get('studio').hidden){setHistoryOpen(false);arrangeWorkspace();syncUlu();requestAnimationFrame(resizeQuestion)}});
+mobileStudio.addEventListener('change',()=>{if(!get('studio').hidden){setHistoryOpen(false);arrangeWorkspace();requestAnimationFrame(resizeQuestion)}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')setHistoryOpen(false)});
 function nearConversationBottom(){return conversation.scrollHeight-conversation.scrollTop-conversation.clientHeight<70;}
 let playbackAnswer = ''
@@ -164,7 +166,7 @@ function syncAutoplayLabel(){const label='Spoken answers: '+(autoVoice.checked?'
 syncAutoplayLabel()
 autoVoice.addEventListener('change',()=>{
   syncAutoplayLabel()
-  if(!autoVoice.checked){narration.pause();voice.stopSpeaking();voiceExpected=false;syncUlu()}
+  if(!autoVoice.checked){narration.pause();voice.stopSpeaking();}
   else if(latestAnswer()&&!busy&&!voice.recording)playAnswer(latestAnswer())
   refreshReplay()
 })
@@ -256,9 +258,9 @@ function activate(session) {
   for(const id of ['logout','show-ulu','show-notebook','show-collection','new-dialogue']) get(id).hidden=false;
   if(returning){
     document.body.classList.remove('studio-emerging','studio-revealed');
-    get('chat').inert=false;syncUlu();requestAnimationFrame(resizeQuestion);
+    get('chat').inert=false;requestAnimationFrame(resizeQuestion);
   }else{
-    document.body.classList.add('studio-emerging');get('chat').inert=true;ulu.beginEntrance(reveal);
+    reveal()
   }
 }
 
@@ -332,7 +334,7 @@ function renderImages() {
 }
 
 function openEntry(entry) {
-  voiceExpected = false; syncUlu()
+  
   voice.close()
   playbackAnswer=''
   active = { ...blankEntry(), ...entry }
@@ -358,8 +360,11 @@ function openEntry(entry) {
   updateControls()
 }
 
+let entriesRevision=0
 async function refreshEntries() {
+  const revision=++entriesRevision
   const [entries, published] = await Promise.all([api('entries'), api('archive')])
+  if(revision!==entriesRevision)return
   publications = new Map(published.map(entry => [entry.id, entry]))
   entryIndex = entries
   const buttons = entries.map(entry => {
@@ -436,7 +441,6 @@ function renderSources() {
 function switchView(collection, notebook = false) {
   
   document.body.classList.remove('show-ulu-settings')
-  if(collection) { voiceExpected = false; syncUlu() }
   if (collection) { voice.close(); narration.pause() }
   get('collection-view').hidden = !collection
   get('notebook-view').hidden = collection
@@ -556,7 +560,7 @@ get('new-dialogue').onclick = () => { if(busy)return;  get('new-entry').click();
 get('save-dialogue').onclick = async () => { if(busy)return; setBusy(true); try { await saveDialogue(); chatStatus('') } catch(error){chatStatus('Not saved: '+error.message)} finally{setBusy(false)} }
 async function saveDialogue(){
   if(!active.title.trim()){active.title=(active.turns[0]?.question || 'Dialogue with Ulu').slice(0,160);get('title').value=active.title}
-  const entry=await api('entries',active);active={...blankEntry(),...entry};rememberEntry();dirty=false;get('save-dialogue').hidden=true;updateControls();try{await refreshEntries()}catch{/* Saved successfully; refresh later. */}
+  const entry=await api('entries',active);active={...blankEntry(),...entry};rememberEntry();dirty=false;get('save-dialogue').hidden=true;updateControls();void refreshEntries().catch(()=>{/* Saved successfully; refresh later. */})
 }
 get('image-files').onchange = async event => {
   const files = Array.from(event.target.files)
@@ -649,12 +653,12 @@ get('chat').onsubmit = async event => {
   if(autoVoice.checked&&!replyVoiceLocale)voice.prepareReply()
   get('spoken-reply-status').textContent=''
 
+  replyTiming={start:performance.now()}
   setBusy(true)
   get('conversation').append(row.article)
   get('question').value = ''; resizeQuestion()
   get('conversation').scrollTop = get('conversation').scrollHeight
-  uluPending = true
-  syncUlu()
+  
   row.answer.hidden=true
   const typing=element('div','','tr-ulu-typing')
   typing.setAttribute('role','status')
@@ -671,13 +675,19 @@ get('chat').onsubmit = async event => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         question, previous: active.turns.slice(-8), material, sourceIds: [...sourceShelf.keys()],
-        findRelated: get('find-related').checked, excludeId: material ? active.id : undefined
+        findRelated: get('find-related').checked, excludeId: material ? active.id : undefined,
+        researchMode: !isChatView()
       })
     })
     await streamReply(response, delta => {
       if(delta.reasoning_content)turn.thinking+=delta.reasoning_content
-      if(delta.content)turn.answer+=delta.content
+      if(delta.content){
+        reportTiming('first text')
+        turn.answer+=delta.content
+        if(replyVoiceLocale && autoVoice.checked && !preferDevicePlayback)narration.prefetchReply(turn.answer,replyVoiceLocale)
+      }
     })
+    reportTiming('complete text')
     const follow=nearConversationBottom()
     typing.remove()
     row.answer.hidden=false
@@ -704,23 +714,23 @@ get('chat').onsubmit = async event => {
     narration.setLatest(turn.answer)
     if(follow)conversation.scrollTop=conversation.scrollHeight;
     chatStatus('')
-    uluPending = false
     if(autoVoice.checked)playbackAnswer=turn.answer
-    voiceExpected = Boolean(replyVoiceLocale && get('voice-autoplay').checked && !get('notebook-view').hidden)
-    syncUlu()
+    
+    if(get('notebook-view').hidden || !autoVoice.checked)narration.cancelPrefetch()
     if (!get('notebook-view').hidden && autoVoice.checked && (preferDevicePlayback || !narration.speakLatest(replyVoiceLocale))) {
-      voiceExpected = false
-      syncUlu()
+      narration.cancelPrefetch()
+      
       if(voice.canSpeak)voice.speakReply(turn.answer)
       else get('spoken-reply-status').textContent='Spoken reply unavailable. Try Read reply aloud.'
     }
     refreshReplay()
     try { await saveDialogue() } catch(error) { get('save-dialogue').hidden=false;chatStatus('Dialogue not saved: '+error.message) }
   } catch (error) {
+    narration.cancelPrefetch()
     row.article.remove()
     get('question').value = question; resizeQuestion()
     chatStatus(error.message)
-  } finally { uluPending = false; syncUlu(); setBusy(false) }
+  } finally { setBusy(false) }
 }
 
 get('save').onsubmit = async event => {

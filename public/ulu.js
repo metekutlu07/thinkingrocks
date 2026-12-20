@@ -23,7 +23,8 @@ export function createUlu() {
   let wanted = 'idle', current = '', paused = matchMedia('(prefers-reduced-motion: reduce)').matches, ticket = 0
   let raf = 0, entrance = null, entranceTimer = 0, starting = false
   let entranceReadyAt = 0
-  let enabled = false, lastFrame = -1, lastVideo = null
+  let enabled = false, lastFrame = -1, lastVideo = null, lastDraw = -Infinity
+  const pixelCount=480*480, seen=new Uint8Array(pixelCount), queue=new Int32Array(pixelCount)
   let blendStart = 0, blendDuration = 220, previousTime = -1
   const transition = document.createElement('canvas'); transition.width = transition.height = 480
   const transitionCtx = transition.getContext('2d')
@@ -94,13 +95,15 @@ export function createUlu() {
     const v=videos.get(current)
     if(!v || v.readyState<2 || v.seeking)return
     
+    const now=performance.now()
+    if(lastVideo===v && now-lastDraw<31)return
     previousTime=v.currentTime
     if(lastVideo===v && lastFrame===v.currentTime && !blendStart)return
-    lastVideo=v;lastFrame=v.currentTime
+    lastVideo=v;lastFrame=v.currentTime;lastDraw=now
     // Feather dark background only when it is connected to the outside.
     ctx.clearRect(0,0,480,480);ctx.drawImage(v,0,0,480,480)
     const image=ctx.getImageData(0,0,480,480), d=image.data, n=480*480
-    const seen=new Uint8Array(n), queue=new Int32Array(n);let head=0,tail=0
+    seen.fill(0);let head=0,tail=0
     const visit=p=>{if(seen[p])return;seen[p]=1;const k=p*4;if(Math.max(d[k],d[k+1],d[k+2])<=32){queue[tail++]=p;d[k+3]=0}}
     for(let i=0;i<480;i++){visit(i);visit(n-480+i);visit(i*480);visit(i*480+479)}
     while(head<tail){const p=queue[head++];if(p%480>0)visit(p-1);if(p%480<479)visit(p+1);if(p>=480)visit(p-480);if(p<n-480)visit(p+480)}
