@@ -1,5 +1,5 @@
 let soundscape=null;const prefs={getItem:k=>{try{return window.localStorage.getItem(k)}catch{return null}},setItem:(k,v)=>{try{window.localStorage.setItem(k,v)}catch{}}};
-import("/public-soundtrack.js?v=9").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
+import("/public-soundtrack.js?v=10").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
 const $=id=>document.getElementById(id),dict={en:['Language','Sound','Full screen','On','Off','Enter','Studio','Install web app','In Safari, tap Share, then Add to Home Screen. In other browsers, use the install option in the menu.'],fr:['Langue','Son','Plein écran','Oui','Non','Entrer','Studio','Installer l’application','Dans Safari, touchez Partager, puis Sur l’écran d’accueil.'],tr:['Dil','Ses','Tam ekran','Açık','Kapalı','Giriş','Stüdyo','Web uygulamasını yükle','Safari’de Paylaş, ardından Ana Ekrana Ekle seçeneğini kullanın.'],zh:['语言','声音','全屏','开启','关闭','进入','工作室','安装网页应用','在 Safari 中点击分享，然后选择添加到主屏幕。']},keys=['language','sound','fullscreen','on','off','enter','studio','install'];
 // Cherokee locale is staged; keep unreviewed interface strings in English.
 dict.en[6]='Ulu Studio';dict.en[7]='Install app';if(prefs.getItem('tr-language')==='chr')prefs.setItem('tr-language','en');
@@ -44,7 +44,7 @@ window.addEventListener('appinstalled',()=>{installed=true;prompt=null;$('instal
 standalone.addEventListener?.('change',syncAppControls);
 window.addEventListener('pageshow',render);
 document.querySelectorAll('[data-lang]').forEach(x=>x.onclick=()=>{lang=x.dataset.lang;prefs.setItem('tr-language',lang);render()});
-$('sound-toggle').onclick=()=>{sound=!sound;prefs.setItem('tr-sound',sound?'on':'off');render();if(sound)soundscape?.prepareSoundscape()};
+$('sound-toggle').onclick=()=>{sound=!sound;prefs.setItem('tr-sound',sound?'on':'off');render();if(sound)primeGestureAudio()};
 $('full-toggle').onclick=()=>{wantFull=!wantFull;render()};
 const fullChanged=()=>{wantFull=fullActive();render()};
 for(const event of ['fullscreenchange','webkitfullscreenchange'])fullDoc.addEventListener(event,fullChanged);
@@ -77,7 +77,7 @@ function prepareShell(){
  return shellStyles;
 }
 function recoverShell(){
- const h=document.documentElement;
+ const h=document.documentElement;h.classList.remove('tr-direct-entry','tr-shell-entering');$('entry-gate').classList.remove('tr-gate-leaving');
  h.classList.remove('tr-route-boot','tr-route-black-out','tr-route-revealing','tr-route-home-text-hidden','tr-route-home-text-fade');
  document.querySelectorAll('.tr-home-reveal-veil').forEach(el=>el.remove());
 }
@@ -92,6 +92,17 @@ function fallbackArchive(){
  const menu=$('tr-menu-toggle'),panel=$('tr-menu-panel');if(menu&&panel&&!menu.onclick)menu.onclick=()=>{panel.hidden=!panel.hidden;panel.inert=panel.hidden;menu.setAttribute('aria-expanded',String(!panel.hidden))};
  scene='archive';recoverShell();
 }
+function primeGestureAudio(){
+ if(prefs.getItem('tr-sound')!=='on')return;
+ try{const AC=fullDoc.defaultView.AudioContext||fullDoc.defaultView.webkitAudioContext;if(AC){const w=fullDoc.defaultView;w.__trAudioContext=w.__trAudioContext||new AC();void w.__trAudioContext.resume().catch(()=>{})}}catch{}
+ try{
+  if(soundscape){soundscape.prepareSoundscape();return}
+  // A fast click can arrive before the optional audio module. Prime the same media element now.
+  const w=fullDoc.defaultView,ctx=w.__trAudioContext;
+  if(ctx&&!w.__trPrimedHome){const audio=new Audio('/assets/stable-audio-01.wav');audio.loop=true;audio.preload='auto';const gain=ctx.createGain();gain.gain.value=0;ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);w.__trPrimedHome={audio,ctx,gain}}
+  const a=w.__trPrimedHome?.audio;if(a)void a.play().catch(()=>{});
+ }catch{}
+}
 function applyFullscreen(){
  if(inApp())return;
  if(wantFull&&!fullAvailable()){console.info('Document fullscreen is unavailable in this browser; standalone mode remains available.');return}
@@ -103,11 +114,15 @@ async function showScene(next,push=true,destination){
  changing=true;
  try{
   if(push)history.pushState({scene:next},'',destination||(next==='controls'?'/controls':next==='studio'?'/?scene=studio':'/'));
-  if(scene==='controls'&&next!=='controls')applyFullscreen();
+  const leavingGate=scene==='controls'&&next!=='controls';
+  if(leavingGate){primeGestureAudio();$('entry-gate').classList.add('tr-gate-leaving');document.documentElement.classList.add('tr-shell-entering');applyFullscreen();}
   if(next!=='controls'){
+   if(next==='archive')document.dispatchEvent(new Event('tr-route-audio-prepare'));
+
    const status=$('tr-entry-loading'),timer=setTimeout(()=>{if(status)status.hidden=false},650);
-   try{await prepareShell()}finally{clearTimeout(timer);if(status)status.hidden=true}
+   try{await Promise.all([prepareShell(),leavingGate?new Promise(r=>setTimeout(r,350)):Promise.resolve()])}finally{clearTimeout(timer);if(status)status.hidden=true}
   }
+  document.documentElement.classList.remove('tr-direct-entry','tr-shell-entering');
   if(next==='studio'){
    document.body.className='studio-page studio-locked';
    $('entry-gate').hidden=true;$('archive-scene').hidden=true;$('studio-scene').hidden=false;
@@ -117,7 +132,7 @@ async function showScene(next,push=true,destination){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=88');
+   if(!archiveModule)archiveModule=import('/archive.js?v=89');
    let timer;const loaded=await Promise.race([archiveModule.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),3500)})]);clearTimeout(timer);
    if(!loaded){fallbackArchive();archiveModule.then(()=>{const menu=$('tr-menu-toggle');if(menu)menu.onclick=null;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape()}).catch(e=>console.warn('Archive module unavailable',e));return}
    document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
@@ -133,17 +148,23 @@ async function showScene(next,push=true,destination){
 }
 const sceneForLocation=()=>new URLSearchParams(location.search).get('scene')==='studio'?'studio':location.pathname.replace(/\/$/,'')==='/controls'?'controls':'archive';
 // Preserve the fullscreen document across routes that load standalone pages.
- let fullHost=null;
+ let fullHost=null,hostTimer=0;
+window.TRReturnHome=()=>{
+ if(!fullHost||!archiveModule)return false;
+ clearInterval(hostTimer);fullHost.remove();fullHost=null;history.replaceState({scene:'archive'},'','/');
+ document.body.className='archive-page';$('archive-scene').hidden=false;$('studio-scene').hidden=true;$('entry-gate').hidden=true;scene='archive';
+ document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();return true;
+};
  function startFullHost(url){
   if(framed||fullHost)return;
   sessionStorage.setItem('tr-entered','1');
-  fullHost=document.createElement('iframe');fullHost.id='tr-fullscreen-host';fullHost.title='Thinking Rocks';fullHost.allow='fullscreen';fullHost.src=url.pathname+url.search+url.hash;
+  fullHost=document.createElement('iframe');fullHost.id='tr-fullscreen-host';fullHost.title='Thinking Rocks';fullHost.allow='autoplay; fullscreen';fullHost.src=url.pathname+url.search+url.hash;
   document.body.className='tr-fullscreen-host-page';
   for(const id of ['entry-gate','archive-scene','studio-scene']) $(id).hidden=true;
   document.body.append(fullHost);scene='host';window.TRPageTransition?.hostReady();
   const syncLocation=()=>{try{const u=fullHost.contentWindow.location;if(u.origin===location.origin&&(u.pathname+u.search+u.hash!==location.pathname+location.search+location.hash))history.replaceState({scene:'host'},'',u.pathname+u.search+u.hash)}catch{}};
   fullHost.addEventListener('load',syncLocation);
-  setInterval(syncLocation,350);
+  hostTimer=setInterval(syncLocation,350);
  }
  const publicPaths=new Set(['/','/project','/appalachian-diaries','/mineral-atlas','/archive/','/archive']);
 document.addEventListener('click',e=>{
@@ -153,9 +174,9 @@ document.addEventListener('click',e=>{
  const path=url.pathname.replace(/\/$/,'')||'/';
  if(!['/','/project','/appalachian-diaries','/mineral-atlas','/studio','/controls'].includes(path))return;
  if(framed){if(scene==='controls'&&path==='/studio')applyFullscreen();return}
- if(scene==='controls'&&path!=='/controls'&&wantFull&&fullAvailable()){
-  e.preventDefault();e.stopImmediatePropagation();applyFullscreen();startFullHost(url);
- }else if(fullActive()&&['/mineral-atlas','/studio'].includes(path)){
+ if(scene==='controls'&&path==='/studio'&&wantFull&&fullAvailable()){
+  e.preventDefault();e.stopImmediatePropagation();primeGestureAudio();applyFullscreen();startFullHost(url);
+ }else if((fullActive()&&['/mineral-atlas','/studio'].includes(path))||(macSafari&&scene==='archive'&&path==='/mineral-atlas')){
   e.preventDefault();e.stopImmediatePropagation();startFullHost(url);
  }
  },true);
@@ -163,7 +184,7 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
  const url=new URL(a.href,location.href);if(url.origin!==location.origin||url.hash)return;
  const next=url.pathname.replace(/\/$/,'')==='/controls'?'controls':publicPaths.has(url.pathname)?'archive':null;
- if(next&&next!==scene){e.preventDefault();if(next==='archive'){try{soundscape?.prepareSoundscape()}catch{}}void showScene(next,true,url.pathname+(url.searchParams.has('enter')?'':url.search))}
+ if(next&&next!==scene){e.preventDefault();void showScene(next,true,url.pathname+(url.searchParams.has('enter')?'':url.search))}
 });
 window.addEventListener('popstate',()=>{if(!fullHost)void showScene(sceneForLocation(),false)});
 document.addEventListener('studio-signed-out',()=>{document.dispatchEvent(new Event('studio-access'))});

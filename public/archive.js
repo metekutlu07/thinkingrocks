@@ -1,4 +1,4 @@
-import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=9";
+import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=10";
 installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
 
@@ -153,7 +153,7 @@ async function resumeHome(){
  }
  schedule();
 }
-document.addEventListener('tr-home-reveal-start',pauseHome);document.addEventListener('tr-home-reveal-end',()=>void resumeHome());
+document.addEventListener('tr-home-reveal-start',pauseHome);document.addEventListener('tr-home-reveal-end',()=>{void resumeHome();if(!document.querySelector('link[data-atlas-prefetch]')){const link=document.createElement('link');link.rel='prefetch';link.href='/mineral-atlas';link.setAttribute('data-atlas-prefetch','');document.head.append(link)}});
 function schedule(){clearTimeout(cycleTimer);if(!routePaused&&!specimenPreview&&!opticsPreview&&active()&&!loading)cycleTimer=setTimeout(()=>{if(active()){const i=publicSequence.indexOf(bgIndex);previewBackground(publicSequence[(i+1)%publicSequence.length])}},annotatedPreview?18000:13000)}
 function sizeSurface(){const w=Math.max(1,hero.clientWidth||innerWidth),h=Math.max(1,hero.clientHeight||innerHeight),scale=Math.min(1.5,1600/Math.max(w,h));const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));if(surface.width!==cw)surface.width=cw;if(surface.height!==ch)surface.height=ch}
 function cover(photo,alpha=1,ctx=paint){if(!photo)return;const {img,right}=photo,w=ctx.canvas.width,h=ctx.canvas.height;if(photo.abstract){ctx.globalAlpha=alpha;ctx.drawImage(img,0,0,w,h);ctx.globalAlpha=1;return}const s=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;ctx.globalAlpha=alpha;ctx.drawImage(img,right&&matchMedia('(orientation: portrait)').matches?w-iw:(w-iw)/2,(h-ih)/2,iw,ih);ctx.globalAlpha=1}
@@ -231,7 +231,6 @@ function previewBackground(index){
   // Never run the mineral shader transition and the route fade simultaneously.
   if(!current&&!isAbstract){
    current=to;surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);
-   if(mobileWebKit){showMineralCaption(file);hero.classList.add('tr-weave-ready');loading=false;initialOverlay=to;basketry.element.style.opacity='0';optics.suspend(true);basketry.suspend(true);if(!routePaused&&active())setTimeout(()=>{if(current===to&&active()&&!routePaused)void resumeHome()},700);return}
    optics.image(img,right);showMineralCaption(file);await Promise.race([settingsReady,new Promise(r=>setTimeout(r,650))]);if(request!==bgRequest)return;try{await basketry.prepare(img,right);if(request!==bgRequest)return;if(!basketry.activatePrepared(img,right))basketry.image(img,right)}catch(e){console.warn('Initial mineral overlay preparation',e);basketry.image(img,right)}if(request!==bgRequest)return;basketry.element.style.opacity='1';initialOverlay=null;optics.suspend(false);basketry.suspend(false);
    hero.classList.add('tr-weave-ready');loading=false;if(!routePaused&&active())void resumeHome();return;
   }

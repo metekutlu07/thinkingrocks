@@ -20,3 +20,13 @@ html.tr-route-atlas-header-hidden body[data-public-view="minerals"] .tr-experime
 .tr-home-reveal-veil{position:fixed;inset:0;z-index:2147483640;background:#000;pointer-events:none;will-change:opacity;transform:translateZ(0)}
 html.tr-route-revealing.tr-route-home-text-fade body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){transition:opacity 1000ms ease-in-out!important;will-change:opacity}
 @media(prefers-reduced-motion:reduce){html.tr-route-revealing.tr-route-home-text-fade body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){transition:none!important}}
+
+
+/* A restrained loading signal remains visible on black, outside the body fade. */
+html.tr-route-loading-atlas::after,html.tr-atlas-page.tr-route-boot::after{
+ content:'Loading…';position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;
+ color:#b9a2d8;font:13px/1.2 monospace;letter-spacing:.1em;pointer-events:none;animation:tr-atlas-loader .25s .28s both
+}
+@keyframes tr-atlas-loader{from{opacity:0}to{opacity:1}}
+/* Keep the foreground in independent compositor layers while fading. */
+html.tr-route-revealing body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption){will-change:opacity}

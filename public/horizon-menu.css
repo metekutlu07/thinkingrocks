@@ -65,3 +65,14 @@ html body .tr-public-header .tr-wordmark,html body .tr-public-header .tr-wordmar
 
 /* Apply the 150% enlargement to the actual letters rather than only the link. */
 html body .tr-public-header .tr-wordmark .tr-brand-glyphs,html body .tr-studio-public .tr-threshold-wordmark .tr-brand-glyphs,html body .studio-header .tr-brand-glyphs{font-size:clamp(19.2px,1.5vw,25px)!important;line-height:1!important}
+
+
+/* The mobile navigation is a centered group, slightly lower in the viewport. */
+@media(max-width:900px),(hover:none),(pointer:coarse){
+ html body.archive-page #tr-public-menu #tr-menu-panel{padding-top:max(calc(env(safe-area-inset-top) + 82px),23dvh)!important}
+ .tr-studio-public #tr-threshold-panel{padding-top:max(calc(env(safe-area-inset-top) + 82px),23dvh)}
+}
+@media(max-height:600px) and (max-width:900px){
+ html body.archive-page #tr-public-menu #tr-menu-panel{padding-top:max(calc(env(safe-area-inset-top) + 66px),15dvh)!important}
+ .tr-studio-public #tr-threshold-panel{padding-top:max(calc(env(safe-area-inset-top) + 66px),15dvh)}
+}

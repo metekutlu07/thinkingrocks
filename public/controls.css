@@ -41,3 +41,13 @@ html{background:#000;color-scheme:dark}
 html body.controls-page #entry-gate:not([hidden]){opacity:1;visibility:visible}
 html.tr-route-boot body.controls-page:not(.tr-fullscreen-host-page){opacity:1!important;transition:none!important}
 #tr-entry-loading{position:absolute;top:calc(100% + 24px);margin:0;text-align:center}
+
+/* Gate-only compositor fades. The welcome page never waits for the archive. */
+html:not(.tr-direct-entry) body.controls-page #entry-gate:not([hidden]){animation:tr-welcome-in .55s ease both}
+html body.controls-page #entry-gate.tr-gate-leaving:not([hidden]){animation:tr-welcome-out .35s ease both;pointer-events:none}
+html.tr-direct-entry body.controls-page #entry-gate{visibility:hidden!important;pointer-events:none}
+@keyframes tr-welcome-in{from{opacity:0}to{opacity:1}}
+@keyframes tr-welcome-out{from{opacity:1}to{opacity:0}}
+html:is(.tr-direct-entry,.tr-shell-entering) body.controls-page::after{content:'Loading…';position:fixed;left:50%;top:50%;translate:-50% -50%;font:13px/1.2 monospace;letter-spacing:.08em;color:#aaa;pointer-events:none;animation:tr-entry-loader .3s .65s both;z-index:20}
+@keyframes tr-entry-loader{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){html body.controls-page #entry-gate:not([hidden]){animation:none!important}}

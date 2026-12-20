@@ -1,3 +1,4 @@
+import {sharedAudioContext} from '/audio-context.js';
 // Mineral Atlas: Lithic Metamorphosis. Artistic audiovisual sonification,
 // not a measurement of mineral vibrations. Cedar flute recordings: Tchin,
 // engineer Omisha Chaitanya, Berklee Intersectional Soundbox Archive (CC BY).
@@ -87,7 +88,7 @@ function flute(i,t,d,dest,level=1,kind=''){
 function init(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
- ctx=new AC();master=gain(0);const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=5;limiter.knee.value=12;limiter.attack.value=.004;limiter.release.value=.16;waveformAnalyser=ctx.createAnalyser();waveformAnalyser.fftSize=256;waveformData=new Uint8Array(256);sampleGate=gain(samplePresent?1:0);master.connect(limiter).connect(sampleGate).connect(waveformAnalyser).connect(ctx.destination);
+ ctx=sharedAudioContext();master=gain(0);const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=5;limiter.knee.value=12;limiter.attack.value=.004;limiter.release.value=.16;waveformAnalyser=ctx.createAnalyser();waveformAnalyser.fftSize=256;waveformData=new Uint8Array(256);sampleGate=gain(samplePresent?1:0);master.connect(limiter).connect(sampleGate).connect(waveformAnalyser).connect(ctx.destination);
  mix=gain(.78);mix.connect(master);foundation=gain(.48);foundation.connect(mix);
  noiseBuffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  const ir=ctx.createBuffer(2,ctx.sampleRate*2.2,ctx.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.8)*.28}

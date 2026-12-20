@@ -1,4 +1,4 @@
-import {setAtlasSample,setAtlasPresence,atlasWaveform,atlasSoundStatus} from '/public-soundtrack.js?v=9';
+import {setAtlasSample,setAtlasPresence,atlasWaveform,atlasSoundStatus} from '/public-soundtrack.js?v=10';
 import { specimens, formulas } from '/mineral-map.js?v=1';
 import { createPaletteRenderer } from '/mineral-palette-renderer.js?v=1';
 const catalogue=[
@@ -831,7 +831,7 @@ export function installMineralAtlas(root,experiment=null){
    const entered=inside&&!samplingImage;
    canvas.classList.toggle('is-sampling',inside);
    if(inside){
-    lastOpticalMotion=performance.now();px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);
+    hideHint();lastOpticalMotion=performance.now();px=clamp(Math.round((u-rect.x)/rect.iw*sample.width),0,sample.width-1);py=clamp(Math.round((v-rect.y)/rect.ih*sample.height),0,sample.height-1);
     // Cheap audio-only sampling, independent of the heavier palette and labels.
     const audioNow=performance.now();if(entered||audioNow-lastSoundReading>=90){lastSoundReading=audioNow;setAtlasSample({rgb:color(px,py)})}
     if(!desktopOptics.matches){selected=nearest(px,py);if(selected>=0)markerGroup=selected}
@@ -855,13 +855,11 @@ export function installMineralAtlas(root,experiment=null){
    if(data&&audio.active){const step=Math.max(1,Math.floor(data.length/64));for(let j=0;j<64;j++){const v=data[j*step]??128,x=j*(w-2)/63+1,y=h/2-(v-128)/128*(h/2-2);if(j)waveCtx.lineTo(x,y);else waveCtx.moveTo(x,y)}}else{waveCtx.moveTo(1,h/2);waveCtx.lineTo(w-1,h/2)}waveCtx.stroke();};
   const waveTimer=setInterval(drawSonic,100);window.addEventListener('pagehide',()=>clearInterval(waveTimer),{once:true});drawSonic();
  }
- const hint=$('.tr-instrument-hint');const hintInput=hint?.querySelector('span');if(hintInput){const updateHintInput=()=>{hintInput.textContent=desktopOptics.matches?'Move the cursor across the mineral image':'Tap the mineral image';scheduleGeometry()};desktopOptics.addEventListener?.('change',updateHintInput);updateHintInput()}
+ const hint=$('.tr-instrument-hint');const hintInput=hint?.querySelector('span');if(hintInput){const updateHintInput=()=>{hintInput.textContent=desktopOptics.matches?'Move the cursor across the mineral image':'Touch the mineral image';scheduleGeometry()};desktopOptics.addEventListener?.('change',updateHintInput);updateHintInput()}
  let hintShown=false,hintDismissed=false;
  const showHint=()=>{if(!hintDismissed&&!hintShown){hintShown=true;hint.classList.add('is-hint-visible')}};
  const hideHint=()=>{if(hintShown){hintDismissed=true;hint.classList.remove('is-hint-visible')}};
  canvas.addEventListener('pointerenter',move,{passive:true});
- canvas.addEventListener('pointermove',hideHint,{passive:true});
- canvas.addEventListener('pointerdown',hideHint,{passive:true});
  canvas.addEventListener('keydown',hideHint);
  function clearRegion(){if(swap)return;lastPointer=null;selected=-1;pinned=-1;markerGroup=-1;experiment?.clearRegion?.();$('#atlas-chunk-label').hidden=true;queue()}
  function move(e){if(swap||!photo||!rect)return;lastPointer={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType};queuePointer()}
