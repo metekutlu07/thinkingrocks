@@ -71,3 +71,19 @@ html body.archive-page #about .tr-project-diagrams { margin-top:clamp(35px,5vw,6
     padding-top:42px;
   }
 }
+
+/* Individual mineral frames carry the accent, without grouping them in a second rectangle. */
+html body.archive-page #about .tr-project-diagram .tr-diagram-mineral-frame { stroke:#a18dd1;fill:none; }
+html body.archive-page #about #diagram-alphabets .tr-alphabets-desktop,
+html body.archive-page #about #diagram-alphabets .tr-alphabets-desktop-reading { display:none; }
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+  html body.archive-page #about #diagram-alphabets .tr-alphabets-mobile,
+  html body.archive-page #about #diagram-alphabets .tr-alphabets-mobile-reading { display:none; }
+  html body.archive-page #about #diagram-alphabets .tr-alphabets-desktop {
+    display:block;
+    width:min(92vw,960px);
+    max-width:none;
+    margin-inline:calc((100% - min(92vw,960px))/2);
+  }
+  html body.archive-page #about #diagram-alphabets .tr-alphabets-desktop-reading { display:inline; }
+}
