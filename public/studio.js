@@ -70,7 +70,7 @@ questionInput.addEventListener('keydown',event=>{
 });
 window.addEventListener('resize',resizeQuestion,{passive:true});
 const workspaceHeader=document.querySelector('.tr-workspace-header'), studioMain=workspaceHeader.parentElement, entrySidebar=document.querySelector('.entry-index'), uluPresence=document.querySelector('.ulu-presence'), dialoguePanel=document.querySelector('.dialogue-panel');
-const mobileSlot=document.querySelector('.tr-mobile-ulu-slot'), historyBackdrop=get('studio-history-backdrop'), mobileNew=get('studio-mobile-new');
+const mobileSlot=document.querySelector('.tr-mobile-ulu-slot'), historyBackdrop=get('studio-history-backdrop');
 function isChatView(){return !get('studio').hidden&&!get('notebook-view').hidden&&get('notebook-view').classList.contains('ulu-mode')}
 function arrangeWorkspace(){
   const chatView=isChatView();
@@ -96,7 +96,6 @@ function setHistoryOpen(open){
 historyToggle.addEventListener('click',()=>setHistoryOpen(historyToggle.getAttribute('aria-expanded')!=='true'));
 historyBackdrop.addEventListener('click',()=>setHistoryOpen(false));
 get('studio-history-close').addEventListener('click',()=>setHistoryOpen(false));
-mobileNew.addEventListener('click',()=>get('new-dialogue').click());
 mobileStudio.addEventListener('change',()=>{if(!get('studio').hidden){setHistoryOpen(false);arrangeWorkspace();syncUlu();requestAnimationFrame(resizeQuestion)}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')setHistoryOpen(false)});
 function nearConversationBottom(){return conversation.scrollHeight-conversation.scrollTop-conversation.clientHeight<70;}
@@ -241,7 +240,6 @@ function updateControls() {
   get('publication').hidden = !active.id
   get('delete-entry').disabled = busy || Boolean(snapshot)
   get('new-dialogue').disabled = busy
-  mobileNew.disabled = busy
   get('image-count').textContent = active.images.length + ' / 3'
   for (const id of ['save-button', 'reset', 'new-entry', 'logout', 'unpublish', 'image-files']) {
     get(id).disabled = busy || (id === 'image-files' && active.images.length >= 3)
