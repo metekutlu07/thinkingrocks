@@ -55,8 +55,8 @@ html body.archive-page #about .tr-project-heading span {
 /* Desktop opening is a complete first-screen composition, never a clipped heading. */
 #about .tr-project-ambient { display:none; }
 @keyframes tr-project-scroll-arrow {
-  0%,100% { transform:translateY(-5px); }
-  50% { transform:translateY(7px); }
+  0%,100% { transform:translateY(-2px); }
+  50% { transform:translateY(4px); }
 }
 @media(min-width:901px) and (hover:hover) and (pointer:fine){
   html body.archive-page #about .tr-project-life {
@@ -64,20 +64,19 @@ html body.archive-page #about .tr-project-heading span {
     margin-bottom:44px;
   }
   html body.archive-page #about .tr-project-scroll {
-    right:12vw;bottom:8vh;gap:18px;
-    font-size:26px;
-    color:#e0d6fa;
-    text-shadow:0 1px 8px #000,0 1px 3px #000;
+    right:19vw;bottom:8vh;gap:10px;
+    font:400 17px/1.35 "Space Grotesk",var(--face,system-ui),sans-serif;
+    color:#b7a3ed;
   }
   html body.archive-page #about .tr-project-scroll span {
-    display:inline-block;font-size:40px;
+    display:inline-flex;align-items:center;font-size:23px;
     animation:tr-project-scroll-arrow 1.65s ease-in-out infinite;
   }
   html body.archive-page #about .tr-project-ambient {
-    display:block;position:fixed;inset:56px 0 0;width:100%;height:calc(100dvh - 56px);
-    pointer-events:none;z-index:0;visibility:hidden;
+    display:block;position:absolute;top:0;left:0;width:100%;height:0;
+    pointer-events:none;z-index:0;
   }
-  html body.archive-page #about .tr-project-ambient.is-active {visibility:visible;}
+  html body.archive-page #about .tr-project-ambient canvas {position:absolute;display:block;image-rendering:pixelated;opacity:.82;pointer-events:none;}
   html body.archive-page #about > :is(.tr-project-heading,article,.tr-project-credits) {
     position:relative;z-index:1;
   }
