@@ -71,9 +71,19 @@ questionInput.addEventListener('keydown',event=>{
 window.addEventListener('resize',resizeQuestion,{passive:true});
 const workspaceHeader=document.querySelector('.tr-workspace-header'), studioMain=workspaceHeader.parentElement, entrySidebar=document.querySelector('.entry-index'), uluPresence=document.querySelector('.ulu-presence'), dialoguePanel=document.querySelector('.dialogue-panel');
 const mobileSlot=document.querySelector('.tr-mobile-ulu-slot'), historyBackdrop=get('studio-history-backdrop');
+const workspaceBrand=workspaceHeader.querySelector('.tr-workspace-brand'), workspaceHome=workspaceBrand.querySelector('.tr-workspace-home'), workspaceActions=workspaceHeader.querySelector('.tr-workspace-actions'), sidebarFooter=entrySidebar.querySelector('.tr-mobile-sidebar-footer');
+function arrangeSidebarActions(compact){
+  if(compact){
+    if(workspaceHome.parentElement!==sidebarFooter)sidebarFooter.append(workspaceHome,get('logout'));
+  }else{
+    if(workspaceHome.parentElement!==workspaceBrand)workspaceBrand.prepend(workspaceHome);
+    if(get('logout').parentElement!==workspaceActions)workspaceActions.append(get('logout'));
+  }
+}
 function isChatView(){return !get('studio').hidden&&!get('notebook-view').hidden&&get('notebook-view').classList.contains('ulu-mode')}
 function arrangeWorkspace(){
   const chatView=isChatView();
+  arrangeSidebarActions(chatView&&mobileStudio.matches);
   if(chatView){
     if(workspaceHeader.parentElement!==entrySidebar)entrySidebar.prepend(workspaceHeader);
     const target=mobileStudio.matches?mobileSlot:entrySidebar;
