@@ -2,7 +2,7 @@
 (()=>{
  const html=document.documentElement, reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const delay=ms=>new Promise(r=>setTimeout(r,reduced.matches?0:ms));
- const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ const frame=()=>new Promise(r=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);r()};const timer=setTimeout(finish,160);requestAnimationFrame(()=>requestAnimationFrame(finish))});
  const audio=(kind,duration)=>document.dispatchEvent(new CustomEvent('tr-route-audio-'+kind,{detail:{duration:reduced.matches?50:duration}}));
  const classes=['tr-route-boot','tr-route-black-out','tr-route-body-fade','tr-route-home-text-hidden','tr-route-home-text-fade','tr-route-atlas-header-hidden','tr-route-atlas-header-fade'];
  let busy=false,replaying=false,serial=0,lastView=null,atlasPromise=null;

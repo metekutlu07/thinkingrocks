@@ -32,3 +32,12 @@ body.tr-fullscreen-host-page{margin:0;overflow:hidden;background:#000}#tr-fullsc
 @media(max-height:450px){#entry-gate footer{margin-top:16px}}
 
 @media(max-height:680px){#entry-gate footer{position:static;margin-top:24px}}
+
+
+/* The first screen renders independently of the rest of the site. */
+html{background:#000;color-scheme:dark}
+#entry-gate,#entry-gate *{box-sizing:border-box}
+#entry-gate[hidden],#archive-scene[hidden],#studio-scene[hidden],#entry-gate [hidden]{display:none!important}
+html body.controls-page #entry-gate:not([hidden]){opacity:1;visibility:visible}
+html.tr-route-boot body.controls-page:not(.tr-fullscreen-host-page){opacity:1!important;transition:none!important}
+#tr-entry-loading{position:absolute;top:calc(100% + 24px);margin:0;text-align:center}
