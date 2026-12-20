@@ -1,5 +1,5 @@
 import { api, element } from './transcript.js'
-import { spokenText } from './voice.js?v=voicefix6'
+import { spokenText } from './voice.js?v=voicefix7'
 import { combineWaves, silentWave, splitPassage } from './narration-audio.js?v=voicefix3'
 
 const spokenLanguages = new Set(['en-US', 'fr-FR', 'zh-CN'])

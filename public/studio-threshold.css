@@ -398,3 +398,6 @@ html body.studio-page .tr-benchmark-grid{display:grid;grid-template-columns:repe
 html body.studio-page .tr-benchmark-grid>span{display:flex;flex-direction:column;white-space:nowrap}
 html body.studio-page .tr-benchmark-grid b{font-weight:500;color:#f0e5ff}
 @media(max-width:820px){html body.studio-page .ulu-mode .tr-studio-benchmark:not([hidden]){width:calc(100% - 20px);margin:0 10px 6px;padding:6px 8px;font-size:10px}}
+
+/* Recording waveform: real microphone level when using MediaRecorder, activity pulse otherwise. */
+html body.studio-page #chat .tr-recording-wave canvas{display:block;width:100%;height:34px;min-width:0}

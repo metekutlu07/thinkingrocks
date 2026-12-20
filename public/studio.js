@@ -1,12 +1,13 @@
 import { createUlu } from './ulu.js?v=11'
-import { createNarration } from './narration.js?v=voicefix7'
+import { createNarration } from './narration.js?v=voicefix8'
 import { streamReply } from './reply-stream.js'
-import { createVoiceControls } from './voice.js?v=voicefix6'
+import { createVoiceControls } from './voice.js?v=voicefix7'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
 import { createBenchmark } from './studio-benchmark.js?v=1'
+import { createRecordingWave } from './studio-wave.js?v=1'
 
 const get = id => document.getElementById(id)
 const status = text => { get('status').textContent = text }
@@ -26,6 +27,7 @@ createUlu()
 let deviceSpeaking = false
 const spokenAudio = get('spoken-reply')
 const benchmark=createBenchmark(get('chat'))
+const recordingWave=createRecordingWave(get('recording-controls').querySelector('.tr-recording-wave'))
 let replyTiming=null, speechTiming=null
 spokenAudio.addEventListener('playing',()=>{if(!spokenAudio.hidden)speechTiming?.mark('voice started')})
 spokenAudio.addEventListener('ended',()=>{if(!spokenAudio.hidden)speechTiming?.mark('voice ended')})
@@ -34,14 +36,15 @@ const voice = createVoiceControls({
   onState: ({speaking,phase}) => {
     deviceSpeaking = speaking;
     const recording=get('recording-controls');
-    recording.hidden=phase==='idle'; recording.dataset.phase=phase;
+    recording.hidden=phase==='idle'; recording.dataset.phase=phase;recordingWave.phase(phase);
     get('chat').dataset.recording=phase;
     if(phase!=='listening')recording.dataset.sound='false';
     get('voice-finish').disabled=phase!=='listening';
     get('voice-cancel').disabled=phase==='idle';
     queueMicrotask(()=>refreshReplay())
   },
-  onSound: active=>{get('recording-controls').dataset.sound=String(active)},
+  onSound: active=>{get('recording-controls').dataset.sound=String(active);recordingWave.sound(active)},
+  onLevel: value=>recordingWave.level(value),
   mic: get('voice-mic'), play: get('voice-play'), stop: get('voice-stop'), autoplay: get('voice-autoplay'),
   locale: get('voice-locale'), question: get('question'), send: get('send-question'),
   toolbar: get('voice-toolbar'), announce: text => { get('voice-status').textContent = text }
