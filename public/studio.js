@@ -1,12 +1,12 @@
 import { createUlu } from './ulu.js?v=11'
-import { createNarration } from './narration.js?v=voicefix8'
+import { createNarration } from './narration.js?v=progressive1'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=voicefix7'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
-import { createBenchmark } from './studio-benchmark.js?v=1'
+import { createBenchmark } from './studio-benchmark.js?v=2'
 import { createRecordingWave } from './studio-wave.js?v=1'
 
 const get = id => document.getElementById(id)
@@ -29,8 +29,8 @@ const spokenAudio = get('spoken-reply')
 const benchmark=createBenchmark(get('chat'))
 const recordingWave=createRecordingWave(get('recording-controls').querySelector('.tr-recording-wave'))
 let replyTiming=null, speechTiming=null
-spokenAudio.addEventListener('playing',()=>{if(!spokenAudio.hidden)speechTiming?.mark('voice started')})
-spokenAudio.addEventListener('ended',()=>{if(!spokenAudio.hidden)speechTiming?.mark('voice ended')})
+spokenAudio.addEventListener('playing',()=>{if(!spokenAudio.hidden&&!narration.progressiveActive)speechTiming?.mark('voice started')})
+spokenAudio.addEventListener('ended',()=>{if(!spokenAudio.hidden&&!narration.progressiveActive)speechTiming?.mark('voice ended')})
 get('voice-locale').value=browserLocale(navigator.language)
 const voice = createVoiceControls({
   onState: ({speaking,phase}) => {
@@ -142,8 +142,8 @@ function refreshReplay(){
   const playing=Boolean(deviceSpeaking||(!spokenAudio.hidden&&!spokenAudio.paused&&!spokenAudio.ended))
   for(const button of conversation.querySelectorAll('.read-answer')){
     const selected=button.dataset.answer===playbackAnswer;
-    button.textContent=selected&&playing?'Pause':selected&&narration.generating?'Preparing…':'Read reply aloud';
-    button.disabled=busy||voice.recording||Boolean(narration.generating&&!playing);
+    button.textContent=selected&&playing?'Pause':selected&&narration.generating&&!narration.canResume?'Preparing…':'Read reply aloud';
+    button.disabled=busy||voice.recording||Boolean(narration.generating&&!playing&&!(selected&&narration.canResume));
     button.setAttribute('aria-label',button.textContent);
   }
 }
@@ -162,9 +162,11 @@ function playAnswer(answer){
 for(const event of ['loadedmetadata','playing','pause','ended','emptied','error'])spokenAudio.addEventListener(event,refreshReplay)
 function toggleReply(answer){
   if(busy||voice.recording)return
-  if(answer!==playbackAnswer){playAnswer(answer);return}
+  if(answer!==playbackAnswer){narration.pause();playAnswer(answer);return}
   if(deviceSpeaking){voice.stopSpeaking();refreshReplay();return}
   if(!spokenAudio.hidden&&!spokenAudio.paused&&!spokenAudio.ended){spokenAudio.pause();return}
+  if(narration.canResume){spokenAudio.play().catch(()=>{narration.pause();playAnswer(answer)});return}
+  if(narration.progressiveActive)return
   if(!spokenAudio.hidden&&spokenAudio.getAttribute('src')&&!spokenAudio.error){if(spokenAudio.ended||!autoVoice.checked){speechTiming=benchmark.begin('Manual read');speechTiming.setChars(answer.length);speechTiming.setStatus('cached audio');speechTiming.mark('audio ready');if(spokenAudio.ended)spokenAudio.currentTime=0}spokenAudio.play().catch(()=>playAnswer(answer));return}
   playAnswer(answer)
 }

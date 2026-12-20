@@ -11,7 +11,7 @@ export function createBenchmark(composer) {
   const grid=document.createElement('div')
   grid.className='tr-benchmark-grid'
   panel.append(grid)
-  const fields=[['first text','First text'],['complete text','Text complete'],['tts start','Voice request'],['first audio','First audio'],['audio ready','Audio ready'],['voice started','Speaking'],['voice ended','Finished']]
+  const fields=[['first text','First text'],['complete text','Text complete'],['tts start','Voice request'],['first audio','Any audio'],['ordered audio','First playable'],['audio ready','All audio ready'],['voice started','Speaking'],['voice ended','Finished']]
   const values=new Map()
   for(const [key,label] of fields){
     const cell=document.createElement('span'),name=document.createElement('span'),value=document.createElement('b')
