@@ -1,5 +1,5 @@
 import { createUlu } from './ulu.js?v=11'
-import { createNarration } from './narration.js?v=pcm1'
+import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=voicefix9'
 import { referenceGallery } from './collection.js'
@@ -703,7 +703,6 @@ get('chat').onsubmit = async event => {
       if(delta.content){
         turn.answer+=delta.content
         if(turn.answer.trim())timing.mark('first text')
-        if(replyVoiceLocale && autoVoice.checked && !preferDevicePlayback)narration.prefetchReply(chatMode?cleanChatText(turn.answer):turn.answer,detectLocale(turn.answer,questionLocale),timing)
       }
     })
     if(chatMode)turn.answer=cleanChatText(turn.answer)
@@ -739,9 +738,7 @@ get('chat').onsubmit = async event => {
     chatStatus('')
     if(autoVoice.checked){playbackAnswer=turn.answer;speechTiming=timing}
     
-    if(get('notebook-view').hidden || !autoVoice.checked)narration.cancelPrefetch()
     if (!get('notebook-view').hidden && autoVoice.checked && (preferDevicePlayback || !narration.speakLatest(answerLocale,timing))) {
-      narration.cancelPrefetch()
       
       if(voice.canSpeak)voice.speakReply(turn.answer,timing)
       else {timing.setStatus('voice unavailable');get('spoken-reply-status').textContent='Spoken reply unavailable. Try Read reply aloud.'}
@@ -749,7 +746,6 @@ get('chat').onsubmit = async event => {
     refreshReplay()
     try { await saveDialogue() } catch(error) { get('save-dialogue').hidden=false;chatStatus('Dialogue not saved: '+error.message) }
   } catch (error) {
-    narration.cancelPrefetch()
     timing.setStatus('reply failed')
     row.article.remove()
     get('question').value = question; resizeQuestion()

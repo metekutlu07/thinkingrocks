@@ -1,8 +1,8 @@
 import { api, element } from './transcript.js'
 import { spokenText } from './voice.js?v=voicefix9'
 import { playOrderedAudio } from './narration-progressive.js?v=2'
-import { pcmPart, fetchPcmPart, playPcmParts } from './narration-stream.js?v=1'
-import { combineWaves, silentWave, splitPassage, readWave } from './narration-audio.js?v=stream1'
+import { pcmPart, fetchPcmPart, playPcmParts } from './narration-stream.js?v=2'
+import { combineWaves, silentWave, splitPassage, readWave } from './narration-audio.js?v=stream2'
 
 const spokenLanguages = new Set(['en-US', 'fr-FR', 'zh-CN'])
 const voiceNames = { Dylan: 'Beijing-Xiaodong' }
@@ -21,7 +21,6 @@ export function createNarration({ panel, form, script, full, shorten, example, l
   let running = null
   let silenceUrl = ''
   let spokenClip = ''
-  let prefetch = null
   let progressive = null
   let audioContext = null
   function unlockAudio(){
@@ -50,10 +49,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     updateCount()
   }
 
-  function cancelPrefetch(){if(prefetch){prefetch.controller.abort();prefetch=null}}
-
   function pause() {
-    cancelPrefetch()
     if (running) {
       const current=running
       running=null
@@ -173,23 +169,6 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     }catch(error){part.finish(error);throw error}
   }
 
-  function prefetchReply(partial,locale,timing){
-    if(!allowAutoReply() || !enabled || busy || prefetch || !spokenLanguages.has(locale) || partial.length<60 || !/[.!?。！？]/.test(partial))return
-    const text=spokenText(partial)
-    const sentences=typeof Intl.Segmenter==='function'
-      ? Array.from(new Intl.Segmenter(locale,{granularity:'sentence'}).segment(text),item=>item.segment.trim())
-      : text.match(/[^.!?。！？]+[.!?。！？]*|[.!?。！？]+/gu)||[]
-    // At least the next sentence must have started. Never guess at unfinished wording.
-    if(sentences.length<2)return
-    const prefix=sentences[0]
-    if(prefix.length<12 || prefix.length>540 || !/[.!?。！？]["'”’）)]*$/.test(prefix))return
-    const options={voice:voice.value,locale}
-    const controller=new AbortController()
-    const part=audioContext&&audioContext.state!=='closed'?pcmPart():null
-    const promise=(part?fetchStreamingWave(prefix,options,controller.signal,timing,part):fetchWave(prefix,options,controller.signal,timing)).then(wave=>({wave}),error=>({error}))
-    prefetch={prefix,options,controller,promise,part}
-  }
-
   async function generate(passage, description, spokenLocale, timing) {
     if (!enabled || busy || !passage) return
     const isSpokenReply = Boolean(spokenLocale)
@@ -198,40 +177,24 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     const name = voiceNames[options.voice] || options.voice
     const key = JSON.stringify({ ...options, passage })
     if (prepared.has(key)) {
-      cancelPrefetch()
       const clip = prepared.get(key)
       timing?.setStatus('cached audio');timing?.mark('audio ready')
       try { await playClip(clip, name, isSpokenReply) } finally { if(isSpokenReply) onReplySettled() }
       return
     }
 
-    const candidate=prefetch
-    prefetch=null
-    const early=isSpokenReply && candidate && candidate.options.locale===options.locale &&
-      candidate.options.voice===options.voice && (passage===candidate.prefix||passage.startsWith(candidate.prefix+' ')) ? candidate : null
-    if(candidate&&!early)candidate.controller.abort()
     stopDeviceVoice()
     pause()
-    const controller = early?.controller || new AbortController()
+    const controller = new AbortController()
     running = controller
     busy = true
     controls()
-    let passages = splitPassage(early?passage.slice(early.prefix.length).trim():passage, options.locale)
-    // If prefetch wasn't possible, send a short first complete sentence separately.
-    if(isSpokenReply&&!early&&passage.length>180){
-      const sentences=typeof Intl.Segmenter==='function'
-        ? Array.from(new Intl.Segmenter(options.locale,{granularity:'sentence'}).segment(passage),item=>item.segment.trim())
-        : passage.match(/[^.!?。！？]+[.!?。！？]*/gu)||[]
-      if(sentences.length>1&&sentences[0].length<=240){
-        const prefix=sentences[0].trim()
-        passages=[prefix,...splitPassage(passage.slice(prefix.length).trim(),options.locale)]
-      }
-    }
+    // Give Ethan the complete reply for continuous prosody. Split only at the API limit.
+    const passages = splitPassage(passage, options.locale, isSpokenReply ? 600 : 540)
     try {
-      const offset=early?1:0
-      const waves=new Array(passages.length+offset)
-      const streaming=isSpokenReply&&Boolean(audioContext&&audioContext.state!=='closed')&&(!early||Boolean(early.part))
-      const streamParts=streaming?Array.from({length:waves.length},(_,i)=>i===0&&early?early.part:pcmPart()):null
+      const waves=new Array(passages.length)
+      const streaming=isSpokenReply&&Boolean(audioContext&&audioContext.state!=='closed')
+      const streamParts=streaming?Array.from({length:waves.length},()=>pcmPart()):null
       if(streaming)timing?.setStatus('PCM streaming')
       const pending=Array.from({length:waves.length},()=>{
         let resolve
@@ -244,15 +207,11 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       async function worker(){
         while(cursor<passages.length && !controller.signal.aborted){
           const index=cursor++
-          try{settle(index+offset,{wave:await (streaming?fetchStreamingWave(passages[index],options,controller.signal,timing,streamParts[index+offset]):fetchWave(passages[index],options,controller.signal,timing))})}
-          catch(error){settle(index+offset,{error});throw error}
+          try{settle(index,{wave:await (streaming?fetchStreamingWave(passages[index],options,controller.signal,timing,streamParts[index]):fetchWave(passages[index],options,controller.signal,timing))})}
+          catch(error){settle(index,{error});throw error}
         }
       }
-      const jobs=Array.from({length:Math.min(early?2:3,passages.length)},()=>worker())
-      if(early)jobs.push(early.promise.then(async result=>{
-        try{settle(0,{wave:result.wave||(!streaming?await fetchWave(early.prefix,options,controller.signal,timing):(()=>{throw result.error})())})}
-        catch(error){settle(0,{error});throw error}
-      }))
+      const jobs=Array.from({length:Math.min(3,passages.length)},()=>worker())
       // Observe all worker failures immediately and unblock every waiting segment on cancellation.
       const all=Promise.all(jobs).then(()=>({ok:true}),error=>({error}))
       const release=()=>{for(const entry of pending)entry.resolve({error:new Error('Audio canceled')})}
@@ -372,8 +331,6 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       if(!audioContext){spoken.src = silenceUrl;spoken.play().catch(() => {})}
       return selected
     },
-    prefetchReply,
-    cancelPrefetch,
     setLatest(answer) { latest = answer || ''; controls() },
     speakText(answer, selected, timing) {
       if (!selected || !enabled || !answer || busy || !spokenLanguages.has(selected)) return false

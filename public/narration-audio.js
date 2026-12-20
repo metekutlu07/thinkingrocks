@@ -22,6 +22,7 @@ export function silentWave() {
 export function splitPassage(passage, locale, limit = 540) {
   const clean = passage.replace(/\s+/gu, ' ').trim()
   if (!clean) return []
+  if (clean.length <= limit) return [clean]
   const sentences = typeof Intl.Segmenter === 'function'
     ? Array.from(new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(clean), item => item.segment.trim())
     : clean.match(/[^.!?。！？]+[.!?。！？]*|[.!?。！？]+/gu) || [clean]

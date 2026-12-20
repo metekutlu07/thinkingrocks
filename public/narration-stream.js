@@ -87,8 +87,10 @@ export async function playPcmParts({context,parts,signal,onFirstPlayable,onFirst
     }
     const node=context.createBufferSource()
     node.buffer=buffer;node.playbackRate.value=1;node.connect(context.destination)
-    // Initial cushion reduces short network hiccups without waiting for a full sentence.
-    const start=Math.max(next,context.currentTime+0.07)
+    // Preserve contiguous PCM samples whenever the previous buffer is still scheduled.
+    // Use a cushion only on the first buffer or after an actual underrun.
+    const now=context.currentTime
+    const start=next>now+0.005?next:now+0.07
     next=start+buffer.duration
     nodes.add(node)
     node.onended=()=>{nodes.delete(node);node.disconnect();if(inputDone&&!nodes.size)resolveDrained()}
