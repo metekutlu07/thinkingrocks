@@ -704,3 +704,12 @@ html body.archive-page #public-home.tr-hero:not(.tr-show-lab) .tr-journal-link:i
 @media(max-width:900px),(hover:none),(pointer:coarse){
  html body.archive-page #public-home.tr-hero:not(.tr-show-lab) .tr-va-logo{display:none!important}
 }
+
+/* Editorial reading measure: desktop only, keep mobile layout intact. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #about{
+   padding-inline:max(5vw,calc((100vw - 800px)/2));
+ }
+ html body.archive-page #about article p,
+ html body.archive-page #about article .tr-jury-list{max-width:76ch;}
+}
