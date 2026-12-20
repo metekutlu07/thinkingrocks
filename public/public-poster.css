@@ -682,8 +682,8 @@ html body.archive-page #research .tr-diary-atlas{margin:40px 0 0}
 
 /* Jury lists use the same editorial type as the article. */
 html body.archive-page #about article h4{font:600 clamp(17px,1.3vw,20px)/1.35 var(--face,system-ui);color:#fff;margin:22px 0 9px}
-html body.archive-page #about article .tr-jury-list{list-style:disc;margin:0 0 20px;padding-left:1.25em;color:inherit;font:inherit;line-height:1.6}
-html body.archive-page #about article .tr-jury-list li{margin:0 0 4px;padding-left:2px}
+html body.archive-page #about article .tr-jury-list{list-style:disc;margin:0 0 20px;padding-left:1.25em;color:#d0d0d0;font:400 clamp(16px,1.35vw,19px)/1.67 var(--face,system-ui)}
+html body.archive-page #about article .tr-jury-list li{margin:0 0 4px;padding-left:2px;font:inherit;color:inherit}
 html body.archive-page #about article .tr-jury-list strong{font-weight:600;color:#fff}
 
 /* Restore the editorial call to action as a framed, directional link. */

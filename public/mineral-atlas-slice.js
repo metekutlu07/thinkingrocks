@@ -1,13 +1,14 @@
 import {profiles} from '/atlas-slice-profiles.js';
 import {readClip,hasBank} from '/atlas-slice-bank.js';
-import {classifyAtlasColour} from '/mineral-atlas-sound.js?v=3';
+import {classifyAtlasColour} from '/mineral-atlas-sound.js?v=4';
+let waveformAnalyser,waveformData;
 let cache4=new Map(),pending4=new Map(),cedar4=[],cedarPromise=null,nctx=null,master4=null,timer4=null,active4=false,generation4=0,current4=null,loading4=false,target='violet',targetSince=0,pendingMode=null,stopTimer4=0,startRequest4=0;
 const volumes4={voice:1,drum:.9,crystal:1,elec:.4};
 const sourceNotes=[76.77,67.08,69.04,71.25,72.9,74.73,77.88];
 const midi4=n=>440*Math.pow(2,(n-69)/12);
 function g4(v=0){const n=nctx.createGain();n.gain.value=v;return n}
 function set4(g,v,t,tau=.08){if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}g.setTargetAtTime(v,t,tau)}
-function init4(){if(nctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio is unavailable');nctx=new AC();master4=g4(.78);const c=nctx.createDynamicsCompressor();c.threshold.value=-12;c.knee.value=9;c.ratio.value=5;c.attack.value=.004;c.release.value=.15;master4.connect(c).connect(nctx.destination)}
+function init4(){if(nctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio is unavailable');nctx=new AC();master4=g4(.78);const c=nctx.createDynamicsCompressor();c.threshold.value=-12;c.knee.value=9;c.ratio.value=5;c.attack.value=.004;c.release.value=.15;waveformAnalyser=nctx.createAnalyser();waveformAnalyser.fftSize=256;waveformData=new Uint8Array(256);master4.connect(c).connect(waveformAnalyser).connect(nctx.destination)}
 function rms4(buf){let sum=0,n=0;for(let ch=0;ch<buf.numberOfChannels;ch++){const a=buf.getChannelData(ch);for(let i=0;i<a.length;i+=12){sum+=a[i]*a[i];n++}}return Math.sqrt(sum/Math.max(1,n))}
 async function decode4(name){if(cache4.has(name))return cache4.get(name);if(pending4.has(name))return pending4.get(name);const promise=(async()=>{const clip=await readClip(name);if(!clip)throw Error('Local recording unavailable');let bytes=await clip.bytes.arrayBuffer();if(clip.method===8)bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();const buf=await nctx.decodeAudioData(bytes);const result={buf,rms:rms4(buf)};cache4.set(name,result);return result})().finally(()=>pending4.delete(name));pending4.set(name,promise);return promise}
 async function loadCedar4(){if(cedarPromise)return cedarPromise;cedarPromise=(async()=>{for(const i of [2,3,4,5,6,7,1]){const r=await fetch('/assets/cedar-flute/WhiteCedarFlute_Note'+i+'.wav');if(!r.ok)continue;const buf=await nctx.decodeAudioData(await r.arrayBuffer());cedar4.push({buf,rms:rms4(buf),offset:.08,duration:Math.max(.15,buf.duration-.15),midi:sourceNotes[i-1]})}})().catch(()=>{});return cedarPromise}
@@ -48,3 +49,5 @@ function stopNow4(){++startRequest4;++generation4;active4=false;loading4=false;p
 export function fadeAtlasSound(duration=.42){if(!nctx)return;++startRequest4;clearTimeout(stopTimer4);const g=master4.gain,now=nctx.currentTime;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now);else g.cancelScheduledValues(now);g.linearRampToValueAtTime(0,now+Math.max(.02,duration));stopTimer4=setTimeout(stopNow4,duration*1000+25)}
 export function stopAtlasSound(){stopNow4()}
 export function atlasSoundStatus(){return {active:active4,context:nctx?.state||'uninitialized',samples:cache4.size,profile:{mode:current4?.mode,target,bpm:current4?.spec.bpm}}}
+
+export function atlasWaveform(){if(!active4||!waveformAnalyser)return null;waveformAnalyser.getByteTimeDomainData(waveformData);return waveformData}

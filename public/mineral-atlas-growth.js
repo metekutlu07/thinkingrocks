@@ -1,4 +1,4 @@
-import {setAtlasSample} from '/public-soundtrack.js?v=5';
+import {setAtlasSample,atlasWaveform,atlasSoundStatus} from '/public-soundtrack.js?v=6';
 import { specimens, formulas } from '/mineral-map.js?v=1';
 import { createPaletteRenderer } from '/mineral-palette-renderer.js?v=1';
 const catalogue=[
@@ -107,7 +107,7 @@ export function installMineralAtlas(root,experiment=null){
  // Each grapheme receives the local differential of the same screen projection.
  // A line therefore curves continuously instead of being tilted as one block.
  const textSelector='.tr-brand-glyphs,.tr-desktop-nav>a,.tr-instrument-toolbar>.tr-sample-caption,#atlas-specimen-name,#atlas-specimen-menu .tr-optical-text,.tr-instrument-tabs button>span,.tr-instrument-left>.tr-instrument-label,#atlas-sample-meta,#atlas-hex,#atlas-rgb,#atlas-xy,#atlas-number,#atlas-name,#atlas-description,#atlas-dimensions,#atlas-dimensions-note,#atlas-credit,#atlas-map-status,.tr-map-instruction,#atlas-chunk-name,#atlas-chunk-formula,.tr-instrument-hint>span,.tr-map-resolution>span,.tr-map-control>.tr-optical-text,.tr-compact-group,.tr-compact-formula,.tr-compact-percent,.tr-map-coverage-note,.tr-mapping-title,.tr-element-heading,#atlas-status';
- const objectSelector='.tr-element-slot,#tr-menu-toggle,.tr-picker-optical-arrow,.tr-sample-nav button,#atlas-swatch,.tr-compact-swatch';
+ const objectSelector='.tr-element-slot,#tr-menu-toggle,.tr-picker-optical-arrow,.tr-sample-nav button,#atlas-sonic-toggle,#atlas-swatch,.tr-compact-swatch';
  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
  const graphemes=t=>segmenter?Array.from(segmenter.segment(t),v=>v.segment):Array.from(t);
  const textCache=new WeakMap();
@@ -808,7 +808,17 @@ export function installMineralAtlas(root,experiment=null){
    drawCursor();if(inside){if(!entryPending&&(entryStarted===null||root.classList.contains('tr-atlas-data-ready')))drawPalette(false);if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},desktopOptics.matches?50:0)}else updateHUD();if(markers)queue();
   })
  }
- const hint=$('.tr-instrument-hint');
+ // The waveform samples the active audio output at 10 Hz, independent of cursor rendering.
+ const sonic=$('#atlas-sonic-toggle'),wave=$('#atlas-sonic-wave'),waveCtx=wave?.getContext('2d');
+ if(sonic&&waveCtx){
+  const refreshSonic=()=>{const on=localStorage.getItem('tr-sound')==='on';sonic.setAttribute('aria-pressed',String(on));sonic.setAttribute('aria-label',on?'Mineral music: on. Turn off.':'Mineral music: off. Turn on.');};
+  sonic.addEventListener('click',()=>{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');refreshSonic();document.dispatchEvent(new Event('public-preferences'))});
+  document.addEventListener('public-preferences',refreshSonic);window.addEventListener('storage',refreshSonic);refreshSonic();
+  const drawSonic=()=>{if(document.hidden)return;const on=sonic.getAttribute('aria-pressed')==='true',data=on?atlasWaveform():null,w=wave.width,h=wave.height;waveCtx.clearRect(0,0,w,h);waveCtx.lineWidth=1.5;waveCtx.strokeStyle=on?'#c5a5ef':'#666';waveCtx.beginPath();
+   if(data&&atlasSoundStatus().active){const step=Math.max(1,Math.floor(data.length/64));for(let j=0;j<64;j++){const v=data[j*step]??128,x=j*(w-2)/63+1,y=h/2-(v-128)/128*(h/2-2);if(j)waveCtx.lineTo(x,y);else waveCtx.moveTo(x,y)}}else{waveCtx.moveTo(1,h/2);waveCtx.lineTo(w-1,h/2)}waveCtx.stroke();};
+  const waveTimer=setInterval(drawSonic,100);window.addEventListener('pagehide',()=>clearInterval(waveTimer),{once:true});drawSonic();
+ }
+ const hint=$('.tr-instrument-hint');const hintInput=hint?.querySelector('span');if(hintInput){const updateHintInput=()=>{hintInput.textContent=desktopOptics.matches?'Move the cursor across the mineral image':'Tap the mineral image';scheduleGeometry()};desktopOptics.addEventListener?.('change',updateHintInput);updateHintInput()}
  let hintShown=false,hintDismissed=false;
  const showHint=()=>{if(!hintDismissed&&!hintShown){hintShown=true;hint.classList.add('is-hint-visible')}};
  const hideHint=()=>{if(hintShown){hintDismissed=true;hint.classList.remove('is-hint-visible')}};

@@ -28,19 +28,23 @@ if(menuToggle&&menuPanel){
  document.addEventListener('studio-access',()=>{setMenu(false);refresh()});
 }
 
-// Silent threshold guide, independent of the authenticated Studio's character.
+// Silent public guide. Keep the outgoing decoded frame below the incoming clip.
 const guide=document.querySelector('.tr-threshold-guide'),login=document.querySelector('#login');
 if(guide&&login){
- const clips=[...guide.querySelectorAll('video')],reduced=matchMedia('(prefers-reduced-motion: reduce)');let active=0,steps=0,running=false,changing=false,ticket=0;
+ const clips=[...guide.querySelectorAll('video')],reduced=matchMedia('(prefers-reduced-motion: reduce)'),order=['idle','wave','bored'];let active=0,step=0,running=false,changing=false,ticket=0,settle=0;
  const visible=()=>document.body.classList.contains('studio-locked')&&!login.hidden&&!document.hidden&&guide.getClientRects().length>0;
- const choose=()=>{steps++;return steps%5===3?'wave':steps%5===0?'bored':'idle'};
- function stop(){running=false;changing=false;ticket++;clips.forEach(v=>v.pause())}
+ function prepare(){const v=clips[1-active],name=order[(step+1)%order.length];if(v.dataset.guideClip!==name){v.dataset.guideClip=name;v.preload='auto';v.src='/assets/ulu/'+name+'.mp4';v.load()}return v}
+ function stop(){running=false;changing=false;ticket++;clearTimeout(settle);for(const v of clips){v.pause();v.classList.remove('is-entering')}clips[active].classList.add('is-current');clips[1-active].classList.remove('is-current')}
+ function firstFrame(v){return new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve()};const timer=setTimeout(finish,230);if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(finish);else if(v.readyState>=2)requestAnimationFrame(finish);else v.addEventListener('loadeddata',finish,{once:true})})}
  async function next(){
-  if(!running||changing||!visible())return;changing=true;const id=++ticket,old=clips[active],i=1-active,v=clips[i],name=choose();v.src='/assets/ulu/'+name+'.mp4';v.preload='auto';
-  try{await v.play();if(!running||id!==ticket||!visible()){v.pause();return}v.classList.add('is-current');old.classList.remove('is-current');active=i;setTimeout(()=>{if(clips[active]!==old)old.pause()},220)}
-  catch(e){if(id===ticket&&running){old.currentTime=0;void old.play().catch(()=>{})}}finally{if(id===ticket)changing=false}
+  if(!running||changing||!visible())return;changing=true;const id=++ticket,old=clips[active],i=1-active,v=prepare();
+  try{v.currentTime=0;await v.play();await firstFrame(v);if(!running||id!==ticket||!visible()){v.pause();return}
+   // The old frame remains fully opaque throughout the incoming fade.
+   v.classList.add('is-entering');active=i;step=(step+1)%order.length;
+   settle=setTimeout(()=>{if(id!==ticket||!running)return;v.classList.add('is-current');v.classList.remove('is-entering');old.classList.remove('is-current');old.pause();changing=false;prepare()},240)
+  }catch(e){if(id===ticket&&running){old.currentTime=0;void old.play().catch(()=>{});changing=false}}
  }
- function sync(){if(!visible()||reduced.matches){stop();return}if(running)return;running=true;clips[active].classList.add('is-current');void clips[active].play().catch(()=>{})}
- clips[0].classList.add('is-current');for(const v of clips){v.addEventListener('ended',()=>{if(v===clips[active])void next()});v.addEventListener('timeupdate',()=>{if(v===clips[active]&&v.duration-v.currentTime<.28)void next()})}
+ function sync(){if(!visible()||reduced.matches){stop();return}if(running)return;running=true;clips[active].classList.add('is-current');void clips[active].play().catch(()=>{});prepare()}
+ clips[0].dataset.guideClip='idle';clips[0].classList.add('is-current');for(const v of clips){v.addEventListener('ended',()=>{if(v===clips[active])void next()});v.addEventListener('timeupdate',()=>{if(v===clips[active]&&Number.isFinite(v.duration)&&v.duration-v.currentTime<.42)void next()})}
  const mo=new MutationObserver(sync);mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(login,{attributes:true,attributeFilter:['hidden']});document.addEventListener('visibilitychange',sync);document.addEventListener('studio-access',sync);reduced.addEventListener('change',sync);sync();
 }

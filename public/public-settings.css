@@ -1,9 +1,9 @@
 /* Shared lightweight anchored menu, never a modal. */
 .tr-settings-ready .tr-desktop-pref-panel,html.tr-settings-ready body #tr-menu-panel :is(#tr-menu-sound,#tr-menu-language,#tr-menu-languages,.tr-menu-divider),html.tr-settings-ready body #tr-threshold-panel :is(#tr-threshold-sound,#tr-threshold-language,#tr-threshold-languages,.tr-threshold-divider){display:none!important}
-#tr-public-settings{position:fixed;inset:auto;margin:0;box-sizing:border-box;background:rgba(0,0,0,.50);color:#fff;border:1px solid #ffffff44;padding:8px;width:min(250px,calc(100vw - 24px));font:14px/1.4 var(--face,system-ui);max-height:calc(100dvh - 30px);overflow:auto;border-radius:0;z-index:2147483645;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);text-align:right}
+#tr-public-settings{position:fixed;inset:auto;margin:0;box-sizing:border-box;background:rgba(0,0,0,.50);color:#fff;border:1px solid #ffffff44;padding:8px;width:min(205px,calc(100vw - 24px));font:15.5px/1.4 var(--face,system-ui);max-height:calc(100dvh - 30px);overflow:auto;border-radius:0;z-index:2147483645;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);text-align:right}
 #tr-public-settings[hidden]{display:none!important}
 #tr-public-settings button{display:block;width:100%;font:inherit;background:transparent;border:0;color:#ddd;padding:8px 10px;cursor:pointer;border-radius:0;text-align:right}
 #tr-public-settings button:is(:hover,:focus-visible),#tr-public-settings button[aria-pressed=true]{color:#d5b9ff}
 #tr-public-settings .tr-settings-languages{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0;border-top:1px solid #ffffff36;margin-top:3px;padding-top:3px}
-#tr-public-settings .tr-settings-languages button{width:auto;padding:7px 8px;font-size:12px}
+#tr-public-settings .tr-settings-languages button{width:auto;padding:7px 6px;font-size:13.5px}
 #tr-public-settings button[hidden]{display:none!important}

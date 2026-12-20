@@ -1,6 +1,6 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=80';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=81';
 import {formulas} from '/mineral-map.js?v=1';
-import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=5';
+import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=6';
 // Each cell belongs to exactly one optical colour family. These classes are
 // visual segmentation, not chemical identification.
 const families=['Pink','Green','Yellow','Red','Orange','Cyan','Blue','Violet','Brown','Neutral','Dark'];

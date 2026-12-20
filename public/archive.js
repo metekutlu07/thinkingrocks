@@ -1,4 +1,4 @@
-import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=4";
+import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=6";
 installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
 import { installMineralAtlas } from '/mineral-atlas.js?v=5';

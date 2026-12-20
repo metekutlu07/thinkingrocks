@@ -1,6 +1,13 @@
 // Route-aware music: fixed soundtrack on public pages, interactive Lithic Breath in the Atlas.
-import {startAtlasSound,fadeAtlasSound,stopAtlasSound,setAtlasSample,atlasSoundStatus} from '/atlas-audio-router.js?v=1';
-export {setAtlasSample};
+// The sound engine must never block the visual route from loading.
+let atlasRouter=null,lastAtlasSample=null,atlasRequest=0;
+const atlasRouterReady=import('/atlas-audio-router.js?v=2').then(m=>{atlasRouter=m;if(lastAtlasSample)m.setAtlasSample(lastAtlasSample);return m}).catch(e=>{console.warn('Optional Atlas sound unavailable',e);return null});
+export function setAtlasSample(sample){lastAtlasSample=sample;atlasRouter?.setAtlasSample(sample)}
+export function atlasWaveform(){return atlasRouter?.atlasWaveform()||null}
+export function atlasSoundStatus(){return atlasRouter?.atlasSoundStatus()||{active:false}}
+async function startAtlasSound(duration){const id=++atlasRequest,m=atlasRouter||await atlasRouterReady;if(id!==atlasRequest||!m)return false;return m.startAtlasSound(duration)}
+function fadeAtlasSound(duration){++atlasRequest;atlasRouter?.fadeAtlasSound(duration)}
+function stopAtlasSound(){++atlasRequest;atlasRouter?.stopAtlasSound()}
 let audio,homeCtx,homeGain,installed=false,mode='',homeTimer=0,homeRamp=0,routeReady=!document.documentElement.classList.contains('tr-route-boot'),routeLeaving=false;
 function enabled(){return localStorage.getItem('tr-sound')==='on'}
 function isAtlas(){return document.body.dataset.publicView==='minerals'}
