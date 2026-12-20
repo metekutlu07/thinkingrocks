@@ -1,3 +1,4 @@
+import {openPcmRecorder} from './recording-pcm.js?v=1'
 import { detectLocale } from './studio-language.js?v=1'
 const recognitionErrors = {
   'audio-capture': 'The browser could not access a microphone.',
@@ -68,7 +69,11 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   const canDecode=Boolean((browser.AudioContext||browser.webkitAudioContext)&&(browser.OfflineAudioContext||browser.webkitOfflineAudioContext))
   const formats=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/ogg',...(canDecode?['audio/mp4','audio/mp4;codecs=mp4a.40.2']:[])]
   const supportedFormats=formats.filter(type=>{try{return browser.MediaRecorder?.isTypeSupported?.(type)}catch{return false}})
-  const canRecord = Boolean(browser.MediaRecorder&&(supportedFormats.length||canDecode)&&browser.navigator?.mediaDevices?.getUserMedia&&browser.fetch&&browser.FileReader)
+  const Audio=browser.AudioContext||browser.webkitAudioContext
+  const canPCM=Boolean(Audio?.prototype?.createScriptProcessor)
+  const isAppleMobile=/iPad|iPhone|iPod/.test(browser.navigator?.userAgent||'')||(browser.navigator?.platform==='MacIntel'&&browser.navigator?.maxTouchPoints>1)
+  const canMedia=Boolean(browser.MediaRecorder&&(supportedFormats.length||canDecode))
+  const canRecord = Boolean((canPCM||canMedia)&&browser.navigator?.mediaDevices?.getUserMedia&&browser.fetch&&browser.FileReader)
   function openRecorder(stream){
     let lastError
     for(const mimeType of [...supportedFormats,'']){
@@ -85,14 +90,15 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   function stopMeter(job){
     if(job.meterFrame!=null)browser.cancelAnimationFrame?.(job.meterFrame)
     try{job.meterSource?.disconnect();job.meterAnalyser?.disconnect()}catch{}
-    if(job.meterContext)void job.meterContext.close().catch(()=>{})
-    job.meterContext=null;if(recorded===job||!recorded){onLevel(null);onSound(false)}
+    const contexts=new Set([job.meterContext,job.captureContext].filter(Boolean))
+    for(const ctx of contexts)if(ctx.state!=='closed')void ctx.close().catch(()=>{})
+    job.meterContext=null;job.captureContext=null;if(recorded===job||!recorded){onLevel(null);onSound(false)}
   }
   function startMeter(job){
     const Audio=browser.AudioContext||browser.webkitAudioContext
     if(!Audio||!browser.requestAnimationFrame)return
     try{
-      const ctx=job.meterContext=new Audio()
+      const ctx=job.meterContext=job.captureContext||new Audio()
       const analyser=job.meterAnalyser=ctx.createAnalyser()
       analyser.fftSize=512
       const source=job.meterSource=ctx.createMediaStreamSource(job.stream)
@@ -104,12 +110,12 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
         if(ctx.state==='running'){
           analyser.getByteTimeDomainData(samples)
           let sum=0;for(const sample of samples)sum+=((sample-128)/128)**2
-          onLevel(Math.min(1,Math.sqrt(sum/samples.length)*5))
+          onLevel(Math.min(1,Math.max(0,(Math.sqrt(sum/samples.length)-.003)*9)))
         }
         job.meterFrame=browser.requestAnimationFrame(tick)
       }
       tick()
-    }catch{stopMeter(job);onSound(true)}
+    }catch{stopMeter(job)}
   }
   let preferRecording = canRecord
 
@@ -290,13 +296,35 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     phase='starting'
     sync()
     announce('Allow microphone access. Your recording will be transcribed by Qwen.')
+    // Unlock Web Audio inside the tap, before awaiting the permission prompt.
+    if(Audio)try{job.captureContext=new Audio();void job.captureContext.resume().catch(()=>{})}catch{}
+    let stage='microphone access'
     try {
       let stream
       try{stream=await browser.navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})}
-      catch(error){if(!['OverconstrainedError','TypeError','NotSupportedError'].includes(error.name)||recorded!==job)throw error;stream=await browser.navigator.mediaDevices.getUserMedia({audio:true})}
+      catch(error){if(!['OverconstrainedError','TypeError','NotSupportedError','InvalidStateError'].includes(error.name)||recorded!==job)throw error;if(error.name==='InvalidStateError')await new Promise(resolve=>browser.setTimeout(resolve,150));if(recorded!==job)return;stream=await browser.navigator.mediaDevices.getUserMedia({audio:true})}
       if(recorded!==job){stream.getTracks().forEach(track=>track.stop());return}
       job.stream=stream
-      const recorder=job.recorder=openRecorder(stream)
+      stage='recorder startup'
+      let recorder
+      let pcm=false
+      async function tryPCM(){
+        const ctx=job.captureContext
+        if(!ctx||!canPCM)return null
+        try{
+          if(ctx.state!=='running')await Promise.race([ctx.resume(),new Promise((_,reject)=>browser.setTimeout(()=>reject(new Error('Audio context did not resume')),1800))])
+          if(recorded!==job||ctx.state!=='running')return null
+          return openPcmRecorder(stream,ctx,{makeWave:pcmWav,onLevel:value=>{if(recorded===job&&phase==='listening')onLevel(value)}})
+        }catch(error){console.warn('Ulu PCM startup:',error.name,error.message);return null}
+      }
+      if(isAppleMobile||!canMedia){recorder=await tryPCM();pcm=Boolean(recorder)}
+      if(recorded!==job){recorder?.stop();return}
+      if(!recorder){
+        try{recorder=openRecorder(stream)}
+        catch(error){recorder=await tryPCM();pcm=Boolean(recorder);if(!recorder)throw error}
+      }
+      if(recorded!==job){recorder?.stop();return}
+      job.recorder=recorder
       const recordingSeconds=/^audio\/(webm|ogg)/.test(recorder.mimeType)?60:30
       recorder.ondataavailable=event=>{if(event.data.size)job.parts.push(event.data)}
       recorder.onerror=()=>{if(recorded===job){cancelRecorded();announce('Recording failed. Check your microphone and try Speak again.')}}
@@ -327,7 +355,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
           announce('Voice question ready. Review it, then send.')
         }catch(error){if(recorded===job){cancelRecorded();if(Recognition)preferRecording=false;announce((error.message||'Transcription failed.')+(Recognition?' Tap Speak to try browser dictation.':''))}}
       }
-      phase='listening';sync();onSound(true);startMeter(job)
+      phase='listening';sync();if(!pcm)startMeter(job)
       announce('Recording · tap stop to transcribe (up to '+recordingSeconds+' seconds).')
       job.timer=browser.setTimeout(()=>{if(recorded===job&&recorder.state==='recording'){phase='finishing';sync();recorder.stop()}},recordingSeconds*1000)
     } catch (error) {
@@ -335,7 +363,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       cancelRecorded()
       if(error.name==='NotAllowedError'||error.name==='SecurityError')announce('Microphone access denied. Allow microphone access in your browser’s site settings, then try again.')
       else if(error.name==='NotFoundError'||error.name==='NotReadableError')announce('No usable microphone. Check the selected input device and other apps using it.')
-      else {if(Recognition)preferRecording=false;console.warn('Ulu recorder startup failed:',error.name,error.message);announce('Recording could not start ('+(error.name||'unknown error')+'). '+(Recognition?'Tap the microphone to try browser dictation.':'Tap the microphone to retry.'))}
+      else {if(Recognition)preferRecording=false;console.warn('Ulu recorder startup failed:',stage,error.name,error.message);announce('Could not start '+stage+' ('+(error.name||'unknown error')+'). '+(Recognition?'Tap the microphone to try browser dictation.':'Tap the microphone to retry.'))}
     }
   }
 
@@ -363,6 +391,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       return
     }
     if (!Recognition || busy) return
+    // Browser recognition is a one-session fallback; retry direct capture next time.
+    preferRecording=canRecord
     stopSpeaking()
     const job = { original: question.value, previousLocale:spokenLocale, initial: question.value.trimEnd(), language: locale.value, segments: [], parts: [], emptyRestarts: 0 }
     dictation = job

@@ -1,13 +1,13 @@
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=progressive1'
 import { streamReply } from './reply-stream.js'
-import { createVoiceControls } from './voice.js?v=voicefix7'
+import { createVoiceControls } from './voice.js?v=voicefix8'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
 import { createBenchmark } from './studio-benchmark.js?v=2'
-import { createRecordingWave } from './studio-wave.js?v=1'
+import { createRecordingWave } from './studio-wave.js?v=2'
 
 const get = id => document.getElementById(id)
 const status = text => { get('status').textContent = text }
@@ -67,8 +67,8 @@ const narration = createNarration({
 })
 
 get('voice-mic').addEventListener('click', () => {
-  if (voice.recording) narration.pause()
-})
+  narration.pause()
+}, {capture:true})
 
 const questionInput=get('question'), conversation=get('conversation'), historyToggle=get('studio-history-toggle');
 function resizeQuestion(keepBottom=true){
