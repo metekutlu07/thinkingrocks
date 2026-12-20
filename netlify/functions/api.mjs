@@ -1,3 +1,4 @@
+import { models as benchmarkModels, questions as benchmarkQuestions, settings as benchmarkSettings, benchmarkPayload } from '../lib/benchmark.mjs'
 import { listeningPreview } from '../lib/listening-preview.mjs'
 import { voicePreview, voicePreviewEnabled } from '../lib/voice-preview.mjs'
 import { references } from '../../public/references.js'
@@ -161,6 +162,22 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         const settings=cleanBasketry(await body(request))
         await (await openStore()).setJSON('settings/background-animation',settings)
         return json(settings)
+      }
+      if (path === '/api/benchmark' && method === 'GET') return json({models:benchmarkModels, questions:benchmarkQuestions, settings:benchmarkSettings, version:'condition-0-v1'})
+      if (path === '/api/benchmark' && method === 'POST') {
+        if (!env.QWEN_API_KEY || !env.QWEN_BASE_URL) return json({error:'Qwen credentials are not configured.'},503)
+        const payload = benchmarkPayload(await body(request))
+        const result = await upstreamFetch(env.QWEN_BASE_URL.replace(/\/$/,'')+'/chat/completions',{
+          method:'POST',headers:{Authorization:'Bearer '+env.QWEN_API_KEY,'Content-Type':'application/json'},
+          body:JSON.stringify(payload),signal:AbortSignal.any([request.signal,AbortSignal.timeout(54000)])
+        })
+        if(!result.ok) {
+          const details=await result.json().catch(()=>null)
+          const code=String(details?.error?.code??details?.code??'').replace(/[^a-zA-Z0-9_.-]/g,'').slice(0,80)
+          return json({error:'Model returned HTTP '+result.status+(code?' ('+code+')':'')+'. Check model access, quota and region.'},502)
+        }
+        if(!result.body) return json({error:'Empty model response.'},502)
+        return new Response(result.body,{headers:{...privateHeaders,'Content-Type':'text/event-stream; charset=utf-8'}})
       }
       if (path === '/api/session' && method === 'GET') return json(session)
       if (path === '/api/logout' && method === 'POST') {
