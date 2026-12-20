@@ -1,5 +1,7 @@
 /* One black compositing surface, with a staged Home transition. */
 html{background:#000}
+html.tr-atlas-page{background:#000!important;color-scheme:dark}
+html.tr-atlas-page body{background-color:#000!important}
 html.tr-route-boot body{opacity:0!important;transition:none!important}
 html.tr-route-body-fade body{transition:opacity 460ms ease!important}
 html.tr-route-black-out body{opacity:0!important;transition:opacity 420ms ease!important;pointer-events:none}
@@ -23,10 +25,12 @@ html.tr-route-revealing.tr-route-home-text-fade body.archive-page[data-public-vi
 
 
 /* A restrained loading signal remains visible on black, outside the body fade. */
-html.tr-route-loading-atlas::after,html.tr-atlas-page.tr-route-boot::after{
- content:'Loading…';position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;
- color:#b9a2d8;font:13px/1.2 monospace;letter-spacing:.1em;pointer-events:none;animation:tr-atlas-loader .25s .28s both
+html.tr-route-loading-atlas::after{
+ content:'Loading...';position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;
+ color:#b9a2d8;font:20px/1.2 monospace;letter-spacing:0;width:10ch;text-align:left;pointer-events:none;
+ clip-path:inset(0 2ch 0 0);animation:tr-atlas-loader .18s both,tr-route-loading-dots .9s steps(1,end) infinite
 }
+@media(max-width:700px),(pointer:coarse){html.tr-route-loading-atlas::after{font-size:16px}}
 @keyframes tr-atlas-loader{from{opacity:0}to{opacity:1}}
 /* Keep the foreground in independent compositor layers while fading. */
 html.tr-route-revealing body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption){will-change:opacity}
@@ -37,10 +41,5 @@ html.tr-route-revealing.tr-route-home-text-fade.tr-route-home-text-visible body.
 @media(prefers-reduced-motion:reduce){html.tr-route-revealing.tr-route-home-text-fade.tr-route-home-text-visible body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){transition:none!important}}
 /* Keep all three glyphs in the layout; reveal them with a stable clipped mask.
    Unlike animated content strings this also works in WebKit. */
-html.tr-route-loading-atlas::after,html.tr-atlas-page.tr-route-boot::after{
- content:'Loading...';font-size:20px;letter-spacing:0;width:10ch;text-align:left;
- clip-path:inset(0 2ch 0 0);
- animation:tr-atlas-loader .2s .15s both,tr-loading-dots .9s steps(1,end) infinite
-}
-@keyframes tr-loading-dots{0%{clip-path:inset(0 2ch 0 0)}33.333%{clip-path:inset(0 1ch 0 0)}66.667%,100%{clip-path:inset(0 0 0 0)}}
-@media(prefers-reduced-motion:reduce){html.tr-route-loading-atlas::after,html.tr-atlas-page.tr-route-boot::after{animation:none;clip-path:none}}
+@keyframes tr-route-loading-dots{0%{clip-path:inset(0 2ch 0 0)}33.333%{clip-path:inset(0 1ch 0 0)}66.667%,100%{clip-path:inset(0 0 0 0)}}
+@media(prefers-reduced-motion:reduce){html.tr-route-loading-atlas::after{animation:none;clip-path:none}}

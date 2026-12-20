@@ -6,6 +6,20 @@
  const audio=(kind,duration)=>document.dispatchEvent(new CustomEvent('tr-route-audio-'+kind,{detail:{duration:reduced.matches?50:duration}}));
  const classes=['tr-route-boot','tr-route-black-out','tr-route-body-fade','tr-route-home-text-hidden','tr-route-home-text-fade','tr-route-home-text-visible','tr-route-atlas-header-hidden','tr-route-atlas-header-fade','tr-route-loading-atlas'];
  let busy=false,replaying=false,serial=0,lastView=null,atlasPromise=null;
+ // A route loader is useful only when the instrument is genuinely slow to initialise.
+ let atlasLoaderTimer=0,atlasLoaderShown=0;
+ const compactLoader=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+ function startAtlasLoader(){
+  if(!html.classList.contains('tr-atlas-page')||!html.classList.contains('tr-route-boot'))return;
+  let returning=false;try{returning=!!JSON.parse(sessionStorage.getItem('tr-atlas-visited-v1')||'null')?.complete}catch{}
+  atlasLoaderTimer=setTimeout(()=>{if(!html.classList.contains('tr-route-boot'))return;atlasLoaderShown=performance.now();html.classList.add('tr-route-loading-atlas')},returning?1700:compactLoader?1200:850);
+ }
+ async function finishAtlasLoader(){
+  clearTimeout(atlasLoaderTimer);atlasLoaderTimer=0;
+  if(atlasLoaderShown){const remaining=(compactLoader?750:900)-(performance.now()-atlasLoaderShown);if(remaining>0)await new Promise(r=>setTimeout(r,remaining));atlasLoaderShown=0}
+  html.classList.remove('tr-route-loading-atlas');
+ }
+ startAtlasLoader();
  const clear=()=>html.classList.remove(...classes);
  function hold(){html.classList.add('tr-route-boot');html.classList.remove('tr-route-black-out','tr-route-body-fade')}
  function prepareHome(){if(lastView==='public-home'&&html.classList.contains('tr-route-revealing'))return;hold();html.classList.remove('tr-route-home-text-visible');html.classList.add('tr-route-home-text-hidden','tr-route-home-text-fade')}
@@ -40,6 +54,7 @@
    clear();html.classList.remove('tr-route-revealing');busy=false;
    document.dispatchEvent(new Event('tr-home-reveal-end'));return;
   }
+  if(view==='minerals')await finishAtlasLoader();
   await frame();if(id!==serial)return;
   html.classList.add('tr-route-body-fade');html.classList.remove('tr-route-boot');audio('in',460);
   await delay(460);if(id!==serial)return;
@@ -48,7 +63,7 @@
  function atlasReady(project,returning=false){
   if(atlasPromise)return atlasPromise;
   atlasPromise=(async()=>{
-   ++serial;lastView='minerals';
+   ++serial;lastView='minerals';await finishAtlasLoader();
    if(returning){project?.();await frame();html.classList.add('tr-route-body-fade');html.classList.remove('tr-route-boot','tr-route-black-out','tr-route-loading-atlas');audio('in',460);await delay(460);clear();busy=false;return}
    if(document.fonts?.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,180))]);
    project?.();html.classList.add('tr-route-atlas-header-hidden','tr-route-atlas-header-fade');
@@ -80,7 +95,7 @@
    html.classList.remove('tr-route-home-text-visible');html.classList.add('tr-route-home-text-fade','tr-route-home-text-hidden');
    await delay(toAtlas?330:650);
   }
-  html.classList.add('tr-route-black-out');await delay(toAtlas?340:420);if(toAtlas)html.classList.add('tr-route-loading-atlas');
+  html.classList.add('tr-route-black-out');await delay(toAtlas?340:420);
   if(path==='/'&&!document.body.classList.contains('controls-page')&&(!document.querySelector('#archive-scene')||document.body.dataset.publicView==='minerals')){
    try{sessionStorage.setItem('tr-home-nav',String(Date.now()))}catch{}
   }
@@ -93,6 +108,10 @@
  },true);
  function hostReady(){++serial;clear();html.classList.remove('tr-route-revealing');busy=false;lastView='host'}
  window.TRPageTransition={reveal,atlasReady,hostReady,prepareHome};
+ // The audio-preserving iOS host must never expose an unpainted iframe.
+ if(html.classList.contains('tr-atlas-page')&&window.parent!==window){
+  void frame().then(()=>{try{window.parent.TRAtlasPaintReady?.(window)}catch{}});
+ }
  document.addEventListener('DOMContentLoaded',()=>{
   if(!document.body.dataset.shell&&document.body.classList.contains('studio-page'))void reveal('studio');
  });

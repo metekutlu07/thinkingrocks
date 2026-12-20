@@ -133,7 +133,7 @@ async function showScene(next,push=true,destination){
    if(['/', '/archive', '/archive/'].includes(location.pathname))window.TRPageTransition?.prepareHome();
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=92');
+   if(!archiveModule)archiveModule=import('/archive.js?v=93');
    let timer;const loaded=await Promise.race([archiveModule.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),3500)})]);clearTimeout(timer);
    if(!loaded){fallbackArchive();archiveModule.then(()=>{const menu=$('tr-menu-toggle');if(menu)menu.onclick=null;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape()}).catch(e=>console.warn('Archive module unavailable',e));return}
    document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
@@ -150,6 +150,7 @@ async function showScene(next,push=true,destination){
 const sceneForLocation=()=>new URLSearchParams(location.search).get('scene')==='studio'?'studio':location.pathname.replace(/\/$/,'')==='/controls'?'controls':'archive';
 // Preserve the fullscreen document across routes that load standalone pages.
  let fullHost=null,hostTimer=0;
+window.TRAtlasPaintReady=child=>{if(fullHost&&fullHost.contentWindow===child)fullHost.classList.remove('tr-host-pending')};
 window.TRReturnHome=()=>{
  if(!fullHost||!archiveModule)return false;
  window.TRPageTransition?.prepareHome();clearInterval(hostTimer);fullHost.remove();fullHost=null;history.replaceState({scene:'archive'},'','/');
@@ -159,13 +160,14 @@ window.TRReturnHome=()=>{
  function startFullHost(url){
   if(framed||fullHost)return;
   sessionStorage.setItem('tr-entered','1');
-  fullHost=document.createElement('iframe');fullHost.id='tr-fullscreen-host';fullHost.title='Thinking Rocks';fullHost.allow='autoplay; fullscreen';fullHost.src=url.pathname+url.search+url.hash;
+  fullHost=document.createElement('iframe');fullHost.id='tr-fullscreen-host';fullHost.title='Thinking Rocks';fullHost.allow='autoplay; fullscreen';if(url.pathname.replace(/\/$/,'')==='/mineral-atlas')fullHost.classList.add('tr-host-pending');fullHost.src=url.pathname+url.search+url.hash;
   document.dispatchEvent(new Event('tr-home-park'));
   document.body.className='tr-fullscreen-host-page';
   for(const id of ['entry-gate','archive-scene','studio-scene']) $(id).hidden=true;
   document.body.append(fullHost);scene='host';window.TRPageTransition?.hostReady();
   const syncLocation=()=>{try{const u=fullHost.contentWindow.location;if(u.origin===location.origin&&(u.pathname+u.search+u.hash!==location.pathname+location.search+location.hash))history.replaceState({scene:'host'},'',u.pathname+u.search+u.hash)}catch{}};
-  fullHost.addEventListener('load',syncLocation);
+  const host=fullHost;
+  fullHost.addEventListener('load',()=>{syncLocation();if(fullHost!==host)return;try{if(host.contentWindow.location.href==='about:blank')return}catch{}requestAnimationFrame(()=>{if(fullHost===host)host.classList.remove('tr-host-pending')})});
   hostTimer=setInterval(syncLocation,350);
  }
  const publicPaths=new Set(['/','/project','/appalachian-diaries','/mineral-atlas','/archive/','/archive']);
