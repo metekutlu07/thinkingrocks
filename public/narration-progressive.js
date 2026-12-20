@@ -10,6 +10,7 @@ export async function playOrderedAudio({player,parts,signal,makeUrl,onFirstPlayi
     const url=makeUrl(result.wave)
     try{
       player.src=url
+      player.playbackRate=player.defaultPlaybackRate||1;player.preservesPitch=true
       await new Promise((resolve,reject)=>{
         function cleanup(){for(const [event,callback] of listeners)player.removeEventListener(event,callback);signal.removeEventListener('abort',abort)}
         function finish(){cleanup();resolve()}

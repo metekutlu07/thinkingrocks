@@ -1,6 +1,6 @@
 import { api, element } from './transcript.js'
-import { spokenText } from './voice.js?v=voicefix7'
-import { playOrderedAudio } from './narration-progressive.js?v=1'
+import { spokenText } from './voice.js?v=voicefix9'
+import { playOrderedAudio } from './narration-progressive.js?v=2'
 import { combineWaves, silentWave, splitPassage } from './narration-audio.js?v=voicefix3'
 
 const spokenLanguages = new Set(['en-US', 'fr-FR', 'zh-CN'])
@@ -132,6 +132,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     if (isSpokenReply) {
       spokenClip = clip.url
       spoken.src = clip.url
+      spoken.playbackRate=1.15; spoken.preservesPitch=true
       spoken.hidden = false
       await tryPlay({ player: spoken }, name, spokenStatus)
     } else {
@@ -148,7 +149,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
   }
 
   function prefetchReply(partial,locale,timing){
-    if(!allowAutoReply() || !enabled || busy || prefetch || !spokenLanguages.has(locale) || partial.length<18 || !/[.!?。！？]/.test(partial))return
+    if(!allowAutoReply() || !enabled || busy || prefetch || !spokenLanguages.has(locale) || partial.length<150 || !/[.!?。！？]/.test(partial))return
     const text=spokenText(partial)
     const sentences=typeof Intl.Segmenter==='function'
       ? Array.from(new Intl.Segmenter(locale,{granularity:'sentence'}).segment(text),item=>item.segment.trim())
@@ -191,7 +192,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     controls()
     let passages = splitPassage(early?passage.slice(early.prefix.length).trim():passage, options.locale)
     // If prefetch wasn't possible, send a short first complete sentence separately.
-    if(isSpokenReply&&!early){
+    if(isSpokenReply&&!early&&passage.length>180){
       const sentences=typeof Intl.Segmenter==='function'
         ? Array.from(new Intl.Segmenter(options.locale,{granularity:'sentence'}).segment(passage),item=>item.segment.trim())
         : passage.match(/[^.!?。！？]+[.!?。！？]*/gu)||[]
@@ -232,6 +233,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
         progressive={controller,timing}
         spokenClip='progressive'
         spoken.hidden=false
+        spoken.defaultPlaybackRate=1.15;spoken.playbackRate=1.15;spoken.preservesPitch=true; if('webkitPreservesPitch' in spoken)spoken.webkitPreservesPitch=true
         playback=playOrderedAudio({
           player:spoken,parts:pending.map(entry=>entry.promise),signal:controller.signal,
           makeUrl:wave=>URL.createObjectURL(combineWaves([wave])),

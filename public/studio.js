@@ -1,7 +1,7 @@
 import { createUlu } from './ulu.js?v=11'
-import { createNarration } from './narration.js?v=progressive1'
+import { createNarration } from './narration.js?v=progressive2'
 import { streamReply } from './reply-stream.js'
-import { createVoiceControls } from './voice.js?v=voicefix8'
+import { createVoiceControls } from './voice.js?v=voicefix9'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
@@ -658,6 +658,8 @@ get('chat').onsubmit = async event => {
   const timing=replyTiming
   const material = (get('use-material').checked || active.images.length) && (active.notes.trim() || active.images.length)
     ? { notes: active.notes, images: active.images } : undefined
+  const chatMode=isChatView()
+  const cleanChatText=text=>text.replace(/\s*—\s*/g, ', ').replace(/;\s*/g, '. ').replace(/,\s*,/g, ',')
   const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material) }
   const row = makeStudioTurn(turn)
   voice.stopSpeaking()
@@ -692,7 +694,7 @@ get('chat').onsubmit = async event => {
       body: JSON.stringify({
         question, previous: active.turns.slice(-8), material, sourceIds: [...sourceShelf.keys()],
         findRelated: get('find-related').checked, excludeId: material ? active.id : undefined,
-        researchMode: !isChatView()
+        researchMode: !chatMode
       })
     })
     await streamReply(response, delta => {
@@ -700,9 +702,10 @@ get('chat').onsubmit = async event => {
       if(delta.content){
         turn.answer+=delta.content
         if(turn.answer.trim())timing.mark('first text')
-        if(replyVoiceLocale && autoVoice.checked && !preferDevicePlayback)narration.prefetchReply(turn.answer,detectLocale(turn.answer,questionLocale),timing)
+        if(replyVoiceLocale && autoVoice.checked && !preferDevicePlayback)narration.prefetchReply(chatMode?cleanChatText(turn.answer):turn.answer,detectLocale(turn.answer,questionLocale),timing)
       }
     })
+    if(chatMode)turn.answer=cleanChatText(turn.answer)
     timing.mark('complete text');timing.setChars(turn.answer.length)
     const follow=nearConversationBottom()
     typing.remove()

@@ -118,6 +118,16 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     }catch{stopMeter(job)}
   }
   let preferRecording = canRecord
+  // Safari rejects microphone access before permission when the audio session is playback-only.
+  function captureSession(job){
+    const session=browser.navigator?.audioSession
+    if(!session)return
+    try{job.audioSession=session;job.previousAudioType=session.type;session.type='play-and-record'}catch{}
+  }
+  function releaseSession(job){
+    if(job.audioSession)try{job.audioSession.type=job.previousAudioType||'auto'}catch{}
+    job.audioSession=null
+  }
 
   function sync() {
     const active = Boolean(dictation || recorded)
@@ -162,6 +172,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     const current=normalizeUluDictation(job.parts.map(part=>part?.text).join(' ').trim())
     const captured=updateDraft(job,preserveDictationTail(job.stopSnapshot||job.lastDraft||'',current))
     onSound(false)
+    releaseSession(job)
     if (job.segments.length || captured) {spokenLocale=detectLocale([...job.segments,captured].join(' '),job.language);locale.value=spokenLocale}
     if (abort && job.recognition) {
       try { job.recognition.abort() } catch { /* The browser may have already closed the session. */ }
@@ -211,7 +222,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       if (!isCurrent()) return
       browser.clearTimeout(job.startTimer)
       phase = 'listening'
-      announce('Listening. Tap stop to finish.')
+      announce('Browser dictation · live waveform unavailable. Tap stop to finish.')
       sync()
     }
     activeRecognition.onsoundstart = () => { if (isCurrent()) onSound(true) }
@@ -284,6 +295,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     stopMeter(job)
     if(job.recorder?.state==='recording')try{job.recorder.stop()}catch{}
     job.stream?.getTracks().forEach(track=>track.stop())
+    releaseSession(job)
     phase='idle'
     sync()
   }
@@ -296,15 +308,17 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     phase='starting'
     sync()
     announce('Allow microphone access. Your recording will be transcribed by Qwen.')
-    // Unlock Web Audio inside the tap, before awaiting the permission prompt.
-    if(Audio)try{job.captureContext=new Audio();void job.captureContext.resume().catch(()=>{})}catch{}
+    captureSession(job)
+    // Request input before creating a playback AudioContext or awaiting anything.
+    // On iOS the initial permission call must be the simplest possible capture request.
     let stage='microphone access'
     try {
       let stream
-      try{stream=await browser.navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})}
-      catch(error){if(!['OverconstrainedError','TypeError','NotSupportedError','InvalidStateError'].includes(error.name)||recorded!==job)throw error;if(error.name==='InvalidStateError')await new Promise(resolve=>browser.setTimeout(resolve,150));if(recorded!==job)return;stream=await browser.navigator.mediaDevices.getUserMedia({audio:true})}
+      try{const permission=browser.navigator.mediaDevices.getUserMedia({audio:true});if(Audio)try{job.captureContext=new Audio();void job.captureContext.resume().catch(()=>{})}catch{};stream=await permission}
+      catch(error){if(error.name!=='InvalidStateError'||recorded!==job)throw error;try{if(job.audioSession)job.audioSession.type='auto'}catch{};if(recorded!==job)return;stream=await browser.navigator.mediaDevices.getUserMedia({audio:true})}
       if(recorded!==job){stream.getTracks().forEach(track=>track.stop());return}
       job.stream=stream
+      if(Audio&&!job.captureContext)try{job.captureContext=new Audio();void job.captureContext.resume().catch(()=>{})}catch{}
       stage='recorder startup'
       let recorder
       let pcm=false
@@ -363,7 +377,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       cancelRecorded()
       if(error.name==='NotAllowedError'||error.name==='SecurityError')announce('Microphone access denied. Allow microphone access in your browser’s site settings, then try again.')
       else if(error.name==='NotFoundError'||error.name==='NotReadableError')announce('No usable microphone. Check the selected input device and other apps using it.')
-      else {if(Recognition)preferRecording=false;console.warn('Ulu recorder startup failed:',stage,error.name,error.message);announce('Could not start '+stage+' ('+(error.name||'unknown error')+'). '+(Recognition?'Tap the microphone to try browser dictation.':'Tap the microphone to retry.'))}
+      else {console.warn('Ulu recorder startup failed:',stage,error.name,error.message);if(Recognition){preferRecording=false;toggleDictation();if(dictation)announce('Trying browser dictation. Live waveform is unavailable in this mode.')}else announce('Could not start '+stage+' ('+(error.name||'unknown error')+'). Tap the microphone to retry.')}
     }
   }
 
@@ -396,6 +410,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     stopSpeaking()
     const job = { original: question.value, previousLocale:spokenLocale, initial: question.value.trimEnd(), language: locale.value, segments: [], parts: [], emptyRestarts: 0 }
     dictation = job
+    captureSession(job)
     announce('Waiting for microphone…')
     beginRecognition(job)
   }
@@ -457,7 +472,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       }
       const utterance = new browser.SpeechSynthesisUtterance(chunks[job.index++])
       utterance.lang = language
-      utterance.rate = 0.94
+      utterance.rate = 1.05
       if (voice) utterance.voice = voice
       job.utterance = utterance
       utterance.onstart = () => {
