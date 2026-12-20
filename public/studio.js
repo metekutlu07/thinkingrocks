@@ -1,7 +1,7 @@
 import { createUlu } from './ulu.js?v=8'
 import { createNarration } from './narration.js?v=voicefix4'
 import { streamReply } from './reply-stream.js'
-import { createVoiceControls } from './voice.js?v=voicefix2'
+import { createVoiceControls } from './voice.js?v=voicefix3'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 
@@ -49,6 +49,35 @@ get('voice-mic').addEventListener('click', () => {
   if (voice.recording) narration.pause()
 })
 
+const questionInput=get('question'), conversation=get('conversation'), historyToggle=get('studio-history-toggle');
+function resizeQuestion(){
+  if(!questionInput.getClientRects().length)return;
+  const style=getComputedStyle(questionInput), line=parseFloat(style.lineHeight)||24,
+    extra=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth);
+  const oldBottom=conversation.scrollHeight-conversation.scrollTop-conversation.clientHeight<50;
+  questionInput.style.height='auto';
+  const limit=Math.min(line*7+extra,Math.max(line+extra,window.innerHeight*.32));
+  const size=Math.max(line+extra,Math.min(questionInput.scrollHeight+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth),limit));
+  questionInput.style.height=size+'px';questionInput.style.overflowY=questionInput.scrollHeight>size+1?'auto':'hidden';
+  if(oldBottom)conversation.scrollTop=conversation.scrollHeight;
+}
+questionInput.addEventListener('input',resizeQuestion);
+questionInput.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
+  event.preventDefault();
+  if(!busy&&!voice.recording&&questionInput.value.trim())get('chat').requestSubmit();
+});
+window.addEventListener('resize',resizeQuestion,{passive:true});
+const workspaceHeader=document.querySelector('.tr-workspace-header'), studioMain=workspaceHeader.parentElement, entrySidebar=document.querySelector('.entry-index'), uluPresence=document.querySelector('.ulu-presence'), dialoguePanel=document.querySelector('.dialogue-panel');
+function arrangeWorkspace(){
+  const chatView=!get('notebook-view').hidden&&get('notebook-view').classList.contains('ulu-mode');
+  if(chatView){if(workspaceHeader.parentElement!==entrySidebar)entrySidebar.prepend(workspaceHeader);if(uluPresence.parentElement!==entrySidebar)entrySidebar.append(uluPresence);}
+  else{if(workspaceHeader.parentElement!==studioMain)studioMain.insertBefore(workspaceHeader,studioMain.querySelector('.tr-studio-public'));if(uluPresence.parentElement!==dialoguePanel.parentElement)dialoguePanel.before(uluPresence);}
+}
+function setHistoryOpen(open){document.body.classList.toggle('tr-history-open',Boolean(open));historyToggle.setAttribute('aria-expanded',String(Boolean(open)));}
+historyToggle.addEventListener('click',()=>setHistoryOpen(historyToggle.getAttribute('aria-expanded')!=='true'));
+document.addEventListener('keydown',event=>{if(event.key==='Escape')setHistoryOpen(false)});
+function nearConversationBottom(){return conversation.scrollHeight-conversation.scrollTop-conversation.clientHeight<70;}
 const replay = get('ulu-replay')
 const autoVoice = get('voice-autoplay')
 function latestAnswer(){return active.turns.at(-1)?.answer || ''}
@@ -163,17 +192,17 @@ function activate(session) {
   const reveal=()=>{
     document.body.classList.remove('studio-emerging')
     document.body.classList.add('studio-revealed')
-    get('chat').inert=false
+    get('chat').inert=false;requestAnimationFrame(resizeQuestion)
     setTimeout(()=>document.body.classList.remove('studio-revealed'),900)
   }
   let returning=false;
   try{returning=sessionStorage.getItem('tr-ulu-entrance-seen')==='1';sessionStorage.setItem('tr-ulu-entrance-seen','1')}catch{}
   document.body.classList.remove('studio-locked');
-  get('studio').hidden=false;
+  get('studio').hidden=false;arrangeWorkspace();
   for(const id of ['logout','show-ulu','show-notebook','show-collection','new-dialogue']) get(id).hidden=false;
   if(returning){
     document.body.classList.remove('studio-emerging','studio-revealed');
-    get('chat').inert=false;syncUlu();
+    get('chat').inert=false;syncUlu();requestAnimationFrame(resizeQuestion);
   }else{
     document.body.classList.add('studio-emerging');get('chat').inert=true;ulu.beginEntrance(reveal);
   }
@@ -262,7 +291,7 @@ function openEntry(entry) {
   if(get('entry-date'))get('entry-date').value=active.entryDate||''
   if(get('entry-location'))get('entry-location').value=active.location||''
   get('notes').value = active.notes
-  get('question').value = ''
+  get('question').value = ''; resizeQuestion()
   get('use-material').checked = Boolean(active.images.length)
   get('publish-thinking').checked = Boolean(publications.get(active.id)?.hasThinking)
   get('conversation').replaceChildren(...active.turns.map(renderStudioTurn))
@@ -306,6 +335,7 @@ async function selectEntry(id) {
   try {
     openEntry(await api('entries?id=' + encodeURIComponent(id)))
     switchView(false)
+    requestAnimationFrame(()=>{conversation.scrollTop=conversation.scrollHeight});
     status('')
   } catch (error) { status(error.message) }
   finally { setBusy(false) }
@@ -351,6 +381,7 @@ function switchView(collection, notebook = false) {
   get('notebook-view').classList.toggle('ulu-mode', !notebook)
   get('show-ulu').setAttribute('aria-pressed', String(!collection && !notebook))
   get('show-notebook').setAttribute('aria-pressed', String(!collection && notebook))
+  setHistoryOpen(false);arrangeWorkspace();requestAnimationFrame(resizeQuestion);
   if (collection) renderStudies()
 }
 
@@ -405,7 +436,7 @@ get('suggest').onclick = () => {
   get('find-related').checked = true
   if (active.notes.trim() || active.images.length) get('use-material').checked = true
   get('question').value = 'From the available research material, suggest one concrete experiment for the next session. Explain what to observe, what two possibilities it could distinguish, and which records led you to the suggestion.'
-  get('question').focus()
+  resizeQuestion();get('question').focus()
 }
 
 function canLeave() {
@@ -534,7 +565,7 @@ get('reset').onclick = () => {
   narration.clearReply()
   active.model = ''
   get('conversation').replaceChildren()
-  get('question').value = ''
+  get('question').value = ''; resizeQuestion()
   chatStatus('')
 }
 
@@ -556,7 +587,7 @@ get('chat').onsubmit = async event => {
 
   setBusy(true)
   get('conversation').append(row.article)
-  get('question').value = ''
+  get('question').value = ''; resizeQuestion()
   get('conversation').scrollTop = get('conversation').scrollHeight
   uluPending = true
   syncUlu()
@@ -571,7 +602,7 @@ get('chat').onsubmit = async event => {
       })
     })
     let startedThinking = false, paintFrame = 0;
-    const paint = () => { paintFrame=0; renderMarkdown(row.thinking,turn.thinking);renderMarkdown(row.answer,turn.answer);get('conversation').scrollTop=get('conversation').scrollHeight; };
+    const paint = () => { paintFrame=0; const follow=nearConversationBottom();renderMarkdown(row.thinking,turn.thinking);renderMarkdown(row.answer,turn.answer);if(follow)conversation.scrollTop=conversation.scrollHeight; };
     await streamReply(response, delta => {
       if (delta.reasoning_content) {
         turn.thinking += delta.reasoning_content
@@ -594,13 +625,13 @@ get('chat').onsubmit = async event => {
     }
     if (!active.model) active.model = turn.model
     active.turns.push(turn)
-    get('question').value = ''
+    get('question').value = ''; resizeQuestion()
     voice.clearSpoken()
     change()
     addPlayback(row.article, turn)
     voice.setLatest(turn.answer)
     narration.setLatest(turn.answer)
-    get('conversation').scrollTop = get('conversation').scrollHeight
+    if(nearConversationBottom())conversation.scrollTop=conversation.scrollHeight;
     chatStatus('')
     uluPending = false
     voiceExpected = Boolean(replyVoiceLocale && get('voice-autoplay').checked && !get('notebook-view').hidden)
@@ -615,7 +646,7 @@ get('chat').onsubmit = async event => {
     try { await saveDialogue() } catch(error) { get('save-dialogue').hidden=false;chatStatus('Dialogue not saved: '+error.message) }
   } catch (error) {
     row.article.remove()
-    get('question').value = question
+    get('question').value = question; resizeQuestion()
     chatStatus(error.message)
   } finally { uluPending = false; syncUlu(); setBusy(false) }
 }

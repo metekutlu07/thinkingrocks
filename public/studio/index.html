@@ -6,11 +6,11 @@
   <meta name="robots" content="noindex">
   <title>Thinking Rocks · Studio</title>
   <link rel="stylesheet" href="/style.css?v=studio6">
-  <script type="module" src="/studio.js?v=studio6"></script>
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/thinking-rocks-app-icons/public/icons/ulu-180.png"><link rel="apple-touch-icon" sizes="167x167" href="/assets/thinking-rocks-app-icons/public/icons/ulu-167.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/thinking-rocks-app-icons/public/icons/ulu-32.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="stylesheet" href="/horizon-menu.css?v=10"><link rel="stylesheet" href="/studio-threshold.css?v=5"><link rel="stylesheet" href="https://use.typekit.net/pcf8tiy.css"><script type="module" src="/studio-public-menu.js?v=3"></script><link rel="stylesheet" href="/page-transitions.css?v=7"><link rel="stylesheet" href="/public-settings.css?v=4"><script type="module" src="/public-settings.js?v=3"></script></head>
+  <script type="module" src="/studio.js?v=studio7"></script>
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/thinking-rocks-app-icons/public/icons/ulu-180.png"><link rel="apple-touch-icon" sizes="167x167" href="/assets/thinking-rocks-app-icons/public/icons/ulu-167.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/thinking-rocks-app-icons/public/icons/ulu-32.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="stylesheet" href="/horizon-menu.css?v=10"><link rel="stylesheet" href="/studio-threshold.css?v=6"><link rel="stylesheet" href="https://use.typekit.net/pcf8tiy.css"><script type="module" src="/studio-public-menu.js?v=3"></script><link rel="stylesheet" href="/page-transitions.css?v=7"><link rel="stylesheet" href="/public-settings.css?v=4"><script type="module" src="/public-settings.js?v=3"></script></head>
 <body class="studio-page studio-locked">
   <main>
-    <header class="studio-header tr-workspace-header">
+    <button type="button" class="tr-history-toggle" id="studio-history-toggle" aria-expanded="false" aria-controls="entries">☰ Dialogues</button><header class="studio-header tr-workspace-header">
       <nav id="studio-menu" class="tr-workspace-nav" aria-label="Studio workspace">
         <div class="tr-workspace-tabs"><button id="show-ulu" type="button" aria-pressed="true" hidden>Ulu</button><button id="show-notebook" type="button" aria-pressed="false" hidden>Notebook</button><button id="show-collection" type="button" aria-pressed="false" hidden>Collection</button></div>
         <div class="tr-workspace-actions"><button type="button" id="new-dialogue" hidden>＋ New dialogue</button><button type="button" id="logout" hidden>Sign out</button></div>
@@ -36,7 +36,7 @@
       </section>
       <div id="notebook-view" class="workbench ulu-mode">
       <aside class="entry-index" aria-labelledby="entries-title">
-        <h2 id="entries-title">Entries</h2>
+        <h2 id="entries-title">Previous dialogues</h2>
         <button id="new-entry" type="button">＋ New entry</button>
         <div id="entries"></div>
         <details class="import-panel">
@@ -107,7 +107,7 @@
           <p class="meta voice-status" id="spoken-reply-status" role="status"></p>
           <audio id="spoken-reply" preload="none" aria-label="Latest spoken reply" hidden></audio>
           <label class="sr-only" for="question">Talk to Ulu</label>
-          <textarea id="question" maxlength="4000" rows="2" required placeholder="Talk to Ulu…"></textarea>
+          <textarea id="question" maxlength="4000" rows="1" required placeholder="Talk to Ulu…"></textarea>
           <div id="chat-images" class="chat-images"></div>
           <label class="context research-option"><input id="use-material" type="checkbox"> Include this entry’s notes and images</label>
           <label class="context research-option"><input id="find-related" type="checkbox"> Find related entries in my archive</label>

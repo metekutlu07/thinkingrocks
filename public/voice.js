@@ -91,6 +91,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   function updateDraft(job) {
     const live = normalizeUluDictation(job.parts.map(part => part?.text).join(' ').trim())
     question.value = [job.initial, ...job.segments, live].filter(Boolean).join(' ').slice(0, question.maxLength)
+    question.dispatchEvent(new Event('input',{bubbles:true}))
     return live
   }
 
@@ -246,6 +247,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
           const transcript=normalizeUluDictation((payload.text||'').trim())
           if(!transcript)throw new Error('No speech recognized. Try again.')
           question.value=[job.initial,transcript].filter(Boolean).join(' ').slice(0,question.maxLength)
+    question.dispatchEvent(new Event('input',{bubbles:true}))
           spokenLocale=job.language
           cancelRecorded()
           announce('Voice question ready. Review it, then send.')
