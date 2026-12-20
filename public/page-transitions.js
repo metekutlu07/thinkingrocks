@@ -4,10 +4,11 @@
  const delay=ms=>new Promise(r=>setTimeout(r,reduced.matches?0:ms));
  const frame=()=>new Promise(r=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);r()};const timer=setTimeout(finish,160);requestAnimationFrame(()=>requestAnimationFrame(finish))});
  const audio=(kind,duration)=>document.dispatchEvent(new CustomEvent('tr-route-audio-'+kind,{detail:{duration:reduced.matches?50:duration}}));
- const classes=['tr-route-boot','tr-route-black-out','tr-route-body-fade','tr-route-home-text-hidden','tr-route-home-text-fade','tr-route-atlas-header-hidden','tr-route-atlas-header-fade','tr-route-loading-atlas'];
+ const classes=['tr-route-boot','tr-route-black-out','tr-route-body-fade','tr-route-home-text-hidden','tr-route-home-text-fade','tr-route-home-text-visible','tr-route-atlas-header-hidden','tr-route-atlas-header-fade','tr-route-loading-atlas'];
  let busy=false,replaying=false,serial=0,lastView=null,atlasPromise=null;
  const clear=()=>html.classList.remove(...classes);
  function hold(){html.classList.add('tr-route-boot');html.classList.remove('tr-route-black-out','tr-route-body-fade')}
+ function prepareHome(){if(lastView==='public-home'&&html.classList.contains('tr-route-revealing'))return;hold();html.classList.remove('tr-route-home-text-visible');html.classList.add('tr-route-home-text-hidden','tr-route-home-text-fade')}
  function waitHome(){
   const home=document.getElementById('public-home');
   if(!home||home.classList.contains('tr-weave-ready'))return Promise.resolve();
@@ -18,7 +19,7 @@
   if(!force&&lastView===view&&html.classList.contains('tr-route-revealing'))return;
   lastView=view;const id=++serial;html.classList.add('tr-route-revealing');hold();
   if(view==='public-home'){
-   html.classList.add('tr-route-home-text-hidden','tr-route-home-text-fade');
+   html.classList.remove('tr-route-home-text-visible');html.classList.add('tr-route-home-text-hidden','tr-route-home-text-fade');
    document.dispatchEvent(new Event('tr-home-reveal-start'));
    await waitHome();if(id!==serial)return;
    // Animate a cheap black layer instead of compositing the whole animated page.
@@ -32,10 +33,9 @@
    veil.remove();if(id!==serial)return;
    // Establish the text's hidden compositor layer before changing its opacity.
    await frame();if(id!==serial)return;
-   const textParts=[...document.querySelectorAll('.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption')];
-   const animations=!reduced.matches?textParts.map(el=>el.animate?.([{opacity:0},{opacity:1}],{duration:900,easing:'ease-in-out',fill:'both'})).filter(Boolean):[];
-   html.classList.remove('tr-route-home-text-hidden','tr-route-home-text-fade');
-   if(animations.length){try{await Promise.race([Promise.all(animations.map(a=>a.finished)),delay(1020)])}catch{}animations.forEach(a=>a.cancel())}else await delay(900);
+   html.classList.remove('tr-route-home-text-hidden');
+   html.classList.add('tr-route-home-text-visible');
+   await delay(1200);
    if(id!==serial)return;
    clear();html.classList.remove('tr-route-revealing');busy=false;
    document.dispatchEvent(new Event('tr-home-reveal-end'));return;
@@ -77,7 +77,7 @@
   busy=true;++serial;html.classList.remove('tr-route-revealing','tr-route-boot','tr-route-body-fade','tr-route-atlas-header-hidden','tr-route-atlas-header-fade');
   const leavingHome=document.body.dataset.publicView==='public-home'&&document.body.classList.contains('archive-page'),toAtlas=path==='/mineral-atlas';audio('out',leavingHome?(toAtlas?670:1070):420);
   if(leavingHome){
-   html.classList.add('tr-route-home-text-fade','tr-route-home-text-hidden');
+   html.classList.remove('tr-route-home-text-visible');html.classList.add('tr-route-home-text-fade','tr-route-home-text-hidden');
    await delay(toAtlas?330:650);
   }
   html.classList.add('tr-route-black-out');await delay(toAtlas?340:420);if(toAtlas)html.classList.add('tr-route-loading-atlas');
@@ -92,7 +92,7 @@
   const ticket=serial;setTimeout(()=>{if(ticket===serial&&busy)reveal(lastView||document.body.dataset.publicView||'other',true)},5000);
  },true);
  function hostReady(){++serial;clear();html.classList.remove('tr-route-revealing');busy=false;lastView='host'}
- window.TRPageTransition={reveal,atlasReady,hostReady};
+ window.TRPageTransition={reveal,atlasReady,hostReady,prepareHome};
  document.addEventListener('DOMContentLoaded',()=>{
   if(!document.body.dataset.shell&&document.body.classList.contains('studio-page'))void reveal('studio');
  });

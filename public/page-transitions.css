@@ -30,3 +30,10 @@ html.tr-route-loading-atlas::after,html.tr-atlas-page.tr-route-boot::after{
 @keyframes tr-atlas-loader{from{opacity:0}to{opacity:1}}
 /* Keep the foreground in independent compositor layers while fading. */
 html.tr-route-revealing body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption){will-change:opacity}
+
+/* Explicit, high-specificity endpoints override the poster readiness rules. */
+html.tr-route-revealing.tr-route-home-text-fade.tr-route-home-text-hidden body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){opacity:0!important;transition:none!important}
+html.tr-route-revealing.tr-route-home-text-fade.tr-route-home-text-visible body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){opacity:1!important;transition:opacity 1150ms ease-in-out!important}
+@media(prefers-reduced-motion:reduce){html.tr-route-revealing.tr-route-home-text-fade.tr-route-home-text-visible body.archive-page[data-public-view="public-home"] :is(.tr-public-header,#public-home>.tr-poster,#public-home>.tr-va-logo,#public-home>.tr-mineral-caption,#public-home>.tr-bg-picker,#public-home>.tr-optical-controls){transition:none!important}}
+html.tr-route-loading-atlas::after,html.tr-atlas-page.tr-route-boot::after{content:'Loading';font-size:26px;width:10ch;text-align:left;animation:tr-atlas-loader .25s .28s both,tr-loading-dots 1.4s steps(1,end) infinite}
+@keyframes tr-loading-dots{0%{content:'Loading'}25%{content:'Loading.'}50%{content:'Loading..'}75%,100%{content:'Loading...'}}

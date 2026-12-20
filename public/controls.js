@@ -130,9 +130,10 @@ async function showScene(next,push=true,destination){
    await studioModule;
    document.dispatchEvent(new Event('studio-access'));
   }else if(next==='archive'){
+   if(['/', '/archive', '/archive/'].includes(location.pathname))window.TRPageTransition?.prepareHome();
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=90');
+   if(!archiveModule)archiveModule=import('/archive.js?v=91');
    let timer;const loaded=await Promise.race([archiveModule.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),3500)})]);clearTimeout(timer);
    if(!loaded){fallbackArchive();archiveModule.then(()=>{const menu=$('tr-menu-toggle');if(menu)menu.onclick=null;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape()}).catch(e=>console.warn('Archive module unavailable',e));return}
    document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
@@ -151,7 +152,7 @@ const sceneForLocation=()=>new URLSearchParams(location.search).get('scene')==='
  let fullHost=null,hostTimer=0;
 window.TRReturnHome=()=>{
  if(!fullHost||!archiveModule)return false;
- clearInterval(hostTimer);fullHost.remove();fullHost=null;history.replaceState({scene:'archive'},'','/');
+ window.TRPageTransition?.prepareHome();clearInterval(hostTimer);fullHost.remove();fullHost=null;history.replaceState({scene:'archive'},'','/');
  document.body.className='archive-page';$('archive-scene').hidden=false;$('studio-scene').hidden=true;$('entry-gate').hidden=true;scene='archive';
  document.dispatchEvent(new Event('tr-home-unpark'));document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();return true;
 };
