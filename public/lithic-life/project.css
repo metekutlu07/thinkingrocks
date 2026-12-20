@@ -1,3 +1,17 @@
-#about .tr-project-life{width:100%;max-width:760px;margin:0 0 28px;background:#000;overflow:hidden}
-#about .tr-project-life canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
-@media(max-width:600px){#about .tr-project-life{margin-bottom:20px}}
+html body.archive-page #about .tr-project-life {
+  width:min(90vw,1520px);max-width:none;position:relative;left:50%;transform:translateX(-50%);
+  margin:0 0 clamp(36px,5.5vh,64px);background:#000;
+}
+#about .tr-project-life-stage {width:100%;overflow:hidden;aspect-ratio:2.45;}
+#about .tr-project-life canvas {display:block;width:100%;height:auto;image-rendering:pixelated;}
+#about .tr-project-life figcaption {
+  max-width:76ch;margin:18px auto 0;padding:0 8px;display:flex;flex-direction:column;align-items:center;
+  text-align:center;gap:4px;color:#a5a2aa;font:400 14px/1.55 var(--face,system-ui);
+}
+#about .tr-project-life-title{color:#eee;font-size:16px;font-weight:500;}
+#about .tr-project-life-note{max-width:70ch;margin:5px 0 0;color:#b8b5bf;font-size:13px;}
+@media(max-width:600px){
+  html body.archive-page #about .tr-project-life{width:100%;left:0;transform:none;margin-bottom:32px;}
+  #about .tr-project-life-stage{aspect-ratio:1.75;}
+  #about .tr-project-life figcaption{margin-top:14px;padding:0;}
+}

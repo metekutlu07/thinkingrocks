@@ -4,6 +4,9 @@ import { weaveQuadrant } from './weave-data.js?v=1';
 // a finite-lived local seed mechanism grows geometric motifs before releasing
 // every seeded cell back into Conway's rules. Colour is inherited, not animated.
 export const palette = ['#000000','#ffe6a5','#db2821','#8f79d5','#37bcb9'];
+// Mineral interference colours, separate from the archived laboratory palette.
+export const mineralPalette = [[0,0,0],[224,231,247],[166,123,238],[77,216,205],[244,177,106],[100,143,239],[224,113,160]];
+const mineralPairs = [[1,2],[3,5],[1,6],[4,2],[1,3],[5,4]];
 const motifs = ['rosette','diamond','chevron','stairs','archive'];
 const mod = (x,n) => (x%n+n)%n;
 const pointsOf = rows => rows.flatMap((row,y)=>[...row].flatMap((v,x)=>v==='o' ? [[x,y,1]] : []));
@@ -82,10 +85,11 @@ export class LithicLife{
     this.cells[p]=color;this.hold[p]=until;
   }
   setMode(mode){this.options.mode=mode;if(mode==='conway'){this.hold.fill(0);this.pending=[];}}
-  stamp(type,cx,cy,r=9,turn=0,{immediate=false,pin=9}={}){
+  stamp(type,cx,cy,r=9,turn=0,{immediate=false,pin=9,colors=null}={}){
     const points=geometry(type,r,turn);
     const woven=this.options.mode==='weave';
-    for(const [x,y,v] of points){
+    for(const [x,y,original] of points){
+      const v=colors?colors[(original-1)%colors.length]:original;
       if(cx+x<0||cx+x>=this.w||cy+y<0||cy+y>=this.h)continue;
       const delay=woven&&!immediate?Math.floor(Math.max(Math.abs(x),Math.abs(y))/Math.max(1,r)*4):0;
       const until=woven?this.generation+pin+Math.floor(Math.max(Math.abs(x),Math.abs(y))/Math.max(1,r)*2):0;
@@ -101,7 +105,29 @@ export class LithicLife{
       this.put(cx+a,cy+b,color,0);
     }
   }
+  composeLandscape(){
+    const w=this.w,h=this.h, cx=Math.floor(w/2),cy=Math.floor(h/2);
+    const r=Math.min(15,Math.floor(h*.24),Math.floor(w*.12));
+    const big=w>=100;
+    const motif=(type,x,y,rad,turn,pair,pin=13)=>this.stamp(type,Math.round(w*x),Math.round(h*y),rad,turn,{immediate:true,pin,colors:mineralPairs[pair]});
+    motif('rosette',.5,.5,r,0,0,15);
+    for(const side of [-1,1]){
+      const x=.5+side*.30,turn=side===-1?1:3;
+      motif('chevron',x,.5,Math.min(11,r),turn,1,11);
+      motif('diamond',.5+side*.21,.19,Math.max(3,Math.floor(r*.42)),0,2,12);
+      motif('diamond',.5+side*.21,.81,Math.max(3,Math.floor(r*.42)),0,3,12);
+      if(big){
+        motif('archive',.5+side*.39,.20,Math.min(9,Math.floor(h*.16)),0,4,10);
+        motif('stairs',.5+side*.39,.79,Math.min(9,Math.floor(h*.16)),side===-1?0:2,5,11);
+        motif('chevron',.5+side*.11,.17,Math.min(7,Math.floor(h*.12)),2,3,12);
+        motif('chevron',.5+side*.11,.83,Math.min(7,Math.floor(h*.12)),0,2,12);
+      }
+      this.traveler(side===-1?4:w-5,cy+side*5,'ship',side===-1?2:0,side===-1?3:6);
+      this.traveler(Math.round(w*(.5+side*.34)),cy+side*Math.floor(h*.36),'glider',side===-1?0:2,5);
+    }
+  }
   compose(){
+    if(this.options.landscape){this.composeLandscape();return;}
     const cx=Math.floor(this.w/2),cy=Math.floor(this.h/2),r=Math.max(6,Math.min(12,Math.floor(this.h*.34),Math.floor(this.w*.18)));
     const pattern=this.options.pattern==='mixed'?'rosette':this.options.pattern;
     this.stamp(pattern,cx,cy,r,0,{immediate:true,pin:11});
@@ -138,6 +164,27 @@ export class LithicLife{
       this.traveler(4,lane,kind,kind==='ship'?2:0,1);
       if(this.options.symmetry)this.traveler(this.w-5,this.h-1-lane,kind,kind==='ship'?0:2,2);
     }
+    if(this.options.landscape){
+      // A continuous procession of local woven seeds, proportionate to canvas area.
+      if(g%12===0&&density<.23){
+        const attempts=Math.max(1,Math.min(4,Math.round(this.cells.length/3500)));
+        for(let i=0;i<attempts;i++){
+          const type=motifs[(Math.floor(g/12)+i+Math.floor(this.rand()*motifs.length))%motifs.length];
+          const r=Math.min(12,Math.max(5,Math.floor(this.h*.16+this.rand()*3)));
+          const {best,score}=this.freeSpot(r);
+          if(!best||score>(2*r+1)**2*.23)continue;
+          const [x,y]=best,turn=Math.floor(this.rand()*4);
+          const colors=mineralPairs[Math.floor(this.rand()*mineralPairs.length)];
+          this.stamp(type,x,y,r,turn,{pin:13,colors});
+          if(this.options.symmetry){
+            const xx=this.w-1-x,yy=this.h-1-y;
+            if(Math.hypot(xx-x,yy-y)>2*r+3&&this.liveIn(xx,yy,r+1)<(2*r+1)**2*.19)
+              this.stamp(type,xx,yy,r,mod(turn+2,4),{pin:13,colors});
+          }
+        }
+      }
+      return;
+    }
     if(g%22===0 && density<.20){
       let type=this.options.pattern;
       if(type==='mixed')type=motifs[Math.floor(this.rand()*motifs.length)];
@@ -159,7 +206,8 @@ export class LithicLife{
   }
   step({seed=true}={}){
     const {w,h,cells,next,hold,xprev,xnext,yprev,ynext}=this;
-    const counts=new Uint8Array(5);let live=0;
+    const colorCount=this.options.landscape?7:5;
+    const counts=new Uint8Array(colorCount);let live=0;
     const woven=this.options.mode==='weave',g=++this.generation;
     for(let y=0;y<h;y++){
       const row=y*w,up=yprev[y],dn=ynext[y];
@@ -171,10 +219,12 @@ export class LithicLife{
         if(v){if(n===2||n===3||(woven&&hold[i]>=g))q=v;}
         else if(n===3){
           counts.fill(0);counts[a]++;counts[b]++;counts[c]++;counts[d]++;counts[e]++;counts[f]++;counts[j]++;counts[k]++;
-          let high=0;for(let col=1;col<5;col++)if(counts[col]>high){q=col;high=counts[col];}
+          let high=0;for(let col=1;col<colorCount;col++)if(counts[col]>high){q=col;high=counts[col];}
           if(high===1){const first=[a,b,c,d,e,f,j,k].filter(Boolean);q=first[(x+y+g)%first.length];}
           // Rare, deterministic colour inheritance at an ivory/red boundary.
-          if(counts[1]&&counts[2]&&((x*13+y*19+g*7)%37===0))q=(x+y+g)%2?3:4;
+          if(this.options.landscape){
+            if(high<3&&((x*13+y*19+g*7)%59===0))q=1+((x+y+g)%6);
+          }else if(counts[1]&&counts[2]&&((x*13+y*19+g*7)%37===0))q=(x+y+g)%2?3:4;
         }
         next[i]=q;if(q)live++;if(!q)hold[i]=0;
       }
@@ -190,24 +240,25 @@ export function paint(canvas,world){
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx)return;
   const img=ctx.createImageData(world.w,world.h),data=img.data;
-  const rgba=[[0,0,0],[255,230,165],[219,40,33],[143,121,213],[55,188,185]];
+  const rgba=world.options.landscape?mineralPalette:[[0,0,0],[255,230,165],[219,40,33],[143,121,213],[55,188,185]];
   for(let i=0,p=0;i<world.cells.length;i++,p+=4){const c=rgba[world.cells[i]];data[p]=c[0];data[p+1]=c[1];data[p+2]=c[2];data[p+3]=255;}
   ctx.putImageData(img,0,0);
 }
 
 // A single timer only while visible, no continuously running RAF, no effects.
-export function mountLithicLife(canvas,{lab=false,speed=8,mode='weave',regenerate=true,symmetry=true,pattern='mixed',seed=20261220,onFrame=()=>{}}={}){
+export function mountLithicLife(canvas,{lab=false,landscape=false,speed=8,mode='weave',regenerate=true,symmetry=true,pattern='mixed',seed=20261220,onFrame=()=>{}}={}){
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   let world=null,paused=media.matches,visible=false,timer=0,disposed=false;
   const parent=canvas.parentElement;
-  const options={mode,regenerate,symmetry,pattern,seed};
+  const options={mode,regenerate,symmetry,pattern,seed,landscape};
   const render=()=>{if(world){paint(canvas,world);onFrame(world);}};
   const stop=()=>{if(timer)clearTimeout(timer);timer=0;};
   const active=()=>!disposed&&visible&&!document.hidden&&!paused&&(!media.matches||lab);
   const schedule=()=>{stop();if(active())timer=setTimeout(()=>{timer=0;if(!active())return;world?.step();render();schedule();},1000/Math.max(1,speed));};
   function resize(){
     const width=parent.clientWidth;if(!width)return;
-    const cols=width>=570?112:64,rows=lab?(cols===112?54:42):(cols===112?32:30);
+    const cols=landscape?Math.max(56,Math.min(264,Math.round(width/(width>=570?6.7:5.7)))):width>=570?112:64;
+    const rows=landscape?Math.round(cols/(width>=570?2.45:1.75)):lab?(cols===112?54:42):(cols===112?32:30);
     if(world&&world.w===cols&&world.h===rows)return;
     world=new LithicLife(cols,rows,options).reset();render();schedule();
   }
