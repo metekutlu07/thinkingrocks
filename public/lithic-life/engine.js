@@ -105,7 +105,26 @@ export class LithicLife{
       this.put(cx+a,cy+b,color,0);
     }
   }
+  composePortrait(){
+    const w=this.w,h=this.h, r=Math.min(13,Math.floor(w*.20));
+    const motif=(type,x,y,rad,turn,pair,pin=13)=>this.stamp(type,Math.round(w*x),Math.round(h*y),rad,turn,{immediate:true,pin,colors:mineralPairs[pair]});
+    motif('rosette',.5,.5,r,0,0,15);
+    motif('chevron',.5,.17,Math.min(10,r),2,1,13);
+    motif('chevron',.5,.83,Math.min(10,r),0,1,13);
+    for(const side of [-1,1]){
+      const x=.5+side*.31;
+      motif('diamond',x,.34,Math.max(4,Math.floor(r*.47)),0,2,12);
+      motif('diamond',x,.66,Math.max(4,Math.floor(r*.47)),0,3,12);
+      motif('stairs',x,.10,Math.min(5,Math.floor(r*.5)),side===-1?1:3,4,10);
+      motif('stairs',x,.90,Math.min(5,Math.floor(r*.5)),side===-1?3:1,5,10);
+      this.traveler(side===-1?4:w-5,Math.round(h*(.5+side*.20)),'glider',side===-1?0:2,side===-1?3:6);
+    }
+    this.traveler(Math.floor(w*.35),3,'ship',3,4);
+    this.traveler(Math.floor(w*.65),h-4,'ship',1,5);
+  }
   composeLandscape(){
+    if(this.h>this.w){this.composePortrait();return;}
+
     const w=this.w,h=this.h, cx=Math.floor(w/2),cy=Math.floor(h/2);
     const r=Math.min(15,Math.floor(h*.24),Math.floor(w*.12));
     const big=w>=100;
@@ -257,8 +276,8 @@ export function mountLithicLife(canvas,{lab=false,landscape=false,speed=8,mode='
   const schedule=()=>{stop();if(active())timer=setTimeout(()=>{timer=0;if(!active())return;world?.step();render();schedule();},1000/Math.max(1,speed));};
   function resize(){
     const width=parent.clientWidth;if(!width)return;
-    const cols=landscape?Math.max(56,Math.min(264,Math.round(width/(width>=570?6.7:5.7)))):width>=570?112:64;
-    const rows=landscape?Math.round(cols/(width>=570?2.45:1.75)):lab?(cols===112?54:42):(cols===112?32:30);
+    const cols=landscape?Math.max(56,Math.min(480,Math.round(width/(width>=650?6.7:5.7)))):width>=570?112:64;
+    const rows=landscape?Math.round(cols/(width>=650?2.45:.8)):lab?(cols===112?54:42):(cols===112?32:30);
     if(world&&world.w===cols&&world.h===rows)return;
     world=new LithicLife(cols,rows,options).reset();render();schedule();
   }

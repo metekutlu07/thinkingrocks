@@ -1,4 +1,4 @@
-import { mountLithicLife } from './engine.js?v=2';
+import { mountLithicLife } from './engine.js?v=3';
 const canvas=document.getElementById('tr-project-life');
 if(canvas&&!canvas.dataset.mounted){
   canvas.dataset.mounted='true';

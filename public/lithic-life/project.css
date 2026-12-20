@@ -1,17 +1,22 @@
+/* The scrolling project viewport defines the full artwork width, independently of the text measure. */
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #about {
+  padding-inline:0!important;
+}
+html body.archive-page #about > :is(.tr-project-heading,article,.tr-project-credits) {
+  width:min(90%,800px);max-width:800px;margin-inline:auto;
+}
 html body.archive-page #about .tr-project-life {
-  width:min(90vw,1520px);max-width:none;
-  margin:0 calc((100% - min(90vw,1520px))/2) clamp(36px,5.5vh,64px);background:#000;
+  width:100%;margin:0 0 clamp(36px,5.5vh,64px);background:#000;
 }
 #about .tr-project-life-stage {width:100%;overflow:hidden;aspect-ratio:2.45;}
 #about .tr-project-life canvas {display:block;width:100%;height:auto;image-rendering:pixelated;}
 #about .tr-project-life figcaption {
-  max-width:76ch;margin:18px auto 0;padding:0 8px;display:flex;flex-direction:column;align-items:center;
-  text-align:center;gap:4px;color:#a5a2aa;font:400 14px/1.55 var(--face,system-ui);
+  max-width:min(90%,800px);margin:18px 0 0 5%;padding:0;
+  text-align:left;color:#b8b5bf;font:400 14px/1.6 var(--face,system-ui);
 }
-#about .tr-project-life-title{color:#eee;font-size:16px;font-weight:500;}
-#about .tr-project-life-note{max-width:70ch;margin:5px 0 0;color:#b8b5bf;font-size:13px;}
-@media(max-width:600px){
-  html body.archive-page #about .tr-project-life{width:100%;margin:0 0 32px;}
-  #about .tr-project-life-stage{aspect-ratio:1.75;}
-  #about .tr-project-life figcaption{margin-top:14px;padding:0;}
+#about .tr-project-life-title{color:#eee;font-style:italic;}
+@media(max-width:650px){
+  html body.archive-page #about .tr-project-life{width:90%;margin:0 auto 32px;}
+  #about .tr-project-life-stage{aspect-ratio:4/5;}
+  #about .tr-project-life figcaption{max-width:none;margin:14px 0 0;}
 }

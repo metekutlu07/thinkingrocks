@@ -2,7 +2,7 @@
 /* Static research diagrams, isolated to the Project page. */
 html body.archive-page #about .tr-project-diagram {
   width: min(100%, 590px);
-  margin: clamp(26px, 4vw, 42px) auto clamp(35px, 5vw, 56px);
+  margin: clamp(26px, 4vw, 42px) 0 clamp(35px, 5vw, 56px);
   color: #e5e3e7;
 }
 html body.archive-page #about .tr-project-diagram svg {
@@ -32,11 +32,14 @@ html body.archive-page #about .tr-project-diagram .tr-diagram-accent-text { fill
 html body.archive-page #about .tr-project-diagram .tr-diagram-muted { fill: #a5a2aa; }
 html body.archive-page #about .tr-project-diagram .tr-diagram-heading { font-weight: 600; letter-spacing: .035em; }
 html body.archive-page #about .tr-project-diagram .tr-diagram-cherokee { font-family: "Noto Sans Cherokee", "Plantagenet Cherokee", sans-serif; }
-html body.archive-page #about .tr-project-diagram figcaption { display: flex; flex-direction: column; align-items: center; gap: .25rem; text-align: center; margin: 14px auto 0; color: #d3d0d8; font: 400 14px/1.5 var(--face, system-ui); }
-html body.archive-page #about .tr-project-diagram .tr-diagram-caption-title { color:#eee; font-size: 15px; font-weight: 500; }
+html body.archive-page #about .tr-project-diagram figcaption { display:block; text-align:left; margin:14px 0 0; color:#b8b5bf; font:400 14px/1.6 var(--face,system-ui); }
+html body.archive-page #about .tr-project-diagram .tr-diagram-caption-title { color:#eee; font-style:italic; font-weight:400; }
 html body.archive-page #about .tr-project-diagram .tr-diagram-author { color: #a5a2aa; }
-html body.archive-page #about .tr-project-diagram .tr-diagram-note { display: block; max-width: 62ch; font-size: 12px; line-height: 1.5; color: #a6a2ac; margin-top: .5rem; }
+html body.archive-page #about .tr-project-diagram .tr-diagram-note { display:block; max-width:76ch; font-size:13px; line-height:1.55; color:#b8b5bf; margin-top:.5rem; }
 @media (max-width: 600px) {
   html body.archive-page #about .tr-project-diagram { width: 100%; margin-top: 26px; margin-bottom: 36px; }
   html body.archive-page #about .tr-project-diagram figcaption { margin-top: 10px; }
 }
+
+html body.archive-page #about article h3 { color:#b7a3ed; }
+html body.archive-page #about .tr-project-diagrams { margin-top:clamp(35px,5vw,65px); }
