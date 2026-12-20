@@ -1,8 +1,8 @@
-let soundscape=null;
+let soundscape=null;const prefs={getItem:k=>{try{return window.localStorage.getItem(k)}catch{return null}},setItem:(k,v)=>{try{window.localStorage.setItem(k,v)}catch{}}};
 import("/public-soundtrack.js?v=9").then(m=>{soundscape=m;m.installSoundscape();if(document.body.classList.contains('archive-page'))void m.startSoundscape()}).catch(e=>console.warn("Optional soundscape unavailable",e));
 const $=id=>document.getElementById(id),dict={en:['Language','Sound','Full screen','On','Off','Enter','Studio','Install web app','In Safari, tap Share, then Add to Home Screen. In other browsers, use the install option in the menu.'],fr:['Langue','Son','Plein écran','Oui','Non','Entrer','Studio','Installer l’application','Dans Safari, touchez Partager, puis Sur l’écran d’accueil.'],tr:['Dil','Ses','Tam ekran','Açık','Kapalı','Giriş','Stüdyo','Web uygulamasını yükle','Safari’de Paylaş, ardından Ana Ekrana Ekle seçeneğini kullanın.'],zh:['语言','声音','全屏','开启','关闭','进入','工作室','安装网页应用','在 Safari 中点击分享，然后选择添加到主屏幕。']},keys=['language','sound','fullscreen','on','off','enter','studio','install'];
 // Cherokee locale is staged; keep unreviewed interface strings in English.
-dict.en[6]='Ulu Studio';dict.en[7]='Install app';if(localStorage.getItem('tr-language')==='chr')localStorage.setItem('tr-language','en');
+dict.en[6]='Ulu Studio';dict.en[7]='Install app';if(prefs.getItem('tr-language')==='chr')prefs.setItem('tr-language','en');
 const ua=navigator.userAgent;
 const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const android=/Android/i.test(ua);
@@ -13,9 +13,9 @@ const framed=window.parent!==window;
 let fullDoc=document;try{if(framed&&window.parent.location.origin===location.origin)fullDoc=window.parent.document}catch{}
 const root=fullDoc.documentElement,req=root.requestFullscreen||root.webkitRequestFullscreen,exit=fullDoc.exitFullscreen||fullDoc.webkitExitFullscreen;
 let wantFull=!!(fullDoc.fullscreenElement||fullDoc.webkitFullscreenElement);
-let lang=localStorage.getItem('tr-language')||'en',sound=false,prompt=null,installed=false;
+let lang=prefs.getItem('tr-language')||'en',sound=false,prompt=null,installed=false;
 if(!dict[lang])lang='en';
-sound=localStorage.getItem('tr-sound')==='on';
+sound=prefs.getItem('tr-sound')==='on';
 const inApp=()=>standalone.matches||navigator.standalone===true||document.referrer.startsWith('android-app://');
 const fullActive=()=>!!(fullDoc.fullscreenElement||fullDoc.webkitFullscreenElement);
 const fullAvailable=()=>!ios&&!android&&matchMedia('(hover: hover) and (pointer: fine)').matches&&!inApp()&&!!req&&!!exit&&(fullDoc.fullscreenEnabled??fullDoc.webkitFullscreenEnabled??true);
@@ -43,8 +43,8 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;sy
 window.addEventListener('appinstalled',()=>{installed=true;prompt=null;$('install-guide').close();syncAppControls()});
 standalone.addEventListener?.('change',syncAppControls);
 window.addEventListener('pageshow',render);
-document.querySelectorAll('[data-lang]').forEach(x=>x.onclick=()=>{lang=x.dataset.lang;localStorage.setItem('tr-language',lang);render()});
-$('sound-toggle').onclick=()=>{sound=!sound;localStorage.setItem('tr-sound',sound?'on':'off');render();if(sound)soundscape?.prepareSoundscape()};
+document.querySelectorAll('[data-lang]').forEach(x=>x.onclick=()=>{lang=x.dataset.lang;prefs.setItem('tr-language',lang);render()});
+$('sound-toggle').onclick=()=>{sound=!sound;prefs.setItem('tr-sound',sound?'on':'off');render();if(sound)soundscape?.prepareSoundscape()};
 $('full-toggle').onclick=()=>{wantFull=!wantFull;render()};
 const fullChanged=()=>{wantFull=fullActive();render()};
 for(const event of ['fullscreenchange','webkitfullscreenchange'])fullDoc.addEventListener(event,fullChanged);
@@ -59,7 +59,7 @@ $('install-guide').addEventListener('click',e=>{if(e.target===$('install-guide')
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 render();
 
-document.addEventListener('public-preferences',()=>{lang=localStorage.getItem('tr-language')||'en';sound=localStorage.getItem('tr-sound')==='on';render()});
+document.addEventListener('public-preferences',()=>{lang=prefs.getItem('tr-language')||'en';sound=prefs.getItem('tr-sound')==='on';render()});
 let scene=null,studioModule=null,archiveModule=null,changing=false;
 function applyFullscreen(){
  if(inApp())return;
@@ -82,7 +82,7 @@ async function showScene(next,push=true,destination){
   }else if(next==='archive'){
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=87');
+   if(!archiveModule)archiveModule=import('/archive.js?v=88');
    await archiveModule;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();
   }else{
    document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;render();
@@ -90,7 +90,12 @@ async function showScene(next,push=true,destination){
   if(next==='archive'||next==='studio'){try{sessionStorage.setItem('tr-entered','1')}catch{}}
   scene=next;window.scrollTo(0,0);if(next!=='archive')void window.TRPageTransition?.reveal(next);
 
- }catch(e){console.error(e);document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;scene='controls';void window.TRPageTransition?.reveal('controls',true);}
+ }catch(e){console.error(e);if(next==='archive'&&ios){
+ document.body.className='archive-page';document.body.dataset.publicView='public-home';$('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
+ const home=$('public-home');home.hidden=false;home.classList.add('tr-weave-ready');const bg=home.querySelector('.tr-hero-background');if(bg)bg.style.backgroundImage='url("/assets/bg/06.jpg")';
+ const menu=$('tr-menu-toggle'),panel=$('tr-menu-panel');if(menu&&panel)menu.onclick=()=>{panel.hidden=!panel.hidden;panel.inert=panel.hidden;menu.setAttribute('aria-expanded',String(!panel.hidden))};
+ scene='archive';void window.TRPageTransition?.reveal('public-home',true);return;
+ }document.body.className='controls-page';$('studio-scene').hidden=true;$('archive-scene').hidden=true;$('entry-gate').hidden=false;scene='controls';void window.TRPageTransition?.reveal('controls',true);}
  finally{changing=false}
 }
 const sceneForLocation=()=>new URLSearchParams(location.search).get('scene')==='studio'?'studio':location.pathname.replace(/\/$/,'')==='/controls'?'controls':'archive';
@@ -125,7 +130,7 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
  const url=new URL(a.href,location.href);if(url.origin!==location.origin||url.hash)return;
  const next=url.pathname.replace(/\/$/,'')==='/controls'?'controls':publicPaths.has(url.pathname)?'archive':null;
- if(next&&next!==scene){e.preventDefault();if(next==='archive')soundscape?.prepareSoundscape();void showScene(next,true,url.pathname+url.search)}
+ if(next&&next!==scene){e.preventDefault();if(next==='archive'){try{soundscape?.prepareSoundscape()}catch{}}void showScene(next,true,url.pathname+(url.searchParams.has('enter')?'':url.search))}
 });
 window.addEventListener('popstate',()=>{if(!fullHost)void showScene(sceneForLocation(),false)});
 document.addEventListener('studio-signed-out',()=>{document.dispatchEvent(new Event('studio-access'))});

@@ -41,10 +41,11 @@
   await delay(460);if(id!==serial)return;
   clear();html.classList.remove('tr-route-revealing');busy=false;
  }
- function atlasReady(project){
+ function atlasReady(project,returning=false){
   if(atlasPromise)return atlasPromise;
   atlasPromise=(async()=>{
    ++serial;lastView='minerals';
+   if(returning){project?.();await frame();html.classList.add('tr-route-body-fade');html.classList.remove('tr-route-boot','tr-route-black-out');audio('in',460);await delay(460);clear();busy=false;return}
    if(document.fonts?.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,180))]);
    project?.();html.classList.add('tr-route-atlas-header-hidden','tr-route-atlas-header-fade');
    await frame();html.classList.remove('tr-route-boot','tr-route-black-out');
@@ -89,5 +90,5 @@
   if(!document.body.dataset.shell&&document.body.classList.contains('studio-page'))void reveal('studio');
  });
  window.addEventListener('pageshow',e=>{if(e.persisted){busy=false;void reveal(document.body.dataset.publicView||lastView||'other',true)}});
- setTimeout(()=>{if(html.classList.contains('tr-route-boot')&&!html.classList.contains('tr-route-revealing')&&!atlasPromise)void reveal(document.body.dataset.publicView||'other',true)},2500);
+ setTimeout(()=>{if(html.classList.contains('tr-route-boot')&&!html.classList.contains('tr-route-revealing')&&!atlasPromise&&!document.querySelector('[data-atlas-restoring]'))void reveal(document.body.dataset.publicView||'other',true)},2500);
 })();

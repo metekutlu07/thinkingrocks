@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=84';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=85';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=9';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -192,7 +192,7 @@ function createStudy(root){
  const mc=map.getContext('2d'),cc=cells.getContext('2d'),tm=textureMask.getContext('2d'),ts=textureSurface.getContext('2d');
  const fineButton=root.querySelector('#atlas-fine'),largeButton=root.querySelector('#atlas-large'),multiButton=root.querySelector('#atlas-multiple'),modeHint=root.querySelector('#atlas-mode-hint');
  const textureButton=root.querySelector('#atlas-texture'),toggle=root.querySelector('#atlas-mosaic'),pickButton=root.querySelector('#atlas-chunks'),chunkStatus=root.querySelector('#atlas-chunk-status');
- let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],groupButtons=[],started=0,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,previewHover=false,hoverU=null,hoverV=null,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null,reference=null;
+ let queue=()=>{},w=0,h=0,labels=null,ranks=null,tileData=null,active=[],buttons=[],groupButtons=[],started=0,growthElapsed=-150,growthLast=null,playing=false,filtering=false,chosen=new Set(),lastFrame=-1,showMosaic=true,phaseName='',cluster=null,chunkMode=false,chunkFiltering=false,chunkPicks=new Set(),hovered=-1,previewHover=false,hoverU=null,hoverV=null,textured=true,textureFrame=-1,arrivalTime=null,schedule=null,fineMode=false,multiple=false,sourceRef=null,groupsRef=null,chunkW=0,chunkH=0,chunkRaster=null,reference=null;
  let familyInterpretations=[];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  // Separate low-resolution optical loss mask. It never modifies specimen pixels or classification.
@@ -288,7 +288,7 @@ function createStudy(root){
  function selectionCellVisible(i){const id=labels[i];if(!chosen.has(id))return false;const p=selectionReveal[id];return p>=1||p>0&&arrivalTime[i]<=schedule.starts[id]+p*(schedule.ends[id]-schedule.starts[id])}
  const message=t=>{if(phase.textContent!==t)phase.textContent=t};
  function reset(){resetSelectionGrowth();reverseTime=null;resetDropouts();resetChunks();sourceRef=groupsRef=null;reference=null;cluster=null;schedule=null;arrivalTime=null;chunkRaster=null;chunkW=chunkH=0;textureFrame=-1;playing=false;labels=null;filtering=false;chosen.clear();showMosaic=true;list.replaceChildren();buttons=[];groupButtons=[];allButton.setAttribute('aria-pressed','true');mapStatus.textContent='Preparing colour map…';message('Preparing colour classification…')}
- function replayAnimation(delay=0){resetSelectionGrowth();reverseTime=null;resetDropouts();if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now()+(Number.isFinite(delay)?delay:0);lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
+ function replayAnimation(delay=0){resetSelectionGrowth();reverseTime=null;resetDropouts();if(!labels)return;arrivalTime=schedule.times;resetChunks();filtering=false;chosen.clear();playing=!reduced.matches;showMosaic=playing||!textured;toggle.setAttribute('aria-pressed',String(showMosaic));started=performance.now()+(Number.isFinite(delay)?delay:0);growthElapsed=-150;growthLast=null;lastFrame=textureFrame=-1;phaseName='';if(!playing)message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();queue()}
  replay.onclick=replayAnimation;
  textureButton.onclick=()=>{textured=!textured;textureButton.setAttribute('aria-pressed',String(textured));replayAnimation()};
  function setChunkView(){message(showMosaic?'Chunks · pixel mosaic':'Chunks · original micrograph');describeChunk()}
@@ -575,8 +575,9 @@ function createStudy(root){
   if(!labels){ctx.drawImage(source,x,y,iw,ih);return}
   let time=-1;const selecting=filtering&&selectionTiming();
   if(playing){
-   const elapsed=performance.now()-started-150;
-   time=elapsed/schedule.unit;
+   const now=performance.now();
+   if(now>=started){if(growthLast!==null)growthElapsed+=Math.min(40,Math.max(0,now-growthLast));growthLast=now}
+   time=growthElapsed/schedule.unit;
    const end=schedule.end+(textured?TEXTURE_LAG:0);
    if(time>=end){
     playing=false;showMosaic=!textured;toggle.setAttribute('aria-pressed',String(showMosaic));message(textured?'Original micrograph':(fineMode?'Complete fine pixel mosaic':'Complete block mosaic'));syncButtons();
@@ -629,12 +630,12 @@ function createStudy(root){
  }
  function edgeAge(u,v){
   if(!schedule||!textured||filtering||chunkFiltering||chunkMode||reduced.matches)return -1;
-  const elapsed=reverseTime===null?performance.now()-started-150:reverseTime*schedule.unit;
+  const elapsed=reverseTime===null?(playing?growthElapsed:(schedule.end+TEXTURE_LAG)*schedule.unit+1400):reverseTime*schedule.unit;
   const i=Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w)));
   const age=elapsed-(reverseTime===null?arrivalTime[i]:reverseArrival[i])*schedule.unit;
   return reverseTime!==null&&age>=0?age+1400*Math.max(0,reverseTime)/(schedule.end+TEXTURE_LAG):age;
  }
- return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,drawHover,pick,startEntry:replayAnimation,isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,drawHover,pick,startEntry:replayAnimation,completeEntry:()=>{if(!labels)return;playing=false;showMosaic=!textured;toggle.setAttribute('aria-pressed',String(showMosaic));lastFrame=textureFrame=-1;message(textured?'Original micrograph':'Complete block mosaic');syncButtons()},isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
 

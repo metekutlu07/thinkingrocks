@@ -87,6 +87,7 @@ import { opticalLab } from "./optics.js?v=28";
 const requestedTransition=Number(new URLSearchParams(location.search).get("transition"));const shaderChoice=[2,5,6].includes(requestedTransition)?requestedTransition:5;
 
 const opticsPreview=new URLSearchParams(location.search).get("optics")==="1";
+const mobileWebKit=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const optics=opticalLab(document.getElementById("public-home"),{autonomous:!opticsPreview});
 if(opticsPreview)document.getElementById("public-home").classList.add("tr-show-lab");
 /* Curated homepage rotation; all specimens remain available in the laboratory or explicit preview. */
@@ -136,7 +137,7 @@ const surface=document.createElement('canvas'),paint=surface.getContext('2d',{al
 let current=null,transition=null,animationFrame=0,bgIndex=opticsPreview&&!specimenPreview?2:0,bgRequest=0,cycleTimer=0,loading=false;
 const publicSequence=bgFiles.map((_,i)=>i);let preloaded=null,initialOverlay=null,routePaused=document.documentElement.classList.contains('tr-route-revealing')&&document.body.dataset.publicView==='public-home';
 // Keep optics and basketry alive behind the entry veil.
-function primeNext(){if(specimenPreview)return;const i=publicSequence.indexOf(bgIndex),index=publicSequence[(i+1)%publicSequence.length];if(bgFiles[index]===abstractKey){preloaded=null;return}if(preloaded?.index===index)return;const img=new Image();img.decoding='async';img.src='/assets/bg/'+bgFiles[index];const ready=img.decode().catch(()=>null);preloaded={index,img,ready};ready.then(()=>{if(img.naturalWidth&&preloaded?.img===img)void basketry.prepare(img,bgFiles[index]==='06.jpg').catch(()=>{})});}
+function primeNext(){if(specimenPreview)return;const i=publicSequence.indexOf(bgIndex),index=publicSequence[(i+1)%publicSequence.length];if(bgFiles[index]===abstractKey){preloaded=null;return}if(preloaded?.index===index)return;const img=new Image();img.decoding='async';img.src='/assets/bg/'+bgFiles[index];const ready=img.decode?img.decode().catch(()=>null):new Promise(resolve=>{img.onload=resolve;img.onerror=resolve});preloaded={index,img,ready};ready.then(()=>{if(img.naturalWidth&&preloaded?.img===img)void basketry.prepare(img,bgFiles[index]==='06.jpg').catch(()=>{})});}
 const testSettings={enabled:true,res:92,tol:45,count:8,visible:3,rotate:true,rotation:4,colour:'bright',motion:'snake',speed:14,length:65,interval:1,opacity:88,glow:0};
 const settingsReady=specimenPreview?Promise.resolve(basketry.configure({...testSettings,res:112,tol:45,count:24,visible:5,colour:'bright',motion:'snake',speed:14,length:65})):opticsPreview?Promise.resolve():fetch('/api/background-animation',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{if(annotatedPreview)basketry.configure({...testSettings,...s,enabled:true,count:Math.max(3,s?.count||8),visible:3,length:Math.max(60,s?.length||65)});else if(s)basketry.configure(s)}).catch(()=>{if(annotatedPreview)basketry.configure(testSettings)});
 function active(){return !hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page')}
@@ -144,7 +145,7 @@ function pauseHome(){routePaused=true;clearTimeout(cycleTimer)}
 async function resumeHome(){
  routePaused=false;optics.suspend(false);basketry.suspend(false);
  if(initialOverlay&&active()){
-  const first=initialOverlay;initialOverlay=null;await settingsReady;
+  const first=initialOverlay;initialOverlay=null;await Promise.race([settingsReady,new Promise(r=>setTimeout(r,650))]);if(mobileWebKit&&current===first&&active())optics.image(first.img,first.right);
   if(current!==first||!active()){if(current===first)initialOverlay=first;return}
   try{await basketry.prepare(first.img,first.right);if(current!==first||!active())return;if(!basketry.activatePrepared(first.img,first.right))basketry.image(first.img,first.right)}catch(e){console.warn('Initial mineral overlay preparation',e)}
   if(current!==first||!active())return;
@@ -217,7 +218,7 @@ new MutationObserver(visibility).observe(document.body,{attributes:true,attribut
 document.addEventListener('visibilitychange',visibility);
 
 if(opticsPreview)try{const saved=localStorage.getItem('tr-bg-preview-v2');const found=bgFiles.indexOf(saved);if(found>=0)bgIndex=found}catch{}
-if(!opticsPreview){surface.className='tr-transition-surface';surface.setAttribute('aria-hidden','true');hero.insertBefore(surface,hero.querySelector('#tr-optical-canvas'));sizeSurface();composite(null,null,0);optics.image(surface,false,false)}
+if(!opticsPreview){surface.className='tr-transition-surface';surface.setAttribute('aria-hidden','true');hero.insertBefore(surface,hero.querySelector('#tr-optical-canvas'));sizeSurface();composite(null,null,0);if(!mobileWebKit)optics.image(surface,false,false);else surface.style.visibility='hidden'}
 function previewBackground(index){
  clearTimeout(cycleTimer);finishTransition();stopAbstract();clearTimeout(cycleTimer);loading=true;
  bgIndex=(index+bgFiles.length)%bgFiles.length;
@@ -230,6 +231,7 @@ function previewBackground(index){
   // Never run the mineral shader transition and the route fade simultaneously.
   if(!current&&!isAbstract){
    current=to;surface.style.visibility='hidden';bgLayer.style.backgroundImage='url("'+url+'")';bgLayer.classList.toggle('tr-right-crop',right);
+   if(mobileWebKit){showMineralCaption(file);hero.classList.add('tr-weave-ready');loading=false;initialOverlay=to;basketry.element.style.opacity='0';optics.suspend(true);basketry.suspend(true);if(!routePaused&&active())setTimeout(()=>{if(current===to&&active()&&!routePaused)void resumeHome()},700);return}
    optics.image(img,right);showMineralCaption(file);await Promise.race([settingsReady,new Promise(r=>setTimeout(r,650))]);if(request!==bgRequest)return;try{await basketry.prepare(img,right);if(request!==bgRequest)return;if(!basketry.activatePrepared(img,right))basketry.image(img,right)}catch(e){console.warn('Initial mineral overlay preparation',e);basketry.image(img,right)}if(request!==bgRequest)return;basketry.element.style.opacity='1';initialOverlay=null;optics.suspend(false);basketry.suspend(false);
    hero.classList.add('tr-weave-ready');loading=false;if(!routePaused&&active())void resumeHome();return;
   }
@@ -257,7 +259,7 @@ function previewBackground(index){
  };
  if(isAbstract){void loaded();return}
  img.onerror=()=>{if(request===bgRequest){bgCounter.textContent=file+' unavailable';hero.classList.add('tr-weave-ready');loading=false;schedule()}};
- if(cached){cached.ready.then(()=>{if(img.naturalWidth)loaded();else img.onerror()})}else{img.onload=()=>{img.decode().catch(()=>{}).then(loaded)};img.src=url}
+ if(cached){cached.ready.then(()=>{if(img.naturalWidth)loaded();else img.onerror()})}else{img.onload=()=>{(img.decode?img.decode().catch(()=>{}):Promise.resolve()).then(loaded)};img.src=url}
 }
 document.getElementById('tr-bg-prev').onclick=()=>previewBackground(bgIndex-1);
 document.getElementById('tr-bg-next').onclick=()=>previewBackground(bgIndex+1);
