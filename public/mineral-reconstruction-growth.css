@@ -79,7 +79,7 @@
 #minerals .tr-chunk-label small{font-size:9px;color:#ddd}
 @media(max-width:700px) and (orientation:portrait){
  #minerals .tr-instrument-hint{bottom:29px;left:6px;right:43px;font-size:clamp(7px,2.1vw,9px);line-height:1.25}
- #minerals .tr-instrument-hint span{display:block;white-space:nowrap}
+ #minerals .tr-instrument-hint>span{display:block;white-space:nowrap}
  #minerals .tr-pixel-sample>div{grid-template-columns:7ch 19ch minmax(0,1fr);column-gap:7px;grid-template-rows:auto;font-size:clamp(7px,2.1vw,9px)}
  #minerals #atlas-rgb,#minerals #atlas-xy{min-width:0;white-space:nowrap}
  #minerals .tr-instrument-tabs button{font-size:clamp(9px,2.7vw,12px)}
@@ -708,7 +708,7 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 #minerals #atlas-sonic-toggle[aria-pressed=true]{color:#c5a5ef}
 #minerals #atlas-sonic-toggle:focus-visible{outline:1px solid #c5a5ef;outline-offset:3px}
 #minerals.tr-atlas-entering:not(.tr-atlas-labels-ready) .tr-atlas-sonic{opacity:0}
-@media(max-width:900px),(hover:none),(pointer:coarse){#minerals .tr-atlas-sonic{position:absolute;right:13px;top:calc(100% + 13px);padding:0;z-index:4;flex:none}#minerals .tr-sonic-label{display:none}#minerals #atlas-sonic-wave{width:42px;height:13px}#minerals .tr-instrument-hint span{white-space:normal}}
+@media(max-width:900px),(hover:none),(pointer:coarse){#minerals .tr-atlas-sonic{position:absolute;right:13px;top:calc(100% + 13px);padding:0;z-index:4;flex:none}#minerals .tr-sonic-label{display:none}#minerals #atlas-sonic-wave{width:42px;height:13px}#minerals .tr-instrument-hint>span{white-space:normal}}
 
 /* Wide, low-cost sonic readout. The active score supplies colour and tempo. */
 #minerals .tr-atlas-sonic{flex:0 1 270px;padding-inline:12px}
@@ -744,3 +744,11 @@ html body.archive-page[data-public-view="minerals"] .tr-public-header.tr-experim
 #minerals.tr-sample-loading #atlas-status::after{content:'...';display:inline-block;width:3ch;clip-path:inset(0 100% 0 0);animation:tr-loading-dots 1.2s steps(3,end) infinite}
 @keyframes tr-loading-dots{to{clip-path:inset(0 0 0 0)}}
 @media(prefers-reduced-motion:reduce){#minerals.tr-sample-loading #atlas-status::after{animation:none;clip-path:none}}
+
+@media(max-width:900px),(hover:none),(pointer:coarse){
+ #minerals .tr-instrument-hint{left:34px;right:34px;bottom:29px;width:auto;text-align:center;line-height:1.35;white-space:normal}
+ #minerals .tr-instrument-hint>span{display:block;white-space:normal;overflow-wrap:normal;word-break:normal}
+ #minerals .tr-instrument-hint .tr-optical-run{display:inline;white-space:normal}
+ #minerals .tr-instrument-hint .tr-optical-word{display:inline-block;white-space:nowrap}
+ #minerals .tr-instrument-hint .tr-optical-glyph{display:inline-block;white-space:pre}
+}

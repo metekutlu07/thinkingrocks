@@ -7,3 +7,14 @@
 #tr-public-settings .tr-settings-languages{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0;border-top:1px solid #ffffff36;margin-top:3px;padding-top:3px}
 #tr-public-settings .tr-settings-languages button{width:auto;padding:7px 6px;font-size:13.5px}
 #tr-public-settings button[hidden]{display:none!important}
+
+/* Mobile: preferences live in the main menu, not a second floating panel. */
+.tr-mobile-settings{display:none}
+@media(max-width:900px),(hover:none),(pointer:coarse){
+ html.tr-settings-ready body #tr-menu-panel [data-public-label="controls"],html.tr-settings-ready body #tr-threshold-panel [data-threshold-label="controls"]{display:none!important}
+ html.tr-settings-ready body :is(#tr-menu-panel,#tr-threshold-panel)>.tr-mobile-settings{display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;gap:4px;width:min(220px,82vw);margin:7px auto 0;padding:10px 0 0;border:0;border-top:1px solid #ffffff40;background:none;text-align:center}
+ html.tr-settings-ready body :is(#tr-menu-panel,#tr-threshold-panel) .tr-mobile-settings .tr-settings-languages{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px}
+ html.tr-settings-ready body :is(#tr-menu-panel,#tr-threshold-panel) .tr-mobile-settings button{display:block;color:#ddd!important;border:0!important;background:none!important;text-align:center!important;box-shadow:none!important;text-decoration:none!important}
+ html.tr-settings-ready body :is(#tr-menu-panel,#tr-threshold-panel) .tr-mobile-settings button[aria-pressed=true]{color:#d5b9ff!important}
+ html.tr-settings-ready body :is(#tr-menu-panel,#tr-threshold-panel) .tr-mobile-settings .tr-settings-languages button{font-size:clamp(14px,2.1dvh,18px)!important;padding:8px 10px!important}
+}

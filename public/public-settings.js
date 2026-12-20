@@ -2,13 +2,34 @@
 const labels={en:['Settings','Sound','Full screen','On','Off'],fr:['Réglages','Son','Plein écran','Oui','Non'],tr:['Ayarlar','Ses','Tam ekran','Açık','Kapalı'],zh:['设置','声音','全屏','开启','关闭']};
 const selector='[data-public-label="controls"],[data-desktop-label="controls"],[data-threshold-label="controls"],[data-threshold-desktop="controls"],.tr-desktop-prefs>summary';
 let panel,trigger,fullDoc=document;
+const mobileSettings=[];
+function setupMobileSettings(){
+ for(const menu of document.querySelectorAll('#tr-menu-panel,#tr-threshold-panel')){
+  const section=document.createElement('section');
+  section.className='tr-mobile-settings';
+  section.innerHTML='<button data-setting="sound" type="button"></button><div class="tr-settings-languages"><button type="button" data-lang="en">EN</button><button type="button" data-lang="fr">FR</button><button type="button" data-lang="zh">中文</button><button type="button" data-lang="tr">TR</button></div>';
+  menu.append(section);mobileSettings.push(section);
+  section.addEventListener('click',e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.lang){const native=menu.querySelector('[data-public-lang="'+b.dataset.lang+'"],[data-threshold-lang="'+b.dataset.lang+'"]');if(native)native.click();else{localStorage.setItem('tr-language',b.dataset.lang);document.dispatchEvent(new Event('public-preferences'))}}
+   else if(b.dataset.setting==='sound'){const native=menu.querySelector('#tr-menu-sound,#tr-threshold-sound');if(native)native.click();else{localStorage.setItem('tr-sound',localStorage.getItem('tr-sound')==='on'?'off':'on');document.dispatchEvent(new Event('public-preferences'))}}
+   refresh();b.focus();
+  });
+ }
+}
 try{if(window.parent!==window&&window.parent.location.origin===location.origin)fullDoc=window.parent.document}catch{}
 const full=()=>!!(fullDoc.fullscreenElement||fullDoc.webkitFullscreenElement);
 function refresh(){
  const lang=localStorage.getItem('tr-language')||'en',t=labels[lang]||labels.en;
  for(const el of document.querySelectorAll(selector)){if(el.matches('.tr-desktop-prefs>summary,[data-threshold-label],[data-threshold-desktop]')){el.textContent=t[0];el.setAttribute('aria-label',t[0])}}
+ const on=localStorage.getItem('tr-sound')==='on';
+ for(const section of mobileSettings){
+  section.setAttribute('aria-label',t[0]);
+  const button=section.querySelector('[data-setting="sound"]');button.textContent=t[1]+': '+t[on?3:4];button.setAttribute('aria-pressed',String(on));
+  section.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===lang)));
+ }
  if(!panel)return;
- const on=localStorage.getItem('tr-sound')==='on',f=full(),s=panel.querySelector('[data-setting="sound"]'),b=panel.querySelector('[data-setting="full"]');
+ const f=full(),s=panel.querySelector('[data-setting="sound"]'),b=panel.querySelector('[data-setting="full"]');
  s.textContent=t[1]+': '+t[on?3:4];s.setAttribute('aria-pressed',String(on));b.textContent=t[2]+': '+t[f?3:4];b.setAttribute('aria-pressed',String(f));
  b.hidden=matchMedia('(hover:none),(pointer:coarse),(display-mode:standalone)').matches||!(fullDoc.documentElement.requestFullscreen||fullDoc.documentElement.webkitRequestFullscreen);
  panel.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===lang)));
@@ -35,4 +56,5 @@ document.addEventListener('click',e=>{const b=e.target.closest?.(selector);if(!b
 document.addEventListener('pointerdown',e=>{if(panel&&!panel.hidden&&!panel.contains(e.target)&&!e.target.closest?.(selector))hide();else if(panel?.contains(e.target))e.stopPropagation()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!panel.hidden){e.preventDefault();e.stopImmediatePropagation();hide(true)}},true);
 document.addEventListener('public-preferences',refresh);window.addEventListener('resize',position);window.addEventListener('scroll',position,{passive:true});for(const event of ['fullscreenchange','webkitfullscreenchange'])fullDoc.addEventListener(event,()=>{refresh();position()});window.addEventListener('storage',refresh);
-document.documentElement.classList.add('tr-settings-ready');refresh();
+setupMobileSettings();document.documentElement.classList.add('tr-settings-ready');refresh();
+
