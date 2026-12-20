@@ -1,4 +1,4 @@
-import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=10";
+import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=11";
 installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
 
