@@ -1,4 +1,4 @@
-import {setAtlasSample} from '/public-soundtrack.js?v=4';
+import {setAtlasSample} from '/public-soundtrack.js?v=5';
 import { specimens, formulas } from '/mineral-map.js?v=1';
 import { createPaletteRenderer } from '/mineral-palette-renderer.js?v=1';
 const catalogue=[

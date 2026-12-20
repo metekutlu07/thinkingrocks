@@ -1,5 +1,5 @@
 // Route-aware music: fixed soundtrack on public pages, interactive Lithic Breath in the Atlas.
-import {startAtlasSound,fadeAtlasSound,stopAtlasSound,setAtlasSample,atlasSoundStatus} from '/mineral-atlas-sound.js?v=3';
+import {startAtlasSound,fadeAtlasSound,stopAtlasSound,setAtlasSample,atlasSoundStatus} from '/atlas-audio-router.js?v=1';
 export {setAtlasSample};
 let audio,homeCtx,homeGain,installed=false,mode='',homeTimer=0,homeRamp=0,routeReady=!document.documentElement.classList.contains('tr-route-boot'),routeLeaving=false;
 function enabled(){return localStorage.getItem('tr-sound')==='on'}
@@ -38,7 +38,7 @@ export function installSoundscape(){
  document.addEventListener('tr-route-audio-in',e=>{routeLeaving=false;routeReady=true;sync((e.detail?.duration||850)/1000)});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopEverything(true);else sync()});
  new MutationObserver(()=>sync()).observe(document.body,{attributes:true,attributeFilter:['class']});
- window.addEventListener('storage',e=>{if(e.key==='tr-sound')sync()});
+ window.addEventListener('storage',e=>{if(e.key==='tr-sound')sync();else if(e.key==='tr-atlas-audio-study'){stopEverything(true);sync()}});
  window.addEventListener('pagehide',()=>stopEverything(true));window.addEventListener('pageshow',e=>{if(!e.persisted)sync()})
 }
 export function prepareSoundscape(){
