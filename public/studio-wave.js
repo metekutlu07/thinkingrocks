@@ -9,7 +9,7 @@ export function createRecordingWave(container){
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
   function draw(now){
     if(!ctx)return
-    if(now-last>42){
+    if(now-last>84){
       last=now
       // No synthetic oscillation: only measured input can raise the bars.
       const strength=phase==='listening'?(level??0):0

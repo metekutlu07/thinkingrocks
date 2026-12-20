@@ -132,7 +132,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     if (isSpokenReply) {
       spokenClip = clip.url
       spoken.src = clip.url
-      spoken.playbackRate=1.15; spoken.preservesPitch=true
+      spoken.playbackRate=1; spoken.preservesPitch=true
       spoken.hidden = false
       await tryPlay({ player: spoken }, name, spokenStatus)
     } else {
@@ -233,7 +233,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
         progressive={controller,timing}
         spokenClip='progressive'
         spoken.hidden=false
-        spoken.defaultPlaybackRate=1.15;spoken.playbackRate=1.15;spoken.preservesPitch=true; if('webkitPreservesPitch' in spoken)spoken.webkitPreservesPitch=true
+        spoken.defaultPlaybackRate=1;spoken.playbackRate=1;spoken.preservesPitch=true; if('webkitPreservesPitch' in spoken)spoken.webkitPreservesPitch=true
         playback=playOrderedAudio({
           player:spoken,parts:pending.map(entry=>entry.promise),signal:controller.signal,
           makeUrl:wave=>URL.createObjectURL(combineWaves([wave])),

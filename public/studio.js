@@ -1,5 +1,5 @@
 import { createUlu } from './ulu.js?v=11'
-import { createNarration } from './narration.js?v=progressive2'
+import { createNarration } from './narration.js?v=progressive3'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=voicefix9'
 import { referenceGallery } from './collection.js'
@@ -7,7 +7,7 @@ import { api, element, renderTurn } from './transcript.js'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
 import { createBenchmark } from './studio-benchmark.js?v=2'
-import { createRecordingWave } from './studio-wave.js?v=2'
+import { createRecordingWave } from './studio-wave.js?v=3'
 
 const get = id => document.getElementById(id)
 const status = text => { get('status').textContent = text }
