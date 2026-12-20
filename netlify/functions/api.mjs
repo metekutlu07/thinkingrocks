@@ -182,10 +182,11 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         if(!result.ok || typeof transcript!=='string')return json({error:'Qwen transcription is unavailable (HTTP '+result.status+'). Check speech model access or use typed questions.'},502)
         return json({text:transcript.trim().slice(0,4000)})
       }
-      if (method === 'POST' && (path === '/api/voice-script' || path === '/api/voice-clip')) {
-        const { status, ...result } = await voicePreview({
+      if (method === 'POST' && (path === '/api/voice-script' || path === '/api/voice-clip' || path === '/api/voice-stream')) {
+        const { status, stream, ...result } = await voicePreview({
           path, body: await body(request), env, model, fetcher: upstreamFetch, signal: request.signal
         })
+        if (stream) return new Response(stream, {headers: {...privateHeaders, 'Content-Type': 'application/octet-stream', 'X-Audio-Format': 'pcm-s16le-24000-mono'}})
         return json(result, status)
       }
       if (path === '/api/chat' && method === 'POST') {

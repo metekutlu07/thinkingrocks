@@ -1,5 +1,5 @@
 import { createUlu } from './ulu.js?v=11'
-import { createNarration } from './narration.js?v=progressive3'
+import { createNarration } from './narration.js?v=pcm1'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=voicefix9'
 import { referenceGallery } from './collection.js'
@@ -139,7 +139,7 @@ function scrollNewMessage(){conversation.scrollTo({top:conversation.scrollHeight
 let playbackAnswer = ''
 const autoVoice = get('voice-autoplay')
 function refreshReplay(){
-  const playing=Boolean(deviceSpeaking||(!spokenAudio.hidden&&!spokenAudio.paused&&!spokenAudio.ended))
+  const playing=Boolean(deviceSpeaking||narration.streamPlaying||(!spokenAudio.hidden&&!spokenAudio.paused&&!spokenAudio.ended))
   for(const button of conversation.querySelectorAll('.read-answer')){
     const selected=button.dataset.answer===playbackAnswer;
     button.textContent=selected&&playing?'Pause':selected&&narration.generating&&!narration.canResume?'Preparing…':'Read reply aloud';
@@ -165,6 +165,7 @@ function toggleReply(answer){
   if(answer!==playbackAnswer){narration.pause();playAnswer(answer);return}
   if(deviceSpeaking){voice.stopSpeaking();refreshReplay();return}
   if(!spokenAudio.hidden&&!spokenAudio.paused&&!spokenAudio.ended){spokenAudio.pause();return}
+  if(narration.streamActive){narration.toggleStream();return}
   if(narration.canResume){spokenAudio.play().catch(()=>{narration.pause();playAnswer(answer)});return}
   if(narration.progressiveActive)return
   if(!spokenAudio.hidden&&spokenAudio.getAttribute('src')&&!spokenAudio.error){if(spokenAudio.ended||!autoVoice.checked){speechTiming=benchmark.begin('Manual read');speechTiming.setChars(answer.length);speechTiming.setStatus('cached audio');speechTiming.mark('audio ready');if(spokenAudio.ended)spokenAudio.currentTime=0}spokenAudio.play().catch(()=>playAnswer(answer));return}

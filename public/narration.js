@@ -1,7 +1,8 @@
 import { api, element } from './transcript.js'
 import { spokenText } from './voice.js?v=voicefix9'
 import { playOrderedAudio } from './narration-progressive.js?v=2'
-import { combineWaves, silentWave, splitPassage } from './narration-audio.js?v=voicefix3'
+import { pcmPart, fetchPcmPart, playPcmParts } from './narration-stream.js?v=1'
+import { combineWaves, silentWave, splitPassage, readWave } from './narration-audio.js?v=stream1'
 
 const spokenLanguages = new Set(['en-US', 'fr-FR', 'zh-CN'])
 const voiceNames = { Dylan: 'Beijing-Xiaodong' }
@@ -22,6 +23,12 @@ export function createNarration({ panel, form, script, full, shorten, example, l
   let spokenClip = ''
   let prefetch = null
   let progressive = null
+  let audioContext = null
+  function unlockAudio(){
+    const Audio=window.AudioContext||window.webkitAudioContext
+    if(!Audio)return
+    try{if(!audioContext||audioContext.state==='closed')audioContext=new Audio();audioContext.resume().catch(()=>{})}catch{}
+  }
   const prepared = new Map()
 
   function updateCount() {
@@ -51,6 +58,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       const current=running
       running=null
       current.abort()
+      if(progressive?.stream && audioContext?.state==='suspended')audioContext.resume().catch(()=>{})
       busy=false
       if(progressive?.controller===current){
         progressive=null
@@ -148,8 +156,25 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     return api('voice-clip',{...options,script},{signal}).then(({audio})=>{const wave=Uint8Array.from(atob(audio),c=>c.charCodeAt(0));if(!signal.aborted)timing?.mark('first audio');return wave})
   }
 
+  async function fetchStreamingWave(script,options,signal,timing,part){
+    try{
+      let wave
+      try{wave=await fetchPcmPart(script,options,signal,timing,part)}
+      catch(error){
+        if(signal.aborted||part.hasAudio)throw error
+        timing?.setStatus('WAV fallback')
+        wave=await fetchWave(script,options,signal,timing)
+        const {format,data}=readWave(wave),v=new DataView(format.buffer,format.byteOffset,format.byteLength)
+        if(v.getUint16(0,true)!==1||v.getUint16(2,true)!==1||v.getUint32(4,true)!==24000||v.getUint16(14,true)!==16)throw new Error('Unsupported fallback audio format.')
+        part.push(data)
+        wave=part.wave()
+      }
+      part.finish();return wave
+    }catch(error){part.finish(error);throw error}
+  }
+
   function prefetchReply(partial,locale,timing){
-    if(!allowAutoReply() || !enabled || busy || prefetch || !spokenLanguages.has(locale) || partial.length<150 || !/[.!?。！？]/.test(partial))return
+    if(!allowAutoReply() || !enabled || busy || prefetch || !spokenLanguages.has(locale) || partial.length<60 || !/[.!?。！？]/.test(partial))return
     const text=spokenText(partial)
     const sentences=typeof Intl.Segmenter==='function'
       ? Array.from(new Intl.Segmenter(locale,{granularity:'sentence'}).segment(text),item=>item.segment.trim())
@@ -160,8 +185,9 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     if(prefix.length<12 || prefix.length>540 || !/[.!?。！？]["'”’）)]*$/.test(prefix))return
     const options={voice:voice.value,locale}
     const controller=new AbortController()
-    const promise=fetchWave(prefix,options,controller.signal,timing).then(wave=>({wave}),error=>({error}))
-    prefetch={prefix,options,controller,promise}
+    const part=audioContext&&audioContext.state!=='closed'?pcmPart():null
+    const promise=(part?fetchStreamingWave(prefix,options,controller.signal,timing,part):fetchWave(prefix,options,controller.signal,timing)).then(wave=>({wave}),error=>({error}))
+    prefetch={prefix,options,controller,promise,part}
   }
 
   async function generate(passage, description, spokenLocale, timing) {
@@ -204,24 +230,27 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     try {
       const offset=early?1:0
       const waves=new Array(passages.length+offset)
+      const streaming=isSpokenReply&&Boolean(audioContext&&audioContext.state!=='closed')&&(!early||Boolean(early.part))
+      const streamParts=streaming?Array.from({length:waves.length},(_,i)=>i===0&&early?early.part:pcmPart()):null
+      if(streaming)timing?.setStatus('PCM streaming')
       const pending=Array.from({length:waves.length},()=>{
         let resolve
         const promise=new Promise(done=>{resolve=done})
         return {promise,resolve}
       })
       let cursor=0
-      const settle=(index,result)=>{if(result.wave){waves[index]=result.wave;if(index===0)timing?.mark('ordered audio')}pending[index].resolve(result)}
+      const settle=(index,result)=>{if(result.wave){waves[index]=result.wave;if(index===0&&!streaming)timing?.mark('ordered audio')}pending[index].resolve(result)}
       note.textContent='Preparing '+name+'’s reply…'
       async function worker(){
         while(cursor<passages.length && !controller.signal.aborted){
           const index=cursor++
-          try{settle(index+offset,{wave:await fetchWave(passages[index],options,controller.signal,timing)})}
+          try{settle(index+offset,{wave:await (streaming?fetchStreamingWave(passages[index],options,controller.signal,timing,streamParts[index+offset]):fetchWave(passages[index],options,controller.signal,timing))})}
           catch(error){settle(index+offset,{error});throw error}
         }
       }
       const jobs=Array.from({length:Math.min(early?2:3,passages.length)},()=>worker())
       if(early)jobs.push(early.promise.then(async result=>{
-        try{settle(0,{wave:result.wave||await fetchWave(early.prefix,options,controller.signal,timing)})}
+        try{settle(0,{wave:result.wave||(!streaming?await fetchWave(early.prefix,options,controller.signal,timing):(()=>{throw result.error})())})}
         catch(error){settle(0,{error});throw error}
       }))
       // Observe all worker failures immediately and unblock every waiting segment on cancellation.
@@ -229,7 +258,15 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       const release=()=>{for(const entry of pending)entry.resolve({error:new Error('Audio canceled')})}
       controller.signal.addEventListener('abort',release,{once:true})
       let playback=null
-      if(isSpokenReply){
+      if(streaming){
+        progressive={controller,timing,stream:true,paused:false}
+        spokenClip='stream';spoken.hidden=true;spoken.pause()
+        playback=playPcmParts({context:audioContext,parts:streamParts,signal:controller.signal,
+          onFirstPlayable:()=>timing?.mark('ordered audio'),
+          onFirstPlaying:()=>{if(progressive?.controller===controller)progressive.started=true;timing?.mark('voice started');note.textContent='Playing '+name+'.';onReplySettled()},
+          onFinished:()=>{timing?.mark('voice ended');note.textContent=''}
+        }).then(played=>({played}),error=>({error}))
+      }else if(isSpokenReply){
         progressive={controller,timing}
         spokenClip='progressive'
         spoken.hidden=false
@@ -286,13 +323,14 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       const wasAborted=controller.signal.aborted
       if(!wasAborted)controller.abort()
       const partiallyPlayed=progressive?.controller===controller&&progressive.started
+      const wasStreaming=progressive?.controller===controller&&progressive.stream
       if(progressive?.controller===controller){
         progressive=null;spokenClip='';spoken.hidden=true;spoken.removeAttribute('src')
       }
       if(running!==controller)return
       note.textContent = wasAborted ? 'Audio generation canceled.' : error.message
       if(wasAborted) timing?.setStatus('canceled')
-      else if(isSpokenReply){timing?.setStatus('hosted audio failed');if(!partiallyPlayed)onReplyFailed(passage,timing);else note.textContent='Audio interrupted. Tap Read reply aloud to retry.'}
+      else if(isSpokenReply){timing?.setStatus('hosted audio failed');if(!partiallyPlayed&&!wasStreaming)onReplyFailed(passage,timing);else note.textContent='Ethan audio interrupted. Tap Read reply aloud to retry.'}
     } finally {
       if(running===controller){
         running=null
@@ -326,12 +364,12 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     prepareReply(spokenLocale) {
       const selected = replyLocale(spokenLocale)
       if (!allowAutoReply() || !selected) return ''
+      unlockAudio()
       if (!silenceUrl) silenceUrl = URL.createObjectURL(silentWave())
       spoken.hidden = true
       spokenClip = ''
       spokenStatus.textContent = ''
-      spoken.src = silenceUrl
-      spoken.play().catch(() => {})
+      if(!audioContext){spoken.src = silenceUrl;spoken.play().catch(() => {})}
       return selected
     },
     prefetchReply,
@@ -339,12 +377,16 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     setLatest(answer) { latest = answer || ''; controls() },
     speakText(answer, selected, timing) {
       if (!selected || !enabled || !answer || busy || !spokenLanguages.has(selected)) return false
+      unlockAudio()
       void generate(spokenText(answer), 'Full reply', selected,timing)
       return true
     },
     get generating(){ return busy },
     get progressiveActive(){return Boolean(progressive)},
-    get canResume(){return Boolean(progressive&&!spoken.hidden&&spoken.getAttribute('src')&&!spoken.ended&&spoken.paused)},
+    get streamActive(){return Boolean(progressive?.stream)},
+    get streamPlaying(){return Boolean(progressive?.stream&&progressive.started&&!progressive.paused)},
+    toggleStream(){if(!progressive?.stream)return;progressive.paused=!progressive.paused;const action=progressive.paused?audioContext.suspend():audioContext.resume();action.catch(()=>{});onReplySettled()},
+    get canResume(){return Boolean(progressive?.stream&&progressive.paused)||Boolean(progressive&&!spoken.hidden&&spoken.getAttribute('src')&&!spoken.ended&&spoken.paused)},
     speakLatest(selected,timing) {
       if (!allowAutoReply() || !selected || !enabled || !latest || busy || !spokenLanguages.has(selected)) return false
       void generate(spokenText(latest), 'Full reply', selected,timing)

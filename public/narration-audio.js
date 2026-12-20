@@ -54,7 +54,7 @@ function fourCC(view, offset) {
   return String.fromCharCode(...new Uint8Array(view.buffer, view.byteOffset + offset, 4))
 }
 
-function readWave(bytes) {
+export function readWave(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   if (view.byteLength < 12 || fourCC(view, 0) !== 'RIFF' || fourCC(view, 8) !== 'WAVE') {
     throw new Error('The provider returned an unsupported audio format.')

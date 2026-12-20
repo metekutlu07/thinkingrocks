@@ -71,6 +71,67 @@ async function readWav(url, fetcher, signal) {
   return audio.subarray(0, 4).toString() === 'RIFF' && audio.subarray(8, 12).toString() === 'WAVE' ? audio : null
 }
 
+// Stream the same natural-speed Qwen voice, without waiting for the OSS WAV.
+async function makeAudioStream({ body, url, key, fetcher, signal }) {
+  const script = typeof body.script === 'string' ? cleanScript(body.script) : ''
+  if (!script || script.length > 600 || !langs.has(body.locale) || !voices.has(body.voice)) {
+    return { error: 'Invalid voice request.', status: 400 }
+  }
+  const response = await fetcher(url.origin + '/api/v1/services/aigc/multimodal-generation/generation', {
+    method: 'POST', redirect: 'error', signal,
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-DashScope-SSE': 'enable' },
+    body: JSON.stringify({ model: 'qwen3-tts-flash', input: { text: script, voice: body.voice, language_type: langs.get(body.locale) } })
+  })
+  if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+    await response.body?.cancel()
+    return { error: 'Streaming speech is unavailable.', status: 502 }
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = '', total = 0, finished = false
+  function consume(line, out) {
+    if (!line.startsWith('data:')) return
+    const data = line.slice(5).trim()
+    if (!data || data === '[DONE]') return
+    const payload = JSON.parse(data)
+    if (payload.code || (payload.status_code && payload.status_code !== 200)) throw new Error('Voice synthesis failed.')
+    const chunk = payload.output?.audio?.data
+    if (chunk) {
+      const bytes = Buffer.from(chunk, 'base64')
+      total += bytes.length
+      if (total > maxClipBytes) throw new Error('Audio exceeded the stream limit.')
+      out.enqueue(bytes)
+    }
+    if (payload.output?.finish_reason === 'stop') finished = true
+  }
+  const stream = new ReadableStream({
+    async pull(out) {
+      try {
+        for (;;) {
+          const { value, done } = await reader.read()
+          buffer += decoder.decode(value, { stream: !done })
+          const lines = buffer.split('\n')
+          buffer = lines.pop()
+          const before = total
+          for (const line of lines) consume(line, out)
+          if (done) {
+            consume(buffer, out)
+            if (!finished || !total || total % 2) throw new Error('Incomplete voice stream.')
+            out.close()
+            return
+          }
+          if (total > before) return
+        }
+      } catch (error) {
+        await reader.cancel().catch(() => {})
+        out.error(error)
+      }
+    },
+    cancel() { return reader.cancel() }
+  })
+  return { stream }
+}
+
 async function makeAudio({ body, url, key, fetcher, signal }) {
   const script = typeof body.script === 'string' ? cleanScript(body.script) : ''
   if (!script || script.length > 600 || !langs.has(body.locale) || !voices.has(body.voice)) {
@@ -113,5 +174,5 @@ export async function voicePreview({ path, body, env, model, fetcher, signal }) 
     body, url, key: env.QWEN_API_KEY, model, fetcher,
     signal: AbortSignal.any([signal, AbortSignal.timeout(45000)])
   }
-  return path.endsWith('voice-script') ? makeScript(options) : makeAudio(options)
+  return path.endsWith('voice-script') ? makeScript(options) : path.endsWith('voice-stream') ? makeAudioStream(options) : makeAudio(options)
 }
