@@ -329,7 +329,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     }
   }
 
-  function speak(answer) {
+  function speak(answer,timing) {
     if (!canSpeak) return
     stopSpeaking()
     cancelDictation()
@@ -340,6 +340,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     const language = detectLocale(answer,locale.value)
     const chunks = speechChunks(answer, language)
     if (!chunks.length) return
+    timing?.setStatus('device voice')
     const job = { index: 0, started: false }
     playback = job
     sync()
@@ -352,6 +353,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     function failed() {
       if (playback !== job) return
       stopSpeaking()
+      timing?.setStatus('device playback failed')
       announce('Playback didn’t start. Tap Play reply to try again.')
     }
 
@@ -360,6 +362,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       if (job.index === chunks.length) {
         playback = null
         sync()
+        timing?.mark('voice ended')
         announce('Playback finished.')
         return
       }
@@ -372,6 +375,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
         if (playback !== job) return
         browser.clearTimeout(job.startTimer)
         job.started = true
+        timing?.mark('voice started')
         sync()
         announce('Reading Qwen’s reply…')
       }
@@ -411,7 +415,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     finishRecording(){if(dictation||recorded)toggleDictation()},
     setLatest(answer) { latest = answer || ''; sync() },
     speak,
-    speakReply(answer) { if (autoplay.checked) speak(answer) },
+    speakReply(answer,timing) { if (autoplay.checked) speak(answer,timing) },
     stopSpeaking,
     close() {
       cancelDictation()

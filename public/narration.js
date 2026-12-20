@@ -1,5 +1,5 @@
 import { api, element } from './transcript.js'
-import { spokenText } from './voice.js?v=voicefix5'
+import { spokenText } from './voice.js?v=voicefix6'
 import { combineWaves, silentWave, splitPassage } from './narration-audio.js?v=voicefix3'
 
 const spokenLanguages = new Set(['en-US', 'fr-FR', 'zh-CN'])
@@ -11,7 +11,7 @@ const examples = {
   'zh-CN': '看这两个矿物颗粒之间的细窄边界。我会在正交偏光下对同一位置再拍一张。如果颜色变了而边界仍然可见，我们就有了一个有用的对照。'
 }
 
-export function createNarration({ panel, form, script, full, shorten, example, language, voice, clips, status, count, auto, cancel, spoken, spokenStatus, voicePicker, stopDeviceVoice, onReplySettled = () => {}, onReplyFailed = () => {} }) {
+export function createNarration({ panel, form, script, full, shorten, example, language, voice, clips, status, count, auto, cancel, spoken, spokenStatus, voicePicker, stopDeviceVoice, onReplySettled = () => {}, onReplyFailed = () => {}, allowAutoReply = () => true }) {
   const button = form.querySelector('button[type=submit]')
   let enabled = false
   let latest = ''
@@ -126,12 +126,14 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     }
   }
 
-  function fetchWave(script,options,signal){
-    return api('voice-clip',{...options,script},{signal}).then(({audio})=>Uint8Array.from(atob(audio),c=>c.charCodeAt(0)))
+  function fetchWave(script,options,signal,timing){
+    if(signal.aborted) return Promise.reject(new Error('Audio canceled'))
+    timing?.request()
+    return api('voice-clip',{...options,script},{signal}).then(({audio})=>{const wave=Uint8Array.from(atob(audio),c=>c.charCodeAt(0));if(!signal.aborted)timing?.mark('first audio');return wave})
   }
 
-  function prefetchReply(partial,locale){
-    if(!enabled || busy || prefetch || !spokenLanguages.has(locale) || partial.length<30 || !/[.!?。！？]/.test(partial))return
+  function prefetchReply(partial,locale,timing){
+    if(!allowAutoReply() || !enabled || busy || prefetch || !spokenLanguages.has(locale) || partial.length<30 || !/[.!?。！？]/.test(partial))return
     const text=spokenText(partial)
     const sentences=typeof Intl.Segmenter==='function'
       ? Array.from(new Intl.Segmenter(locale,{granularity:'sentence'}).segment(text),item=>item.segment.trim())
@@ -142,11 +144,11 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     if(prefix.length<24 || prefix.length>540 || !/[.!?。！？]["'”’）)]*$/.test(prefix))return
     const options={voice:voice.value,locale}
     const controller=new AbortController()
-    const promise=fetchWave(prefix,options,controller.signal).then(wave=>({wave}),error=>({error}))
+    const promise=fetchWave(prefix,options,controller.signal,timing).then(wave=>({wave}),error=>({error}))
     prefetch={prefix,options,controller,promise}
   }
 
-  async function generate(passage, description, spokenLocale) {
+  async function generate(passage, description, spokenLocale, timing) {
     if (!enabled || busy || !passage) return
     const isSpokenReply = Boolean(spokenLocale)
     const note = isSpokenReply ? spokenStatus : status
@@ -156,6 +158,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     if (prepared.has(key)) {
       cancelPrefetch()
       const clip = prepared.get(key)
+      timing?.setStatus('cached audio');timing?.mark('audio ready')
       try { await playClip(clip, name, isSpokenReply) } finally { if(isSpokenReply) onReplySettled() }
       return
     }
@@ -180,7 +183,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       async function worker(){
         while(cursor<passages.length && !controller.signal.aborted){
           const index=cursor++
-          waves[index+offset]=await fetchWave(passages[index],options,controller.signal)
+          waves[index+offset]=await fetchWave(passages[index],options,controller.signal,timing)
           completed++
           if(passages.length>1)note.textContent='Preparing '+name+'’s reply · '+(completed)+' / '+passages.length+'…'
         }
@@ -188,11 +191,12 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       // Independent clips use bounded parallel requests, then join in their original order.
       const jobs=Array.from({length:Math.min(early?2:3,passages.length)},()=>worker())
       if(early)jobs.push(early.promise.then(async result=>{
-        waves[0]=result.wave||await fetchWave(early.prefix,options,controller.signal)
+        waves[0]=result.wave||await fetchWave(early.prefix,options,controller.signal,timing)
       }))
       await Promise.all(jobs)
       if (controller.signal.aborted) return
       const url = URL.createObjectURL(combineWaves(waves))
+      timing?.mark('audio ready')
       const row = element('div', '', 'narration-clip')
       const player = element('audio')
       player.controls = true
@@ -222,7 +226,8 @@ export function createNarration({ panel, form, script, full, shorten, example, l
       const wasAborted=controller.signal.aborted
       if(!wasAborted)controller.abort()
       note.textContent = wasAborted ? 'Audio generation canceled.' : error.message
-      if(isSpokenReply && !wasAborted) onReplyFailed(passage)
+      if(wasAborted) timing?.setStatus('canceled')
+      else if(isSpokenReply){timing?.setStatus('hosted audio failed');onReplyFailed(passage,timing)}
     } finally {
       running = null
       busy = false
@@ -253,7 +258,7 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     },
     prepareReply(spokenLocale) {
       const selected = replyLocale(spokenLocale)
-      if (!selected) return ''
+      if (!allowAutoReply() || !selected) return ''
       if (!silenceUrl) silenceUrl = URL.createObjectURL(silentWave())
       spoken.hidden = true
       spokenClip = ''
@@ -265,15 +270,15 @@ export function createNarration({ panel, form, script, full, shorten, example, l
     prefetchReply,
     cancelPrefetch,
     setLatest(answer) { latest = answer || ''; controls() },
-    speakText(answer, selected) {
+    speakText(answer, selected, timing) {
       if (!selected || !enabled || !answer || busy || !spokenLanguages.has(selected)) return false
-      void generate(spokenText(answer), 'Full reply', selected)
+      void generate(spokenText(answer), 'Full reply', selected,timing)
       return true
     },
     get generating(){ return busy },
-    speakLatest(selected) {
-      if (!selected || !enabled || !latest || busy || !spokenLanguages.has(selected)) return false
-      void generate(spokenText(latest), 'Full reply', selected)
+    speakLatest(selected,timing) {
+      if (!allowAutoReply() || !selected || !enabled || !latest || busy || !spokenLanguages.has(selected)) return false
+      void generate(spokenText(latest), 'Full reply', selected,timing)
       return true
     },
     clearReply() {
