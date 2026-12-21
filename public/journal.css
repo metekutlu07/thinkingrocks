@@ -86,3 +86,7 @@ html body :is(#archive,#studio-diary-feed).tr-journal-feed{display:block;width:1
 .tr-journal-commentary h4{font-size:1.05rem;margin:20px 0 8px}.tr-journal-commentary p{white-space:pre-wrap;margin:0 0 1em}.tr-journal-commentary table{width:100%;border-collapse:collapse;table-layout:fixed;margin:16px 0}.tr-journal-commentary :is(th,td){text-align:left;padding:7px;border-bottom:1px solid #ffffff20;vertical-align:top}.tr-journal-commentary ul{padding-left:20px}
 .tr-study-thumbs{max-height:300px;overflow-y:auto;scrollbar-width:thin;padding:2px;box-sizing:border-box;align-content:start}
 @media(max-width:680px){.tr-journal-terminal{font-size:.77rem;line-height:1.6;padding:12px}.tr-study-thumbs{max-height:260px}}
+
+/* Journal entries are long-form archival documents, not mineral cards. */
+html body.archive-page #research #archive.tr-journal-feed{display:block!important;grid-template-columns:none;gap:0;align-items:stretch}
+.tr-journal-content{min-width:0}
