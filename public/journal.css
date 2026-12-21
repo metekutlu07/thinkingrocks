@@ -108,3 +108,13 @@ html body.archive-page #research #archive.tr-journal-feed{display:block!importan
 .tr-study-videos video{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#090909}
 .tr-study-videos figcaption{margin-top:5px}
 @media(max-width:680px){.tr-study-contact .tr-study-thumbs{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none;gap:6px}.tr-study-videos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Editorial image selection: clean black contact sheet, no card frames. */
+.tr-study-contact .tr-study-group{margin:0 0 24px;min-width:0}
+.tr-study-contact .tr-study-group-caption{margin-top:10px;font-size:.81rem;line-height:1.45;color:var(--muted,#aaa);text-align:left}
+.tr-study-contact .tr-study-thumbs{gap:7px;background:transparent}
+.tr-study-contact .tr-study-thumbs .tr-study-tile{background:transparent;border:0;border-radius:0;padding:0;gap:3px;box-shadow:none}
+.tr-study-contact .tr-study-thumbs .tr-study-tile:focus-visible{outline:2px solid #d5b9ff;outline-offset:3px}
+.tr-study-contact .tr-study-number{background:transparent;color:var(--muted,#aaa);padding:2px}
+.tr-study-contact .tr-study-videos{grid-template-columns:minmax(0,1fr);gap:22px}
+.tr-study-contact .tr-study-videos video{background:#000}

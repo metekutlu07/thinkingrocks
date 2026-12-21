@@ -1,5 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
-import {journalGallery} from './journal-gallery.js?v=3contact'
+import {journalGallery} from './journal-gallery.js?v=4selection'
 import {element} from './transcript.js?v=messageimages1'
 export function journalDate(date,time){
   const d=new Date(date+'T00:00:00Z')
@@ -73,7 +73,7 @@ function terminalDocument(text){
     if(trimmed.startsWith('>>> Mete:')||trimmed.startsWith('>>> What is your body made of?'))colour='question'
     if(trimmed==='Thinking...'||trimmed==='Qwen · Thinking...'||trimmed==='Qwen is thinking...')colour='thinking'
     if(trimmed==='...done thinking.')colour='done'
-    if(trimmed==='Qwen:'||trimmed==='>>> Qwen:'||trimmed.startsWith("That's a great question"))colour='answer'
+    if(trimmed==='Qwen:'||trimmed==='>>> Qwen:'||trimmed.startsWith("That's a great question")||trimmed.startsWith('>>> GPT:'))colour='answer'
     if(trimmed.startsWith('>>> Send a message'))colour='log'
     const span=element('span',line,'tr-terminal-'+colour);pre.append(span)
     if(i<text.split('\n').length-1)pre.append(document.createTextNode('\n'))

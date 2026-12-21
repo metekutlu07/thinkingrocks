@@ -1,7 +1,7 @@
 import {element} from './transcript.js?v=messageimages1'
 const root='/assets/ulu-studies/'
 const studies=[
-  [1,'Ulu: selected amethyst character'],
+  [1,'Amethyst character, early selected study'],
   [14,'Quartz with copper-coloured rutile inclusions'],
   [15,'Rutilated quartz, three mineral forms'],
   [22,'Early crystal concept'],
@@ -34,7 +34,7 @@ const studies=[
   [34,"Amethyst character, upward gaze"],
   [36,"Amethyst character, playful expression"],
   [44,"Amethyst character, tall crystal terminations"],
-  [47,"Amethyst character, broad crystal silhouette"],
+  [47,"Ulu: original character used for the animations"],
   [32,"White crystalline character"],
   [35,"Pale golden crystal character"],
   [39,"Golden crystal character"],
@@ -54,8 +54,9 @@ const file=(n,thumb=false)=>root+String(n).padStart(2,'0')+(thumb?'-thumb':'')+'
 
 const sheets=new Set([4,10,12,13,17,20,48])
 const byId=new Map(studies.map(study=>[study[0],study]))
-const order=[1,...studies.filter(([n])=>n>=29&&!sheets.has(n)).map(([n])=>n),...studies.filter(([n])=>n<29&&n!==1&&!sheets.has(n)).map(([n])=>n)]
-const sheetOrder=[4,20,13,17,10,12,48]
+// Original animation reference first, then the colour variations, then the purple series and remaining studies.
+const order=[47,32,35,39,37,38,40,41,42,46,49,50,51,1,29,31,34,36,44,45,16,23,25,27,28,14,15,22,11,18,8,7,2,9]
+const sheetOrder=[4,13,17,10,12,48]
 const animations=[['idle','Waiting'],['thinking','Thinking'],['speaking','Speaking'],['wave','Greeting'],['bored','Boredom'],['emergence','Emergence']]
 export function journalGallery(main){
   const section=element('div','','tr-study-gallery tr-study-contact')
@@ -82,7 +83,7 @@ export function journalGallery(main){
   dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowLeft'?-1:1))}})
   dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()})
   function group(label,ids){
-    const heading=element('h4',label,'tr-study-heading')
+    const fig=element('figure','','tr-study-group')
     const grid=element('div','','tr-study-thumbs');grid.setAttribute('aria-label',label)
     for(const n of ids){
       const name=byId.get(n)[1],b=element('button','','tr-study-tile');b.type='button';b.setAttribute('aria-label','Study '+n+': '+name)
@@ -90,11 +91,11 @@ export function journalGallery(main){
       const number=element('span',String(n).padStart(2,'0'),'tr-study-number')
       b.append(img,number);b.onclick=()=>{select(all.indexOf(n));if(!dialog.open)dialog.showModal()};grid.append(b)
     }
-    section.append(heading,grid)
+    fig.append(grid,element('figcaption',label,'tr-study-group-caption'));section.append(fig)
   }
   group('Character studies',order)
   group('Sprite sheets & expression studies',sheetOrder)
-  section.append(element('h4','Animation studies','tr-study-heading'))
+
   const videoGrid=element('div','','tr-study-videos')
   for(const [name,label] of animations){
     const figure=element('figure')
@@ -102,5 +103,5 @@ export function journalGallery(main){
     video.addEventListener('play',()=>{for(const other of videoGrid.querySelectorAll('video'))if(other!==video)other.pause()})
     figure.append(video,element('figcaption',label));videoGrid.append(figure)
   }
-  section.append(videoGrid,dialog);main.append(section)
+  const videoGroup=element('figure','','tr-study-group');videoGroup.append(videoGrid,element('figcaption','Animation studies','tr-study-group-caption'));section.append(videoGroup,dialog);main.append(section)
 }

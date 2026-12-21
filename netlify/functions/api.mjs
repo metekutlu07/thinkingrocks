@@ -1,6 +1,6 @@
 import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
 import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
-import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001 } from '../lib/journal.mjs'
+import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001 } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
 import { buildUluContext } from '../lib/ulu-context.mjs'
@@ -137,6 +137,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           await publishEntry000(store).catch(error=>console.error('Entry 000 publication migration:',error.message))
           await reviseEntry000(store).catch(error=>console.error('Entry 000 revision:',error.message))
           await reviseDiaries001(store).catch(error=>console.error('Diary entry 001 revision:',error.message))
+          await finalizeEntry001(store).catch(error=>console.error('Entry 001 final revision:',error.message))
           return json(await listJournal(store,'journal-public/',true))
         }
         if(!validId(id))return json({error:'Invalid post.'},400)
