@@ -26,7 +26,7 @@ const mobileStudio = matchMedia('(max-width:820px)');
 createUlu()
 let deviceSpeaking = false
 const spokenAudio = get('spoken-reply')
-const benchmark=createBenchmark(get('chat'),{enabled:new URLSearchParams(location.search).get('benchmark')==='1'})
+const benchmark=createBenchmark(get('chat'),{enabled:new URLSearchParams(location.search).get('benchmark')!=='0'})
 const recordingWave=createRecordingWave(get('recording-controls').querySelector('.tr-recording-wave'))
 let replyTiming=null, speechTiming=null
 spokenAudio.addEventListener('playing',()=>{if(!spokenAudio.hidden&&!narration.progressiveActive)speechTiming?.mark('voice started')})
