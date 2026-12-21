@@ -313,3 +313,21 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 
 .tr-benchmark-terminal .tr-terminal-divider{display:block;border-top:1px dashed #81758e70;margin:0 0 1em;height:0}
 .tr-benchmark-models tbody .tr-benchmark-reference th{font-weight:400;color:#aaa3b3;padding-top:18px;width:auto}
+
+/* Entry 007: identity architecture and designed temperament. */
+.tr-identity-figure{margin:0 0 28px;min-width:0}
+.tr-identity-figure figcaption{font-size:.76rem;line-height:1.55;color:var(--muted,#aaa);margin-top:11px}
+.tr-identity-bodies{max-width:520px;margin:0 auto}
+.tr-identity-layer{border:1px solid var(--tone);padding:17px 9px;text-align:center}
+.tr-identity-layer strong{display:block;color:var(--tone);font:500 1.15rem/1.3 var(--face,system-ui);letter-spacing:.06em;margin-bottom:7px}
+.tr-identity-body-title{font-size:.95rem;margin-bottom:5px}
+.tr-identity-description{font-size:.75rem;line-height:1.45;color:var(--muted,#aaa)}
+.tr-identity-arrow{text-align:center;color:#aaa3b3;font-size:1.2rem;line-height:1;padding:8px 0}
+.tr-identity-comparison table th:first-child{width:24%}
+.tr-identity-profile{max-width:520px;margin:0 auto}
+.tr-identity-profile h4{font-size:1rem;font-weight:500;margin:0 0 16px}
+.tr-identity-profile-row{margin-bottom:13px}
+.tr-identity-score{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:.81rem;line-height:1.4;margin-bottom:5px}
+.tr-identity-score span:last-child{font-family:monospace;color:#c5a5ed;font-variant-numeric:tabular-nums}
+.tr-identity-track{height:6px;background:#28242e}
+.tr-identity-bar{height:100%;background:#c5a5ed}

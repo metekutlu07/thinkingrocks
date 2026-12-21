@@ -1,4 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
+import {journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=1'
 import {journalVoiceStudies} from './journal-voice-studies.js?v=6'
 import {journalInferenceSpeed} from './journal-inference-speed.js?v=1'
 import {journalLithicLife} from './journal-lithic-life.js?v=2'
@@ -86,7 +87,7 @@ function terminalDocument(text,benchmark=false){
     if(trimmed==='Qwen:'||trimmed==='>>> Qwen:'||trimmed.startsWith("That's a great question")||trimmed.startsWith('>>> GPT:'))colour='answer'
     if(trimmed.startsWith('>>> Send a message'))colour='log'
     if(benchmark&&trimmed==='>>> Mete:'){if(seenQuestion){const rule=element('span','','tr-terminal-divider');rule.setAttribute('aria-hidden','true');pre.append(rule)}seenQuestion=true;colour='speaker-question'}
-    if(benchmark&&/^>>> Qwen(?:4 Max|3\.7 Plus|3-VL Plus)(?: \(excerpt\))?:$/.test(trimmed))colour='model'
+    if(benchmark&&/^>>> (?:Qwen(?:4 Max|3\.7 Plus|3-VL Plus)(?: \(excerpt\))?|Qwen3-VL 4B \(13 December 2026\)|Ulu \(21 December 2026\)):$/.test(trimmed))colour='model'
     if(benchmark&&/^\[(?:Requested answer length:)/.test(trimmed))colour='log'
     const span=element('span',line,'tr-terminal-'+colour);pre.append(span)
     if(benchmark&&colour==='model')colour='answer'
@@ -160,6 +161,10 @@ function benchmarkTranscripts(main){
 export function journalText(main,body){
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
+      if(part.trim()==='[gallery:ulu-four-bodies]'){journalFourBodies(main);continue}
+      if(part.trim()==='[gallery:ulu-body-correspondences]'){journalBodyCorrespondences(main);continue}
+      if(part.trim()==='[gallery:ulu-personality-profile]'){journalPersonalityProfile(main);continue}
+      if(part.trim()==='[gallery:ulu-prompt-archive]'){journalPromptArchive(main);continue}
       if(part.trim()==='[gallery:benchmark-image]'){journalMedia(main,[{url:'/assets/diaries/entry006/reference.jpeg',caption:'Mineral micrograph presented to the models as an image of their own body.'}]);continue}
       if(part.trim()==='[gallery:benchmark-models]'){benchmarkModels(main);continue}
       if(part.trim()==='[gallery:benchmark-transcripts]'){benchmarkTranscripts(main);continue}
@@ -178,7 +183,7 @@ export function journalText(main,body){
     if(type==='terminal'){
       const figure=element('figure','','tr-journal-code-figure')
       const caption=label.trim()==='Local terminal exchange'?'Local terminal exchange with Qwen3-VL 4B via Ollama.':label.trim()==='ChatGPT commentary excerpt'?'Excerpt from ChatGPT’s analysis of the exchange.':label.trim()
-      figure.append(terminalDocument(text,/^(?:Experiment 0[123] · Question|Selected exchanges with Qwen)/.test(caption)),journalCaption(caption));main.append(figure)
+      figure.append(terminalDocument(text,/^(?:Experiment 0[123] · Question|Selected exchanges with Qwen|Identity exchanges)/.test(caption)),journalCaption(caption));main.append(figure)
     }else if(type==='quote'){
       const figure=element('figure','','tr-journal-cited-quote')
       const block=element('blockquote',text);const caption=element('figcaption',label.trim())
