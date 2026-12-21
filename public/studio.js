@@ -1,7 +1,7 @@
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
-import { createVoiceControls } from './voice.js?v=live11wave'
+import { createVoiceControls } from './voice.js?v=qwen12'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
