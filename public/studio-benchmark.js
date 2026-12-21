@@ -2,11 +2,12 @@
 export function createBenchmark(composer,{enabled=false}={}) {
   const panel=document.createElement('aside')
   panel.className='tr-studio-benchmark'
-  panel.hidden=true
+  panel.hidden=!enabled
   panel.setAttribute('aria-label','Reply latency benchmark')
   composer.before(panel)
   const header=document.createElement('div')
   header.className='tr-benchmark-heading'
+  header.textContent='Latency · Waiting for a measurement'
   panel.append(header)
   const dictation=document.createElement('div')
   dictation.className='tr-benchmark-heading'
@@ -19,7 +20,7 @@ export function createBenchmark(composer,{enabled=false}={}) {
   const values=new Map()
   for(const [key,label] of fields){
     const cell=document.createElement('span'),name=document.createElement('span'),value=document.createElement('b')
-    name.textContent=label;cell.append(name,value);grid.append(cell);values.set(key,value)
+    name.textContent=label;value.textContent='–';cell.append(name,value);grid.append(cell);values.set(key,value)
   }
   let current=null
   function render(job){
@@ -45,6 +46,6 @@ export function createBenchmark(composer,{enabled=false}={}) {
       }
       current=job;render(job);return job
     },
-    clear(){current=null;dictation.hidden=true;panel.hidden=true}
+    clear(){current=null;dictation.hidden=true;panel.hidden=!enabled;header.textContent='Latency · Waiting for a measurement';for(const value of values.values())value.textContent='–'}
   }
 }
