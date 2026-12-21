@@ -1,5 +1,5 @@
 import {element} from './transcript.js?v=messageimages1'
-import {createDiaryOrganism} from './journal-organisms.js?v=1'
+import {createDiaryOrganism} from './journal-organisms.js?v=2'
 const num=p=>String(p.entryNumber||0).padStart(3,'0')
 const title=p=>p.title.replace(/^Entry \d+\s*[·:–-]\s*/i,'')
 export const diaryURL=p=>'/appalachian-diaries'+(p?'?entry='+num(p):'')
@@ -12,7 +12,7 @@ class DiaryLife extends HTMLElement{
   const canvas=element('canvas');this.append(canvas);
   const number=Number(this.dataset.entry)||1,organism=createDiaryOrganism(number,canvas);
   const motion=matchMedia('(prefers-reduced-motion: reduce)');let timer,visible=false;
-  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden)timer=setInterval(()=>organism.tick(),number===4?330:720);else if(motion.matches)organism.reset()};
+  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden)timer=setInterval(()=>organism.tick(),125);else if(motion.matches)organism.reset()};
   const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});io.observe(this);
   motion.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
   this.cleanup=()=>{clearInterval(timer);io.disconnect();motion.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync);this.replaceChildren();this.cleanup=null}

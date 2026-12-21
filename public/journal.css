@@ -382,3 +382,10 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-diary-nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;max-width:730px;margin:12px auto 48px;padding-top:20px;border-top:1px solid #ffffff24;font-size:.82rem}
 .tr-diary-nav a{color:#c5a5ef;text-decoration:none;min-height:44px;display:flex;align-items:center}.tr-diary-nav a:nth-child(2){justify-content:center}.tr-diary-nav a:last-child{justify-content:flex-end}
 .tr-diary-references{margin:28px 0}.tr-diary-references h4{margin-bottom:18px}.tr-diary-references .tr-journal-media img{max-height:520px;object-fit:contain}.tr-diary-ref-links{font-size:.84rem;line-height:1.5;color:#aaa}.tr-diary-ref-links a{color:#c5a5ef}
+
+/* Center each organism with its corresponding title and metadata. */
+.tr-diary-tile h3{text-align:center}
+.tr-diary-tile-number{justify-content:center;text-align:center}
+@media(min-width:681px){
+  #research .tr-diary-heading,#research .tr-research-intro{text-align:center;margin-inline:auto}
+}
