@@ -1,4 +1,4 @@
-import {entry000Body} from './entry000-revision.mjs'
+import {entry000Body,entry001Body} from './entry000-revision.mjs'
 // Editorial drafts are independent of research records. Public snapshots never contain private notes or model reasoning.
 const idPattern=/^[a-f0-9-]{36}$/
 const tidy=(v,max,required=false)=>{
@@ -118,5 +118,34 @@ export async function reviseEntry000(store){
   await store.setJSON('journal-drafts/'+id,revised)
   await store.setJSON('journal-public/'+id,snapshot)
   await store.setJSON(key,{id,completedAt:now})
+  return true
+}
+
+ 
+// Author-directed revision. The introductory article is unpublished, not destroyed.
+export async function reviseDiaries001(store){
+  const key='journal-migrations/diaries-entry001-v1'
+  if(await store.get(key,{type:'json'}))return false
+  const prior=await store.get('journal-migrations/entry000-revision-v2',{type:'json'})
+  if(!prior?.id)return false
+  const id=prior.id
+  const [draft,pub]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'})])
+  const title='Entry 001 · The Denial of the Body'
+  if(!draft||!pub||draft.date!=='2026-12-13'||draft.body!==pub.body||draft.title!==pub.title)return false
+  if(draft.title==='The Denial of the Body'&&draft.body===entry000Body){
+    const now=new Date().toISOString(),revised={...draft,title,body:entry001Body,updatedAt:now}
+    await store.setJSON('journal-drafts/'+id,revised)
+    await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,revised,pub.publishedAt||now))
+  }else if(draft.title!==title||draft.body!==entry001Body)return false
+  const intros=(await listJournal(store,'journal-public/',true)).filter(p=>p.title==='Beneath Every Algorithm, a Crystal'&&p.date==='2026-12-21')
+  if(intros.length>1)return false
+  if(intros.length===1){
+    const introId=intros[0].id,old=await store.get('journal-public/'+introId,{type:'json'})
+    if(old){
+      await store.setJSON('journal-editorial-backup/'+introId,old)
+      await store.delete('journal-public/'+introId)
+    }
+  }
+  await store.setJSON(key,{id,completedAt:new Date().toISOString()})
   return true
 }

@@ -51,40 +51,56 @@ const studies=[
   [51,"Orange mineral character"]
 ]
 const file=(n,thumb=false)=>root+String(n).padStart(2,'0')+(thumb?'-thumb':'')+'.webp'
+
+const sheets=new Set([4,10,12,13,17,20,48])
+const byId=new Map(studies.map(study=>[study[0],study]))
+const order=[1,...studies.filter(([n])=>n>=29&&!sheets.has(n)).map(([n])=>n),...studies.filter(([n])=>n<29&&n!==1&&!sheets.has(n)).map(([n])=>n)]
+const sheetOrder=[4,20,13,17,10,12,48]
+const animations=[['idle','Waiting'],['thinking','Thinking'],['speaking','Speaking'],['wave','Greeting'],['bored','Boredom'],['emergence','Emergence']]
 export function journalGallery(main){
-  const figure=element('figure','','tr-study-gallery')
-  const stage=element('div','','tr-study-stage')
-  const open=element('button','','tr-study-open');open.type='button';open.setAttribute('aria-label','View image at full size')
-  const pic=element('img');pic.alt=studies[0][1];pic.src=file(studies[0][0]);pic.decoding='async';pic.loading='lazy'
-  open.append(pic);stage.append(open)
+  const section=element('div','','tr-study-gallery tr-study-contact')
+  const dialog=element('dialog','','tr-study-dialog')
+  const bar=element('div','','tr-study-dialog-bar')
+  const close=element('button','Close');close.type='button'
+  const caption=element('span','','tr-study-caption')
+  bar.append(caption,close)
+  const pic=element('img');pic.decoding='async'
   const controls=element('div','','tr-study-controls')
   const prev=element('button','‹');prev.type='button';prev.setAttribute('aria-label','Previous image')
   const next=element('button','›');next.type='button';next.setAttribute('aria-label','Next image')
-  const caption=element('span','','tr-study-caption');caption.setAttribute('aria-live','polite')
-  controls.append(prev,caption,next)
-  const grid=element('div','','tr-study-thumbs');grid.setAttribute('aria-label','Character studies')
-  let selected=0,request=0
-  const thumbs=studies.map(([n,label],i)=>{
-    const b=element('button');b.type='button';b.setAttribute('aria-label',label)
-    const img=element('img');img.src=file(n,true);img.alt='';img.loading='lazy';img.decoding='async'
-    b.append(img);b.addEventListener('click',()=>select(i));grid.append(b);return b
-  })
-  const note=element('figcaption','Character studies, expression sheets and visual explorations for Ulu.')
-  function update(){
-    caption.textContent=studies[selected][1]+' · '+(selected+1)+' / '+studies.length
-    thumbs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)))
-  }
+  const full=element('a','Open full image');full.target='_blank';full.rel='noopener noreferrer'
+  controls.append(prev,full,next);dialog.append(bar,pic,controls)
+  const all=[...order,...sheetOrder]
+  let selected=0
   function select(index){
-    selected=(index+studies.length)%studies.length;update()
-    const [n,label]=studies[selected],rev=++request
-    const loaded=new Image();loaded.src=file(n);loaded.decode().catch(()=>{}).then(()=>{
-      if(rev!==request)return
-      pic.src=loaded.src;pic.alt=label
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)pic.animate?.([{opacity:0.25},{opacity:1}],{duration:250,easing:'ease-out'})
-    })
+    selected=(index+all.length)%all.length
+    const n=all[selected],label=byId.get(n)[1]
+    pic.src=file(n);pic.alt=label;caption.textContent=String(n).padStart(2,'0')+' · '+label;full.href=file(n)
   }
-  prev.addEventListener('click',()=>select(selected-1));next.addEventListener('click',()=>select(selected+1))
-  figure.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowLeft'?-1:1))}})
-  open.addEventListener('click',()=>{window.open(file(studies[selected][0]),'_blank','noopener,noreferrer')})
-  update();figure.append(stage,controls,grid,note);main.append(figure)
+  close.onclick=()=>dialog.close()
+  prev.onclick=()=>select(selected-1);next.onclick=()=>select(selected+1)
+  dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowLeft'?-1:1))}})
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()})
+  function group(label,ids){
+    const heading=element('h4',label,'tr-study-heading')
+    const grid=element('div','','tr-study-thumbs');grid.setAttribute('aria-label',label)
+    for(const n of ids){
+      const name=byId.get(n)[1],b=element('button','','tr-study-tile');b.type='button';b.setAttribute('aria-label','Study '+n+': '+name)
+      const img=element('img');img.src=file(n,true);img.alt=name;img.loading='lazy';img.decoding='async'
+      const number=element('span',String(n).padStart(2,'0'),'tr-study-number')
+      b.append(img,number);b.onclick=()=>{select(all.indexOf(n));if(!dialog.open)dialog.showModal()};grid.append(b)
+    }
+    section.append(heading,grid)
+  }
+  group('Character studies',order)
+  group('Sprite sheets & expression studies',sheetOrder)
+  section.append(element('h4','Animation studies','tr-study-heading'))
+  const videoGrid=element('div','','tr-study-videos')
+  for(const [name,label] of animations){
+    const figure=element('figure')
+    const video=element('video');video.src='/assets/ulu/'+name+'.mp4';video.controls=true;video.playsInline=true;video.muted=true;video.preload='metadata';video.setAttribute('aria-label',label)
+    video.addEventListener('play',()=>{for(const other of videoGrid.querySelectorAll('video'))if(other!==video)other.pause()})
+    figure.append(video,element('figcaption',label));videoGrid.append(figure)
+  }
+  section.append(videoGrid,dialog);main.append(section)
 }

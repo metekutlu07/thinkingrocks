@@ -90,3 +90,21 @@ html body :is(#archive,#studio-diary-feed).tr-journal-feed{display:block;width:1
 /* Journal entries are long-form archival documents, not mineral cards. */
 html body.archive-page #research #archive.tr-journal-feed{display:block!important;grid-template-columns:none;gap:0;align-items:stretch}
 .tr-journal-content{min-width:0}
+
+/* Uncropped, numbered contact sheets for editorial selection. */
+.tr-study-contact .tr-study-heading{font-size:.9rem;font-weight:500;line-height:1.4;margin:22px 0 9px;color:inherit}
+.tr-study-contact .tr-study-heading:first-child{margin-top:0}
+.tr-study-contact .tr-study-thumbs{max-height:none;overflow:visible;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:0}
+.tr-study-contact .tr-study-thumbs .tr-study-tile{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;aspect-ratio:auto;gap:3px;padding:3px;border-radius:2px}
+.tr-study-contact .tr-study-tile img{aspect-ratio:1;object-fit:contain;height:auto;width:100%;min-height:0}
+.tr-study-number{font:400 .72rem/1.35 ui-monospace,Menlo,monospace;color:#aaa;text-align:center;padding:2px}
+.tr-study-dialog{box-sizing:border-box;width:min(92vw,840px);max-height:90dvh;padding:14px;background:#0d0d0f;color:#eee;border:1px solid #ffffff36;border-radius:6px;overflow:auto}
+.tr-study-dialog::backdrop{background:#000d}
+.tr-study-dialog-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.tr-study-dialog-bar button,.tr-study-dialog a{font:inherit;color:#ddd;background:transparent;border:0;text-decoration:none;padding:8px}
+.tr-study-dialog>img{display:block;width:100%;height:min(68dvh,680px);object-fit:contain;background:#090909}
+.tr-study-videos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tr-study-videos figure{margin:0;min-width:0}
+.tr-study-videos video{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#090909}
+.tr-study-videos figcaption{margin-top:5px}
+@media(max-width:680px){.tr-study-contact .tr-study-thumbs{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none;gap:6px}.tr-study-videos{grid-template-columns:repeat(2,minmax(0,1fr))}}
