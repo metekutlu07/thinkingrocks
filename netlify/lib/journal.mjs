@@ -5,11 +5,12 @@ const tidy=(v,max,required=false)=>{
   return v.trim()
 }
 export function cleanJournal(input,cleanMaterial){
-  const {title='',body='',highlights='',remember=false,date='',time='',location='',images=[],sourceIds=[],includeTranscripts=false}=input||{}
+  const {title='',body='',highlights='',remember=false,date='',time='',location='',images=[],imageLayout='stacked',sourceIds=[],includeTranscripts=false}=input||{}
+  if(!['stacked','paired'].includes(imageLayout))throw new RangeError('Invalid image layout.')
   if(!Array.isArray(sourceIds)||sourceIds.length>3||sourceIds.some(id=>typeof id!=='string'||!idPattern.test(id))||typeof includeTranscripts!=='boolean'||typeof remember!=='boolean')throw new RangeError('Invalid sources.')
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw new RangeError('Invalid date.')
   if(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new RangeError('Invalid time.')
-  return {title:tidy(title,160,true),body:tidy(body,20000),highlights:tidy(highlights,12000),remember,date,time,location:tidy(location,160),images:cleanMaterial('',images).images,sourceIds:[...new Set(sourceIds)],includeTranscripts}
+  return {title:tidy(title,160,true),body:tidy(body,20000),highlights:tidy(highlights,12000),remember,date,time,location:tidy(location,160),images:cleanMaterial('',images).images,imageLayout:images.length===2?imageLayout:'stacked',sourceIds:[...new Set(sourceIds)],includeTranscripts}
 }
 export async function listJournal(store,prefix,publicFeed=false){
   const out=[]
@@ -17,22 +18,38 @@ export async function listJournal(store,prefix,publicFeed=false){
     for(const {key} of page.blobs){
       const p=await store.get(key,{type:'json'});if(!p)continue
       const {id,title,date,time,location,createdAt,updatedAt,publishedAt,body,highlights,images,transcripts}=p
-      out.push({id,title,date,time,location,createdAt,updatedAt,...(publicFeed?{publishedAt,body,highlights:highlights||'',imageCount:images.length,hasTranscripts:Boolean(transcripts?.length)}:{published:Boolean(await store.get('journal-public/'+id,{type:'json'}))})})
+      out.push({id,title,date,time,location,createdAt,updatedAt,...(publicFeed?{publishedAt,body,highlights:highlights||'',imageCount:images.length,hasTranscripts:Boolean(transcripts?.length)}:{published:Boolean(await store.get('journal-public/'+id,{type:'json'})||await store.get('published/'+id,{type:'json'}))})})
     }
   }
   return out.sort((a,b)=>(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
+}
+// Older published conversation posts are editable without altering their public
+// snapshot until an explicit update or unpublish. Preserve their original public Q&A.
+export function legacyJournalDraft(post){
+  return {id:post.id,title:post.title,body:post.notes||'',highlights:'',remember:false,date:post.entryDate||post.createdAt.slice(0,10),time:'',location:post.location||'',images:post.images||[],imageLayout:'stacked',sourceIds:post.turns?.length?[post.id]:[],includeTranscripts:Boolean(post.turns?.length),createdAt:post.createdAt,updatedAt:post.updatedAt||post.createdAt}
+}
+export function legacyJournalTranscript(post){
+  return {title:post.title,model:post.model,turns:(post.turns||[]).map(({question,answer,model})=>({question,answer,model}))}
+}
+export async function editableJournal(store,id){
+  const [draft,legacy,publication]=await Promise.all([
+    store.get('journal-drafts/'+id,{type:'json'}),store.get('published/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'})
+  ])
+  if(!draft&&!legacy)return null
+  const original=legacy||await store.get('journal-legacy-backup/'+id,{type:'json'})
+  return {...(draft||legacyJournalDraft(legacy)),published:Boolean(publication||legacy),...(original?{legacyTranscript:legacyJournalTranscript(original)}:{})}
 }
 export async function selectedDialogues(store,ids){
   const records=await Promise.all(ids.map(id=>store.get('drafts/'+id,{type:'json'})))
   if(records.some(r=>!r))throw new RangeError('A selected dialogue no longer exists.')
   return records
 }
-export async function publicJournalSnapshot(store,draft,now){
+export async function publicJournalSnapshot(store,draft,now,legacy=null){
   if(!draft.body&&!draft.highlights&&!draft.images.length&&!draft.includeTranscripts)throw new RangeError('Add text, an image or a transcript.')
-  const transcripts=draft.includeTranscripts?(await selectedDialogues(store,draft.sourceIds)).map(r=>({title:r.title,model:r.model,turns:r.turns.map(({question,answer,model})=>({question,answer,model}))})):[]
+  const transcripts=draft.includeTranscripts?await Promise.all(draft.sourceIds.map(async id=>legacy&&id===legacy.id?legacyJournalTranscript(legacy):legacyJournalTranscript((await selectedDialogues(store,[id]))[0]))):[]
   if(!draft.body&&!draft.highlights&&!draft.images.length&&!transcripts.some(t=>t.turns.length))throw new RangeError('Empty publication.')
-  const {id,title,body,highlights='',date,time,location,images,createdAt,updatedAt}=draft
-  const snapshot={id,title,body,highlights,date,time,location,images,createdAt,updatedAt,publishedAt:now,transcripts}
+  const {id,title,body,highlights='',date,time,location,images,imageLayout='stacked',createdAt,updatedAt}=draft
+  const snapshot={id,title,body,highlights,date,time,location,images,imageLayout:images.length===2&&imageLayout==='paired'?'paired':'stacked',createdAt,updatedAt,publishedAt:now,transcripts}
   if(JSON.stringify(snapshot).length>3600000)throw new RangeError('Publication exceeds storage limit.')
   return snapshot
 }

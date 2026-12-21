@@ -1,5 +1,5 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts } from './journal-render.js?v=2'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts } from './journal-render.js?v=3pair'
 
 const revisions=new WeakMap();
 export async function renderJournalFeed(archive,{focusId}={}){
@@ -15,7 +15,7 @@ export async function renderJournalFeed(archive,{focusId}={}){
     archive.replaceChildren();
     const journal=journalResult.status==='fulfilled'?journalResult.value:[]
     const legacy=legacyResult.status==='fulfilled'?legacyResult.value:[]
-    const posts=[...journal.map(p=>({...p,editorial:true})),...legacy.map(p=>({...p,date:p.entryDate||p.createdAt.slice(0,10),time:'',editorial:false}))]
+    const posts=[...journal.map(p=>({...p,editorial:true})),...legacy.filter(p=>!journal.some(j=>j.id===p.id)).map(p=>({...p,date:p.entryDate||p.createdAt.slice(0,10),time:'',editorial:false}))]
     posts.sort((a,b)=>(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
     for(const post of posts){
       const {article,main}=journalArticle(post)
@@ -26,7 +26,7 @@ export async function renderJournalFeed(archive,{focusId}={}){
       let request
       const fetchPost=()=>request||(request=api((post.editorial?'journal-feed':'archive')+'?id='+encodeURIComponent(post.id)).catch(err=>{request=null;throw err}))
       if(post.editorial){
-        if(post.imageCount)observe(article,async()=>{try{journalMedia(media,(await fetchPost()).images)}catch{media.textContent='Image unavailable. Refresh to retry.'}})
+        if(post.imageCount)observe(article,async()=>{try{const data=await fetchPost();journalMedia(media,data.images,data.imageLayout)}catch{media.textContent='Image unavailable. Refresh to retry.'}})
         if(post.hasTranscripts)journalTranscripts(main,null,async()=>(await fetchPost()).transcripts)
       }else{
         const details=element('details','','tr-journal-transcript'),summary=element('summary','Read full entry'),content=element('div');details.append(summary,content);main.append(details);

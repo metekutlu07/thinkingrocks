@@ -1,6 +1,6 @@
 import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
-import { createJournalEditor } from './journal-editor.js?v=7views'
-import { renderJournalFeed } from './journal-feed.js?v=1'
+import { createJournalEditor } from './journal-editor.js?v=8posts'
+import { renderJournalFeed } from './journal-feed.js?v=2pair'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
@@ -568,9 +568,10 @@ let workspaceChanging=false
 const reducedWorkspaceMotion=matchMedia('(prefers-reduced-motion:reduce)')
 const currentWorkspace=()=>!get('journal-view').hidden?'editor':!get('diaries-view').hidden?'published':'chat'
 function workspaceSurfaces(view){
-  if(view==='editor')return [get('journal-view'),...(mobileStudio.matches?[mobileSlot]:[])]
-  if(view==='published')return [get('diaries-view'),...(mobileStudio.matches?[mobileSlot]:[])]
-  return [dialoguePanel,...(mobileStudio.matches?[mobileSlot,speakerSlot]:[uluPresence])]
+  const head=mobileStudio.matches?document.querySelector('.tr-mobile-studio-head'):null
+  if(view==='editor')return [get('journal-view'),head].filter(Boolean)
+  if(view==='published')return [get('diaries-view'),head].filter(Boolean)
+  return [dialoguePanel,mobileStudio.matches?head:uluPresence].filter(Boolean)
 }
 async function navigateWorkspace(target,focusId){
   if(workspaceChanging||journalEditor.busy||get('studio').hidden)return
@@ -584,7 +585,7 @@ async function navigateWorkspace(target,focusId){
   try{
     setHistoryOpen(false)
     if(animated){
-      for(const node of workspaceSurfaces(previous))outgoing.push(node.animate([{opacity:1},{opacity:.42}],{duration:drawerOpen?120:95,delay:drawerOpen?160:0,fill:'forwards',easing:'ease-in'}))
+      for(const node of workspaceSurfaces(previous))outgoing.push(node.animate([{opacity:1},{opacity:0}],{duration:drawerOpen?250:180,delay:drawerOpen?30:0,fill:'forwards',easing:'ease-in-out'}))
       await Promise.all(outgoing.map(a=>a.finished.catch(()=>{})))
     }
     if(get('studio').hidden||journalEditor.busy)return
@@ -592,7 +593,7 @@ async function navigateWorkspace(target,focusId){
     if(!focusId&&mobileStudio.matches)window.scrollTo(0,0)
     for(const animation of outgoing)animation.cancel()
     if(animated){
-      const incoming=workspaceSurfaces(target).map(node=>node.animate([{opacity:.42},{opacity:1}],{duration:200,easing:'ease-out'}))
+      const incoming=workspaceSurfaces(target).map(node=>node.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'}))
       await Promise.all(incoming.map(a=>a.finished.catch(()=>{})))
     }
   }finally{for(const animation of outgoing)animation.cancel();workspaceChanging=false}

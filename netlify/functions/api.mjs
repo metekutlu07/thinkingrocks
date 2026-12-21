@@ -1,6 +1,6 @@
 import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
 import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
-import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, composeEvidence, highlightEvidence, checkedHighlights } from '../lib/journal.mjs'
+import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
 import { buildUluContext } from '../lib/ulu-context.mjs'
@@ -264,29 +264,43 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
       }
       if(path==='/api/journal'&&method==='GET'){
         const store=await openStore(),id=url.searchParams.get('id')
-        if(id===null)return json(await listJournal(store,'journal-drafts/'))
+        if(id===null){
+          const [posts,legacy]=await Promise.all([listJournal(store,'journal-drafts/'),readEntries(store,'published/')])
+          const ids=new Set(posts.map(p=>p.id))
+          for(const record of legacy)if(!ids.has(record.id)){
+            const {id,title,date,time,location,createdAt,updatedAt}=legacyJournalDraft(record)
+            posts.push({id,title,date,time,location,createdAt,updatedAt,published:true})
+          }
+          return json(posts.sort((a,b)=>(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt)))
+        }
         if(!validId(id))return json({error:'Invalid post.'},400)
-        const post=await store.get('journal-drafts/'+id,{type:'json'})
-        return post?json({...post,published:Boolean(await store.get('journal-public/'+id,{type:'json'}))}):json({error:'Draft not found.'},404)
+        const post=await editableJournal(store,id)
+        return post?json(post):json({error:'Draft not found.'},404)
       }
       if(path==='/api/journal'&&method==='POST'){
         const input=await body(request),store=await openStore(),id=input.id
         if(id!==undefined&&!validId(id))return json({error:'Invalid post.'},400)
-        const existing=id?await store.get('journal-drafts/'+id,{type:'json'}):null
+        const existing=id?await editableJournal(store,id):null
         if(id&&!existing)return json({error:'Draft not found.'},404)
         const fields=cleanJournal(input,cleanMaterial),now=new Date().toISOString()
         const post={...fields,id:id||randomUUID(),createdAt:existing?.createdAt||now,updatedAt:now}
         await store.setJSON('journal-drafts/'+post.id,post)
         await refreshJournalMemory(store,post.id)
-        return json({...post,published:Boolean(await store.get('journal-public/'+post.id,{type:'json'}))})
+        return json(await editableJournal(store,post.id))
       }
       if(path==='/api/journal-publication'&&method==='POST'){
         const {id,publish}=await body(request)
         if(!validId(id)||typeof publish!=='boolean')return json({error:'Invalid publication.'},400)
-        const store=await openStore(),draft=await store.get('journal-drafts/'+id,{type:'json'})
+        const store=await openStore()
+        const [saved,legacy,backup]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('published/'+id,{type:'json'}),store.get('journal-legacy-backup/'+id,{type:'json'})])
+        const draft=saved||(legacy?legacyJournalDraft(legacy):null)
         if(!draft)return json({error:'Draft not found.'},404)
-        if(publish)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,draft,new Date().toISOString()))
+        // Keep the original public conversation snapshot for future edits and rollback.
+        if(legacy&&!backup)await store.setJSON('journal-legacy-backup/'+id,legacy)
+        if(!saved)await store.setJSON('journal-drafts/'+id,draft)
+        if(publish)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,draft,new Date().toISOString(),legacy||backup))
         else await store.delete('journal-public/'+id)
+        if(legacy)await store.delete('published/'+id)
         await refreshJournalMemory(store,id)
         return json({published:publish})
       }
@@ -294,8 +308,8 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         const {id}=await body(request)
         if(!validId(id))return json({error:'Invalid post.'},400)
         const store=await openStore()
-        if(await store.get('journal-public/'+id,{type:'json'}))return json({error:'Unpublish this post first.'},409)
-        await removeMemory(store,'journal',id);await store.delete('journal-drafts/'+id);return json({deleted:true})
+        if(await store.get('journal-public/'+id,{type:'json'})||await store.get('published/'+id,{type:'json'}))return json({error:'Unpublish this post first.'},409)
+        await removeMemory(store,'journal',id);await store.delete('journal-drafts/'+id);if(await store.get('journal-legacy-backup/'+id,{type:'json'}))await store.delete('journal-legacy-backup/'+id);return json({deleted:true})
       }
       if(path==='/api/journal-extract'&&method==='POST'){
         if(!env.QWEN_API_KEY||!env.QWEN_BASE_URL)return json({error:'Qwen credentials are not configured.'},503)

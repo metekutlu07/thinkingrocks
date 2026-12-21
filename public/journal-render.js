@@ -13,8 +13,8 @@ export function journalArticle(post){
   article.append(side,main)
   return {article,main}
 }
-export function journalMedia(main,images){
-  const gallery=element('div','','tr-journal-media')
+export function journalMedia(main,images,imageLayout='stacked'){
+  const gallery=element('div','','tr-journal-media'+(imageLayout==='paired'&&images?.length===2?' tr-journal-pair':''))
   for(const image of images||[]){
     const figure=element('figure'),pic=element('img')
     pic.src=image.url;pic.alt=image.caption||'Research image';pic.loading='lazy'
@@ -56,6 +56,6 @@ export function journalTranscripts(main,transcripts,load){
 }
 export function renderJournalPost(post){
   const {article,main}=journalArticle(post)
-  journalMedia(main,post.images);journalHighlights(main,post.highlights);journalText(main,post.body);journalTranscripts(main,post.transcripts)
+  journalMedia(main,post.images,post.imageLayout);journalHighlights(main,post.highlights);journalText(main,post.body);journalTranscripts(main,post.transcripts)
   return article
 }

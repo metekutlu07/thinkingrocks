@@ -42,3 +42,9 @@ html body :is(#archive,#studio-diary-feed).tr-journal-feed{display:block;width:1
 .tr-journal-highlights{margin:0 0 1.5rem;display:grid;gap:14px}.tr-journal-exchange{margin:0;padding:10px 0 10px 16px;border-left:2px solid #aa91c6;color:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.tr-journal-model{font-size:.78rem;color:var(--muted,#aaa);margin:0 0 6px}.tr-memory-control{display:flex;align-items:center;gap:8px;font-size:.85rem;margin:10px 0 0}.tr-memory-control input{width:auto;flex:none}#memory-status:empty{display:none}#journal-view .tr-journal-memory{flex-direction:row;align-items:center}#journal-view .tr-journal-memory input{width:auto;flex:none}
 
 #diaries-view[hidden]{display:none!important}#diaries-view{box-sizing:border-box;width:100%;max-width:1100px;margin:12px auto 48px;padding:0 12px}#diaries-view .tr-diary-heading{margin:0 auto 12px;max-width:980px;font:500 clamp(1.5rem,4vw,2.4rem)/1.2 var(--face,system-ui)}body.tr-studio-diaries .tr-studio-public,body.tr-studio-diaries .studio-intro{display:none!important}#studio-diary-feed .tr-journal-post{scroll-margin-top:18px}
+
+/* Optional diptych: matched, uncropped image panels with individual captions. */
+.tr-journal-media.tr-journal-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.tr-journal-media.tr-journal-pair img{aspect-ratio:1/1;object-fit:contain;object-position:center;background:#101014}
+.tr-journal-media figcaption{font-size:.76rem;line-height:1.45;margin-top:8px;color:var(--muted,#aaa);text-align:left}
+@media(max-width:680px){.tr-journal-media.tr-journal-pair{gap:9px}.tr-journal-media figcaption{font-size:.73rem}}
