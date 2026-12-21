@@ -274,3 +274,11 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-voice-totals span{font-size:.73rem;color:var(--muted,#aaa)}
 .tr-voice-totals strong{font:500 1.18rem/1.2 monospace;color:#c8a9f3}
 @media(max-width:680px){.tr-voice-timeline{--label:105px}.tr-voice-label strong{font-size:.74rem;line-height:1.15}.tr-voice-label span{font-size:.65rem}.tr-voice-tests .tr-voice-button{font-size:.72rem}.tr-voice-totals strong{font-size:1.05rem}}
+
+/* The bright origin separates transcription from the reply latency. */
+.tr-voice-relative .tr-voice-lane{background:none;border-right:0}
+.tr-voice-relative .tr-voice-axis span:first-child,.tr-voice-relative .tr-voice-axis span:last-child{transform:translateX(-50%)}
+.tr-voice-gridline{position:absolute;top:0;bottom:0;left:calc(var(--label) + (100% - var(--label))*var(--pos));width:1px;background:#ffffff20;pointer-events:none}
+.tr-voice-origin{background:#c8a9f3;z-index:1;opacity:.72}
+.tr-voice-relative .tr-voice-totals{grid-template-columns:1fr}
+.tr-voice-relative .tr-voice-totals strong{font-size:clamp(1.3rem,4vw,1.7rem)}

@@ -435,3 +435,15 @@ export async function measureEntry005(store){
  for(const {prefix,post} of records)if(post.body!==voiceEntry005Measured)await store.setJSON(prefix+id,{...post,body:voiceEntry005Measured,updatedAt:new Date().toISOString()});
  await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true;
 }
+
+const voiceEntry005Latency=voiceEntry005Measured
+ .replace('Local prototype: MacBook Pro, Whisper base.en, Qwen and Kokoro ONNX.','Local prototype: MacBook Pro, Qwen3-VL-4B-Instruct via llama.cpp / llama-server with Vulkan GPU acceleration through MoltenVK, Whisper base.en and Kokoro ONNX.')
+ .replace('Speech began after 5.37 and 5.81 seconds of combined processing; playback finished after 13.67 and 15.64 seconds respectively. The unmeasured interval between transcription and manually sending the question is excluded. These are individual browser observations, not a controlled comparison with the local benchmark.','After text submission, speech began in 3.10 and 3.54 seconds, respectively. Transcription took 2.27 seconds in both exchanges and is plotted separately before the zero point. The local prototype averaged approximately 4.28 seconds from completed transcription to first speech (5.78 seconds minus 1.50 seconds of transcription). These browser observations and local aggregate measurements are not a controlled speed comparison.');
+export async function clarifyEntry005(store){
+ const key='journal-migrations/voice-latency-entry005-v4',id='20c6f4a8-1493-4f4e-9af0-202612170005';
+ if(await store.get(key,{type:'json'}))return false;
+ const records=await Promise.all(['journal-drafts/','journal-public/'].map(async prefix=>({prefix,post:await store.get(prefix+id,{type:'json'})})));
+ if(records.some(({post})=>!post||post.title!=='Giving a Rock a Voice'||![voiceEntry005Measured,voiceEntry005Latency].includes(post.body)))return false;
+ for(const {prefix,post} of records)if(post.body!==voiceEntry005Latency)await store.setJSON(prefix+id,{...post,body:voiceEntry005Latency,updatedAt:new Date().toISOString()});
+ await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true;
+}

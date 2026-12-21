@@ -14,26 +14,27 @@ const observationsLocal=[
 function studioData(t){
  const at=k=>round(t.stt+t[k]),end=at('finished'),speech=at('speaking');
  return {
-  duration:end,scale:16,axisTitle:'Elapsed processing and playback · seconds',
-  ticks:[0,4,8,12,16].map(x=>[x,x+' s']),
+  duration:end,scale:16,origin:t.stt,axisTitle:'Seconds relative to Send · transcription before 0 s',
+  ticks:[0,4,8,12].map(x=>[t.stt+x,x+' s']),
   trackData:[
    {name:'Transcription',sub:'Qwen ASR · '+sec(t.stt),blocks:[[0,t.stt,'Transcription after recording stops']]},
    {name:'Text generation',sub:'Qwen · '+sec(t.text),blocks:[[t.stt,t.text,'Request to completed reply']],markers:[[at('firstText'),'First text']]},
    {name:'Voice synthesis',sub:'Qwen TTS · '+sec(round(t.ready-t.request)),blocks:[[at('request'),round(t.ready-t.request),'Voice request to all audio ready']],markers:[[at('firstAudio'),'First audio']]},
    {name:'Playback',sub:'Ethan · '+sec(round(t.finished-t.speaking)),blocks:[[speech,round(t.finished-t.speaking),'Speech playback']]}
   ],
-  summary:[['First speech',sec(speech)],['Total duration',sec(end)]],
-  details:'First text '+sec(at('firstText'))+' · First audio '+sec(at('firstAudio'))+' · All audio ready '+sec(at('ready'))+'.'
+  summary:[['Send to first speech',sec(t.speaking)]],
+  details:'After Send: first text '+sec(t.firstText)+' · first audio '+sec(t.firstAudio)+' · all audio ready '+sec(t.ready)+'.'
  };
 }
-function renderTimeline(owner,{duration,scale,axisTitle,ticks,trackData,summary,details}){
+function renderTimeline(owner,{duration,scale,origin=0,axisTitle,ticks,trackData,summary,details}){
  const chart=el('div','tr-voice-timeline');
- chart.style.setProperty('--tick-gap',100/(ticks.length-1)+'%');
+ chart.classList.add('tr-voice-relative');
  chart.append(el('div','tr-voice-kicker',axisTitle));
  const axis=el('div','tr-voice-axis');
  for(const [at,labelText] of ticks){const label=el('span','',labelText);label.style.left=(at/scale*100)+'%';axis.append(label)}
  chart.append(axis);
  const surface=el('div','tr-voice-surface'),blocks=[],markers=[];
+ for(const [at] of ticks){const line=el('div','tr-voice-gridline'+(at===origin?' tr-voice-origin':''));line.style.setProperty('--pos',at/scale);surface.append(line)}
  trackData.forEach((track,i)=>{
   const row=el('div','tr-voice-row'),label=el('div','tr-voice-label');
   label.append(el('strong','',track.name),el('span','',track.sub));row.append(label);
@@ -43,7 +44,7 @@ function renderTimeline(owner,{duration,scale,axisTitle,ticks,trackData,summary,
    const fill=el('div','tr-voice-fill');block.append(fill);lane.append(block);blocks.push({start,len,fill});
   }
   for(const [at,name] of track.markers||[]){
-   const marker=el('span','tr-voice-marker');marker.style.left=(100*at/scale)+'%';marker.title=name+' · '+sec(at);marker.setAttribute('aria-label',marker.title);lane.append(marker);markers.push({at,marker});
+   const marker=el('span','tr-voice-marker');marker.style.left=(100*at/scale)+'%';marker.title=name+' · '+sec(round(at-origin));marker.setAttribute('aria-label',marker.title);lane.append(marker);markers.push({at,marker});
   }
   row.append(lane);surface.append(row);
  });
@@ -58,7 +59,7 @@ function renderTimeline(owner,{duration,scale,axisTitle,ticks,trackData,summary,
  const render=()=>{
   for(const b of blocks)b.fill.style.width=(Math.max(0,Math.min(1,(elapsed-b.start)/b.len))*100)+'%';
   for(const m of markers)m.marker.classList.toggle('reached',elapsed>=m.at);
-  cursor.style.setProperty('--progress',elapsed/scale);clock.textContent=elapsed.toFixed(2)+' / '+duration.toFixed(2)+' s';
+  cursor.style.setProperty('--progress',elapsed/scale);clock.textContent=(elapsed<origin?'−':'')+Math.abs(elapsed-origin).toFixed(2)+' s';
   button.textContent=elapsed>=duration?'Replay':playing?'Pause':'Resume';
  };
  const cancel=()=>{if(raf)cancelAnimationFrame(raf);raf=0;previous=null};
@@ -81,7 +82,7 @@ class VoiceStudies extends HTMLElement{
    const b=el('button','tr-voice-button',t.question);b.type='button';b.addEventListener('click',()=>select(index));controls.append(b);choices.push(b);
   });
   const meta=el('div','tr-voice-test-meta');
-  current.append(controls,meta,body,el('figcaption','','Two voice exchanges in Chat mode, mobile browser over 5G. One TTS request per reply. Transcription starts at recording stop; the unmeasured review and Send interval is omitted. Timings are browser observations, not server-only execution times.'));
+  current.append(controls,meta,body,el('figcaption','','Two voice exchanges in Chat mode, mobile browser over 5G. One TTS request per reply. Zero marks submission of the text question. Transcription is shown before zero; the unmeasured review interval is omitted. Timings are browser observations, not server-only execution times.'));
   this.append(current);
   let stopCurrent;
   function select(index){
@@ -93,24 +94,24 @@ class VoiceStudies extends HTMLElement{
   historical.append(el('h4','tr-voice-title','Local prototype · 17 December 2026'));
   this.append(historical);
   const stopHistorical=renderTimeline(historical,{
-   duration:5.78,scale:6,axisTitle:'Elapsed startup time · seconds',
-   ticks:[0,2,4,6].map(x=>[x,x+' s']),
+   duration:5.78,scale:6,origin:1.5,axisTitle:'Seconds relative to text submission · transcription before 0 s',
+   ticks:[0,2,4].map(x=>[1.5+x,x+' s']),
    trackData:[
    {name:'Transcription',sub:'Whisper · 1.50 s',blocks:[[0,1.5,'Mean transcription']]},
    {name:'Text generation',sub:'Qwen · 2.28 s',blocks:[[1.5,2.28,'Mean time to first sentence']]},
    {name:'Voice synthesis',sub:'Kokoro · 1.73 s',blocks:[[3.78,1.73,'Mean time to first audio']]},
-   {name:'Playback',sub:'First speech · 5.78 s',blocks:[],markers:[[5.78,'Mean first speech']]}
+   {name:'Playback',sub:'First speech · ≈4.28 s',blocks:[],markers:[[5.78,'Mean first speech']]}
    ],
-   summary:[['First speech','5.78 s'],['Total duration','Not plotted']],
-   details:'Only the recorded mean startup stages are shown.'
+   summary:[['Text submission to first speech','≈4.28 s']],
+   details:'Estimated from the mean startup time (5.78 s) minus mean transcription (1.50 s).'
   });
-  historical.append(el('figcaption','','Sentence-by-sentence local synthesis. Mean stage durations and mean first speech are aggregate observations; the full utterance was not timed here. Source: local experiment report, 17 December 2026.'));
+  historical.append(el('figcaption','','Local Qwen3-VL-4B-Instruct with llama.cpp / llama-server, GPU acceleration via Vulkan and MoltenVK. Sentence-by-sentence synthesis; aggregate startup measurements. Source: local experiment report, 17 December 2026.'));
   const comparison=el('figure','tr-voice-figure tr-voice-comparison');
   comparison.append(el('h4','','Local prototype: continuity of speech'));
   for(const f of observationsLocal){
    const section=el('section','tr-voice-case'),heading=el('div','tr-voice-case-head');heading.append(el('span','',f.name),el('strong','',sec(f.gap)));section.append(heading);
    const bar=el('div','tr-voice-gap-bar'),gap=el('div','tr-voice-gap');gap.style.width=(f.gap*100)+'%';bar.append(gap);section.append(bar);
-   section.append(el('div','tr-voice-case-meta','Mean time to first speech: '+sec(f.start)+' · '+f.n+' observations'));comparison.append(section);
+   section.append(el('div','tr-voice-case-meta','Mean first speech incl. transcription: '+sec(f.start)+' · '+f.n+' observations'));comparison.append(section);
   }
   comparison.append(el('figcaption','','Mean longest playback interruption per response, before adaptive buffering and in the final build. Bars share a one-second scale. Source: local experiment report, 17 December 2026.'));
   this.append(comparison);
