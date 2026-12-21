@@ -303,7 +303,8 @@ function activate(session) {
   try{returning=sessionStorage.getItem('tr-ulu-entrance-seen')==='1';sessionStorage.setItem('tr-ulu-entrance-seen','1')}catch{}
   document.body.classList.remove('studio-locked');
   get('studio').hidden=false;arrangeWorkspace();
-  void api('memory-sync',{}).then(()=>{get('memory-status').textContent='Saved research available'}).catch(()=>{get('memory-status').textContent='Memory sync unavailable; saved records are retained.'});
+  const memoryStatus=get('memory-status');memoryStatus.hidden=true;memoryStatus.textContent='';
+  void api('memory-sync',{}).catch(()=>{memoryStatus.textContent='Memory sync unavailable; saved records are retained.';memoryStatus.hidden=false;});
   for(const id of ['logout','show-ulu','show-journal','show-diaries','new-dialogue']) get(id).hidden=false;
   if(returning){
     document.body.classList.remove('studio-emerging','studio-revealed');
@@ -564,8 +565,6 @@ async function renderStudies() {
 const journalEditor=createJournalEditor(get('journal-view'),{studyImage,onPublished:id=>switchView(false,false,false,true,id)})
 get('show-diaries').onclick=()=>{if(!busy)switchView(false,false,false,true)}
 get('show-journal').onclick=()=>{if(!busy)switchView(false,false,true)}
-try{get('find-related').checked=localStorage.getItem('tr-research-memory')!=='off'}catch{}
-get('find-related').onchange=()=>{try{localStorage.setItem('tr-research-memory',get('find-related').checked?'on':'off')}catch{}};
 get('show-ulu').onclick = () => {if(!busy)switchView(false)}
 get('studio-home-chat').onclick = () => {if(!busy)switchView(false)}
 
@@ -575,7 +574,6 @@ get('more-studies').onclick = () => { shownStudies += 4; renderStudies() }
 referenceGallery(get('studio-references'), addSource)
 get('suggest').onclick = () => {
   voice.close()
-  get('find-related').checked = true
   if (active.notes.trim() || active.images.length) get('use-material').checked = true
   get('question').value = 'From the available research material, suggest one concrete experiment for the next session. Explain what to observe, what two possibilities it could distinguish, and which records led you to the suggestion.'
   resizeQuestion();get('question').focus()
@@ -792,7 +790,7 @@ get('chat').onsubmit = async event => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         question, previous, material, documents, sourceIds: [...sourceShelf.keys()],
-        findRelated: get('find-related').checked, excludeId: active.id,
+        findRelated: true, excludeId: active.id,
         researchMode: !chatMode
       })
     })
