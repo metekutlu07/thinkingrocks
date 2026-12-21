@@ -165,7 +165,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
       }
       if (path === '/api/benchmark' && method === 'GET') {
         const experiment=url.searchParams.get('experiment')||'01'
-        return json({models:benchmarkModels, questions:questionsFor(experiment), settings:benchmarkSettings, experiment, version:experiment==='02'?'material-self-perception-v1':'condition-0-v1'})
+        return json({models:benchmarkModels, questions:questionsFor(experiment), settings:benchmarkSettings, experiment, version:experiment==='03'?'material-embodiment-v1':experiment==='02'?'material-self-perception-v1':'condition-0-v1'})
       }
       if (path === '/api/benchmark' && method === 'POST') {
         if (!env.QWEN_API_KEY || !env.QWEN_BASE_URL) return json({error:'Qwen credentials are not configured.'},503)
