@@ -295,3 +295,7 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-voice-flow-tools span{font-size:.67rem;color:var(--muted,#aaa)}
 .tr-voice-flow-tools b{font-size:.81rem;font-weight:400;overflow-wrap:anywhere}
 @media(max-width:680px){.tr-voice-flow-node{padding:10px 8px}.tr-voice-flow-node>strong{font-size:.88rem}.tr-voice-flow-tools b{font-size:.75rem}}
+
+/* Entry 006: unembellished terminal dialogue, with amethyst answers. */
+.tr-benchmark-terminal .tr-terminal-model{color:#aaa3b3;font-weight:600}
+.tr-benchmark-terminal .tr-terminal-answer{color:#c6a9ec}

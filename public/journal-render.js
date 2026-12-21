@@ -73,8 +73,8 @@ function journalInline(node,text){
   }
   node.append(document.createTextNode(text.slice(offset)))
 }
-function terminalDocument(text){
-  const pre=element('pre','','tr-journal-terminal')
+function terminalDocument(text,benchmark=false){
+  const pre=element('pre','','tr-journal-terminal'+(benchmark?' tr-benchmark-terminal':''))
   let colour='log'
   for(const [i,line] of text.split('\n').entries()){
     const trimmed=line.trim()
@@ -83,7 +83,9 @@ function terminalDocument(text){
     if(trimmed==='...done thinking.')colour='done'
     if(trimmed==='Qwen:'||trimmed==='>>> Qwen:'||trimmed.startsWith("That's a great question")||trimmed.startsWith('>>> GPT:'))colour='answer'
     if(trimmed.startsWith('>>> Send a message'))colour='log'
+    if(benchmark&&/^>>> Qwen(?:4 Max|3.7 Plus|3-VL Plus)(?: \(excerpt\))?:$/.test(trimmed))colour='model'
     const span=element('span',line,'tr-terminal-'+colour);pre.append(span)
+    if(benchmark&&colour==='model')colour='answer'
     if(i<text.split('\n').length-1)pre.append(document.createTextNode('\n'))
   }
   return pre
@@ -107,9 +109,28 @@ function commentaryDocument(text){
   }
   return content
 }
+function benchmarkTranscripts(main){
+  for(const [number,count] of [['01',30],['02',15],['03',15]]){
+    const details=element('details','','tr-journal-transcript tr-journal-document')
+    const summary=element('summary','Full transcript · Experiment '+number+' · '+count+' responses')
+    const content=element('div');details.append(summary,content);main.append(details);
+    let loaded=false;
+    details.addEventListener('toggle',async()=>{
+      if(!details.open||loaded)return;
+      loaded=true;content.textContent='Loading transcript…';
+      try{
+        const response=await fetch('/assets/diaries/entry006/experiment-'+number+'.txt');
+        if(!response.ok)throw Error('Transcript unavailable');
+        content.replaceChildren(terminalDocument(await response.text(),true));
+      }catch{loaded=false;content.textContent='Could not load transcript. Close and reopen to retry.'}
+    });
+  }
+}
 export function journalText(main,body){
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
+      if(part.trim()==='[gallery:benchmark-image]'){journalMedia(main,[{url:'/assets/diaries/entry006/reference.jpeg',caption:'Mineral micrograph presented to the models as an image of their body · Experiment 01.'}]);continue}
+      if(part.trim()==='[gallery:benchmark-transcripts]'){benchmarkTranscripts(main);continue}
       if(part.trim()==='[gallery:voice-studies]'){journalVoiceStudies(main);continue}
       if(part.trim()==='[gallery:inference-speed]'){journalInferenceSpeed(main);continue}
       if(part.trim()==='[gallery:lithic-life]'){journalLithicLife(main);continue}
@@ -125,7 +146,7 @@ export function journalText(main,body){
     if(type==='terminal'){
       const figure=element('figure','','tr-journal-code-figure')
       const caption=label.trim()==='Local terminal exchange'?'Local terminal exchange with Qwen3-VL 4B via Ollama.':label.trim()==='ChatGPT commentary excerpt'?'Excerpt from ChatGPT’s analysis of the exchange.':label.trim()
-      figure.append(terminalDocument(text),journalCaption(caption));main.append(figure)
+      figure.append(terminalDocument(text,/^Experiment 0[123] · Question/.test(caption)),journalCaption(caption));main.append(figure)
     }else if(type==='quote'){
       const figure=element('figure','','tr-journal-cited-quote')
       const block=element('blockquote',text);const caption=element('figcaption',label.trim())
