@@ -3,7 +3,7 @@ import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=qwen13pron'
 import { referenceGallery } from './collection.js'
-import { api, element, renderTurn } from './transcript.js'
+import { api, element, renderTurn } from './transcript.js?v=messageimages1'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
 import { createBenchmark } from './studio-benchmark.js?v=4'
@@ -21,6 +21,8 @@ let galleryRevision = 0
 let active = blankEntry()
 let dirty = false
 let busy = false
+let pendingImages = []
+let researchMode = false
 
 const mobileStudio = matchMedia('(max-width:820px)');
 createUlu()
@@ -87,7 +89,7 @@ questionInput.addEventListener('input',resizeQuestion);
 questionInput.addEventListener('keydown',event=>{
   if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
   event.preventDefault();
-  if(!busy&&!voice.recording&&questionInput.value.trim())get('chat').requestSubmit();
+  if(!busy&&!voice.recording&&(questionInput.value.trim()||pendingImages.length))get('chat').requestSubmit();
 });
 window.addEventListener('resize',resizeQuestion,{passive:true});
 const workspaceHeader=document.querySelector('.tr-workspace-header'), studioMain=workspaceHeader.parentElement, entrySidebar=document.querySelector('.entry-index'), uluPresence=document.querySelector('.ulu-presence'), dialoguePanel=document.querySelector('.dialogue-panel');
@@ -101,6 +103,14 @@ function arrangeSidebarActions(compact){
     if(get('logout').parentElement!==workspaceActions)workspaceActions.append(get('logout'));
   }
 }
+function setResearchMode(value){
+  researchMode=Boolean(value);
+  get('mode-chat').setAttribute('aria-pressed',String(!researchMode));
+  get('mode-research').setAttribute('aria-pressed',String(researchMode));
+  get('question').placeholder=researchMode?'Explore with ulu…':'Talk to ulu…';
+}
+get('mode-chat').onclick=()=>{if(!busy&&!voice.recording)setResearchMode(false)};
+get('mode-research').onclick=()=>{if(!busy&&!voice.recording)setResearchMode(true)};
 function isChatView(){return !get('studio').hidden&&!get('notebook-view').hidden&&get('notebook-view').classList.contains('ulu-mode')}
 const speakerSlot=document.querySelector('.tr-mobile-speaker-slot'), speakerControl=get('voice-autoplay').closest('.voice-playback'), speakerToolbar=get('voice-toolbar');
 function arrangeWorkspace(){
@@ -292,6 +302,8 @@ function updateControls() {
   for (const input of document.querySelectorAll('#chat button, #chat input, #chat textarea, #import button, #images input, #images button, #entries button')) {
     input.disabled = busy
   }
+  get('chat-image-files').disabled=busy||pendingImages.length>=3;
+  get('attach-study').disabled=busy||pendingImages.length>=3;
   get('title').readOnly = busy
   if(get('entry-date'))get('entry-date').readOnly=busy
   if(get('entry-location'))get('entry-location').readOnly=busy
@@ -338,8 +350,12 @@ function renderImages() {
     return figure
   })
   get('images').replaceChildren(...figures)
-  get('chat-images').replaceChildren(...active.images.map((image,index)=>{
-    const item=element('div','','chat-image'); const img=element('img'); img.src=image.url; img.alt=image.caption || 'Study image'; const remove=element('button','×'); remove.type='button'; remove.setAttribute('aria-label','Remove image '+(index+1)); remove.disabled=busy; remove.onclick=()=>{if(busy)return;active.images.splice(index,1);change();renderImages()}; item.append(img,remove); return item
+  renderPendingImages()
+}
+
+function renderPendingImages(){
+  get('chat-images').replaceChildren(...pendingImages.map((image,index)=>{
+    const item=element('div','','chat-image'); const img=element('img'); img.src=image.url; img.alt=image.caption || 'Study image'; const remove=element('button','×'); remove.type='button'; remove.setAttribute('aria-label','Remove image '+(index+1)); remove.disabled=busy; remove.onclick=()=>{if(busy)return;pendingImages.splice(index,1);renderPendingImages();updateControls()}; item.append(img,remove); return item
   }))
 }
 
@@ -349,6 +365,7 @@ function openEntry(entry) {
   benchmark.clear();replyTiming=null;speechTiming=null
   playbackAnswer=''
   active = { ...blankEntry(), ...entry }
+  pendingImages=[]
   rememberEntry()
   const previousTurn=active.turns.at(-1)
   if(previousTurn)get('voice-locale').value=detectLocale(previousTurn.answer,detectLocale(previousTurn.question,get('voice-locale').value))
@@ -459,6 +476,7 @@ function switchView(collection, notebook = false) {
   get('notebook-view').hidden = collection
   get('show-collection').setAttribute('aria-pressed', String(collection))
   get('notebook-view').classList.toggle('ulu-mode', !notebook)
+  if(!collection)setResearchMode(notebook)
   get('show-ulu').setAttribute('aria-pressed', String(!collection && !notebook))
   get('show-notebook').setAttribute('aria-pressed', String(!collection && notebook))
   setHistoryOpen(false);arrangeWorkspace();requestAnimationFrame(resizeQuestion);
@@ -520,11 +538,11 @@ get('suggest').onclick = () => {
 }
 
 function canLeave() {
-  return !dirty || confirm('Leave this entry? Unsaved changes will be cleared.')
+  return (!dirty&&!pendingImages.length) || confirm('Leave this entry? Unsaved changes and unsent images will be cleared.')
 }
 
 window.addEventListener('beforeunload', event => {
-  if (!dirty) return
+  if (!dirty&&!pendingImages.length) return
   event.preventDefault()
   event.returnValue = true
 })
@@ -568,7 +586,16 @@ async function studyImage(file) {
   } finally { bitmap.close() }
 }
 
-get('attach-study').onclick = () => get('image-files').click()
+get('attach-study').onclick = () => get('chat-image-files').click()
+get('chat-image-files').onchange=async event=>{
+  const files=Array.from(event.target.files);event.target.value='';
+  if(!files.length)return;
+  if(files.length>3-pendingImages.length){chatStatus('Attach up to three images per message.');return;}
+  setBusy(true);
+  try{for(const file of files)pendingImages.push(await studyImage(file));chatStatus('');}
+  catch(error){chatStatus(error.message||'This image could not be opened.');}
+  finally{renderPendingImages();setBusy(false);resizeQuestion();}
+}
 get('new-dialogue').onclick = () => { if(busy)return;  get('new-entry').click(); switchView(false) }
 get('save-dialogue').onclick = async () => { if(busy)return; setBusy(true); try { await saveDialogue(); chatStatus('') } catch(error){chatStatus('Not saved: '+error.message)} finally{setBusy(false)} }
 async function saveDialogue(){
@@ -639,6 +666,7 @@ get('reset').onclick = () => {
   if (active.turns.length) change()
   voice.close()
   active.turns = []
+  pendingImages=[];renderPendingImages();updateControls()
   voice.setLatest('')
   voice.clearSpoken()
   narration.setLatest('')
@@ -653,16 +681,27 @@ get('chat').onsubmit = async event => {
   event.preventDefault()
   if (busy || voice.recording) return
   if (active.turns.length >= 80) { chatStatus('This dialogue is full. Start a new dialogue.'); return }
-  const question = get('question').value.trim()
+  const draftQuestion = get('question').value.trim()
+  const sentImages=pendingImages.slice()
+  const question=draftQuestion||(sentImages.length?'What do you see in this image?':'')
   if (!question) return
+  // Bound the saved entry payload before making a model request.
+  if(JSON.stringify(active).length+JSON.stringify(sentImages).length+75000>4000000){chatStatus('This dialogue has reached its storage limit. Start a new dialogue to send more images.');return}
   replyTiming=benchmark.begin(autoVoice.checked?'Auto voice on':'Auto voice off')
   speechTiming=null
   const timing=replyTiming
-  const material = (get('use-material').checked || active.images.length) && (active.notes.trim() || active.images.length)
-    ? { notes: active.notes, images: active.images } : undefined
-  const chatMode=isChatView()
+  const includeNotebook=!isChatView()&&get('use-material').checked
+  const materialImages=[...sentImages,...(includeNotebook?active.images:[])].slice(0,3)
+  const materialNotes=includeNotebook?active.notes:''
+  const material=materialImages.length||materialNotes.trim()?{notes:materialNotes,images:materialImages}:undefined
+  const chatMode=!researchMode
+  // Keep the most recent image-bearing turn in the normal eight-turn history.
+  // Never send older image payloads alongside a new image or notebook images.
+  const history=active.turns.slice(-8)
+  const visualIndex=materialImages.length?-1:history.reduce((last,t,i)=>t.images?.length?i:last,-1)
+  const previous=history.map(({images,...t},i)=>i===visualIndex?{...t,images}:t)
   const cleanChatText=text=>text.replace(/\s*—\s*/g, ', ').replace(/;\s*/g, '. ').replace(/,\s*,/g, ',')
-  const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material) }
+  const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material), ...(sentImages.length?{images:sentImages}:{}) }
   const row = makeStudioTurn(turn)
   voice.stopSpeaking()
   narration.pause()
@@ -675,7 +714,7 @@ get('chat').onsubmit = async event => {
 
   setBusy(true)
   row.article.querySelector('.question').classList.add('tr-question-arriving')
-  get('question').value = ''; resizeQuestion(false)
+  get('question').value = ''; pendingImages=[];renderPendingImages();resizeQuestion(false)
   get('conversation').append(row.article)
   playMessageSound('outgoing')
   
@@ -694,8 +733,8 @@ get('chat').onsubmit = async event => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        question, previous: active.turns.slice(-8), material, sourceIds: [...sourceShelf.keys()],
-        findRelated: get('find-related').checked, excludeId: material ? active.id : undefined,
+        question, previous, material, sourceIds: [...sourceShelf.keys()],
+        findRelated: !chatMode&&get('find-related').checked, excludeId: material ? active.id : undefined,
         researchMode: !chatMode
       })
     })
@@ -712,7 +751,7 @@ get('chat').onsubmit = async event => {
     typing.remove()
     row.answer.hidden=false
     row.details.hidden=!turn.thinking
-    row.details.open=Boolean(turn.thinking)&&!get('notebook-view').classList.contains('ulu-mode')
+    row.details.open=Boolean(turn.thinking)&&!isChatView()
     renderMarkdown(row.thinking,turn.thinking)
     renderMarkdown(row.answer,turn.answer)
     row.answer.classList.add('tr-answer-arriving')
@@ -749,7 +788,7 @@ get('chat').onsubmit = async event => {
   } catch (error) {
     timing.setStatus('reply failed')
     row.article.remove()
-    get('question').value = question; resizeQuestion()
+    get('question').value = draftQuestion; pendingImages=sentImages;renderPendingImages();resizeQuestion()
     chatStatus(error.message)
   } finally { setBusy(false) }
 }

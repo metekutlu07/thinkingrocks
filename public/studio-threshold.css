@@ -401,3 +401,14 @@ html body.studio-page .tr-benchmark-grid b{font-weight:500;color:#f0e5ff}
 
 /* Recording waveform: real microphone level when using MediaRecorder, activity pulse otherwise. */
 html body.studio-page #chat .tr-recording-wave canvas{display:block;width:100%;height:34px;min-width:0}
+
+/* Per-message images and response mode switch. */
+html body.studio-page #chat .tr-response-modes{display:inline-flex;align-items:center;gap:2px;flex:none;border:1px solid #494052;border-radius:20px;padding:2px;min-width:0}
+html body.studio-page #chat .tr-response-modes button{min-height:32px;padding:3px 9px;border:0!important;border-radius:16px!important;background:transparent;color:#cbb6ed;font-size:.74rem;line-height:1.2;white-space:nowrap;box-shadow:none}
+html body.studio-page #chat .tr-response-modes button[aria-pressed=true]{background:#e2c9fa;color:#2d203a}
+html body.studio-page #chat .tr-response-modes button:focus-visible{outline:2px solid #d5b9ff;outline-offset:2px}
+html body.studio-page #chat .tr-response-modes button:disabled{opacity:.55}
+html body.studio-page #chat #chat-image-files[hidden]{display:none!important}
+.tr-message-images{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 7px;max-width:100%}
+.tr-message-images img{display:block;width:clamp(74px,22vw,116px);height:clamp(74px,22vw,116px);max-width:100%;object-fit:contain;background:#19171d;border-radius:7px}
+@media(max-width:380px){html body.studio-page #chat .tr-response-modes button{padding-inline:6px;font-size:.7rem}}

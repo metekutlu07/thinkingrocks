@@ -37,7 +37,7 @@ function sessionCookie(value, age, request) {
 
 async function body(request) {
   const raw = await request.text()
-  if (raw.length > 1800000) throw new RangeError('Request is too large.')
+  if (raw.length > (new URL(request.url).pathname === '/api/entries' ? 4000000 : 1800000)) throw new RangeError('Request is too large.')
   return JSON.parse(raw)
 }
 
@@ -58,11 +58,12 @@ function cleanMaterial(notes = '', images = []) {
 }
 
 function cleanTurn(value) {
-  const { question, thinking = '', answer, model, usedMaterials, consulted } = value || {}
+  const { question, thinking = '', answer, model, usedMaterials, consulted, images = [] } = value || {}
   if (typeof question !== 'string' || typeof thinking !== 'string' || typeof answer !== 'string' ||
       !question.trim() || !answer.trim() || question.length > 4000 || thinking.length > 32000 ||
       answer.length > 20000) throw new RangeError('Invalid question or transcript length.')
-  return { question, thinking, answer, ...(typeof model === 'string' && model.length <= 120 ? { model } : {}), ...(usedMaterials === true ? { usedMaterials: true } : {}), ...(Array.isArray(consulted) ? { consulted: consulted.filter(title => typeof title === 'string').slice(0, 3).map(title => title.slice(0, 100)) } : {}) }
+  const attachments=cleanMaterial('',images).images
+  return { question, thinking, answer, ...(attachments.length?{images:attachments}:{}), ...(typeof model === 'string' && model.length <= 120 ? { model } : {}), ...(usedMaterials === true ? { usedMaterials: true } : {}), ...(Array.isArray(consulted) ? { consulted: consulted.filter(title => typeof title === 'string').slice(0, 3).map(title => title.slice(0, 100)) } : {}) }
 }
 
 async function readEntries(store, prefix) {
@@ -219,7 +220,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           return json({ error: 'Enter a question of up to 4,000 characters.' }, 400)
         }
         const messages = [{ role: 'system', content: uluSystemPrompt(researchMode) }, ...previous.map(cleanTurn).flatMap(turn => [
-          { role: 'user', content: turn.question },
+          { role: 'user', content: turn.images?.length ? [{type:'text',text:turn.question},...turn.images.map(image=>({type:'image_url',image_url:{url:image.url}}))] : turn.question },
           { role: 'assistant', content: turn.answer }
         ])]
         const current = material ? cleanMaterial(material.notes, material.images) : { notes: '', images: [] }

@@ -10,7 +10,17 @@ export function renderTurn(turn) {
   if (turn.model || turn.usedMaterials) {
     article.append(element('p', [turn.model, turn.usedMaterials && 'Field material supplied'].filter(Boolean).join(' · '), 'meta'))
   }
-  article.append(element('p', turn.question, 'transcript question'))
+  const question=element('p','','transcript question')
+  if(turn.images?.length){
+    const attachments=element('span','','tr-message-images')
+    for(const image of turn.images){
+      const picture=element('img');picture.src=image.url;picture.alt=image.caption||'Attached image';picture.loading='lazy';picture.width=116;picture.height=116;picture.style.objectFit='contain';
+      attachments.append(picture)
+    }
+    question.append(attachments)
+  }
+  question.append(document.createTextNode(turn.question))
+  article.append(question)
   const details = element('details')
   const thinking = element('p', turn.thinking, 'transcript thinking')
   details.append(element('summary', 'Thinking'), thinking)
