@@ -66,10 +66,23 @@ function journalInline(node,text){
   node.append(document.createTextNode(text.slice(offset)))
 }
 export function journalText(main,body){
-  for(const part of (body||'').split(/\n\s*\n/).filter(p=>p.trim())){
-    if(part.trim()==='[gallery:ulu-character-studies]'){journalGallery(main);continue}
-    const p=element('p','','tr-journal-paragraph');journalInline(p,part);main.append(p)
+  const prose=text=>{
+    for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
+      if(part.trim()==='[gallery:ulu-character-studies]'){journalGallery(main);continue}
+      const p=element('p','','tr-journal-paragraph');journalInline(p,part);main.append(p)
+    }
   }
+  const input=body||'', blocks=/^\[transcript:([^\]\r\n]{1,140})\][ \t]*\r?\n([\s\S]*?)^\[\/transcript\][ \t]*(?:\r?\n|$)/gm
+  let offset=0
+  for(const match of input.matchAll(blocks)){
+    prose(input.slice(offset,match.index))
+    const details=element('details','','tr-journal-transcript tr-journal-document')
+    const summary=element('summary',match[1].trim())
+    const content=element('pre',match[2].trim(),'tr-journal-document-text')
+    details.append(summary,content);main.append(details)
+    offset=match.index+match[0].length
+  }
+  prose(input.slice(offset))
 }
 export function revealJournal(node){
   if(!node||matchMedia('(prefers-reduced-motion:reduce)').matches)return

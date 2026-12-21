@@ -71,3 +71,6 @@ html body :is(#archive,#studio-diary-feed).tr-journal-feed{display:block;width:1
 .tr-study-thumbs img{display:block;width:100%;height:100%;object-fit:contain}
 .tr-study-gallery figcaption{color:var(--muted,#aaa);font-size:.76rem;line-height:1.4;margin-top:8px}
 @media(max-width:680px){.tr-study-thumbs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.tr-study-gallery .tr-study-open img{height:clamp(240px,78vw,420px)}}
+
+/* Expandable archival transcripts preserve the original terminal output and wrap on phones. */
+.tr-journal-document{margin:16px 0 0;padding-top:12px}.tr-journal-document summary{min-height:44px;display:list-item;padding:10px 0;box-sizing:border-box}.tr-journal-document-text{margin:8px 0 0;padding:16px;background:#ffffff06;border:1px solid #ffffff20;border-radius:4px;font:400 .82rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;text-align:left;color:inherit}@media(max-width:680px){.tr-journal-document-text{padding:10px;font-size:.78rem}}
