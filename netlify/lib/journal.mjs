@@ -1,4 +1,4 @@
-import {entry006Body,entry006RevisedBody} from './entry006.mjs'
+import {entry006Body,entry006RevisedBody,entry006FinalBody} from './entry006.mjs'
 import {entry000Body,entry001Body,entry001FinalBody,entry001PolishedBody} from './entry000-revision.mjs'
 // Editorial drafts are independent of research records. Public snapshots never contain private notes or model reasoning.
 const idPattern=/^[a-f0-9-]{36}$/
@@ -451,12 +451,12 @@ export async function clarifyEntry005(store){
 
 // One-time publication of the author's curated model comparison.
 export async function publishEntry006(store){
- const key='journal-migrations/model-comparison-entry006-v2',id='20c6f4a8-1493-4f4e-9af0-202612210006';
+ const key='journal-migrations/model-comparison-entry006-v3',id='20c6f4a8-1493-4f4e-9af0-202612210006';
  if(await store.get(key,{type:'json'}))return false;
- const title='Can You Be a Thinking Rock?',body=entry006RevisedBody;
- const [draft,pub,posts,previous]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/'),store.get('journal-migrations/model-comparison-entry006-v1',{type:'json'})]);
+ const title='Can You Be a Thinking Rock?',body=entry006FinalBody;
+ const [draft,pub,posts,previous]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/'),Promise.all(['v1','v2'].map(v=>store.get('journal-migrations/model-comparison-entry006-'+v,{type:'json'}))).then(markers=>markers.some(Boolean))]);
  if(posts.some(p=>p.id!==id&&p.title===title))return false;
- const eligible=p=>!p||(p.title===title&&[entry006Body,body].includes(p.body));
+ const eligible=p=>!p||(p.title===title&&[entry006Body,entry006RevisedBody,body].includes(p.body));
  if(!eligible(draft)||!eligible(pub))return false;
  if(previous&&!draft&&!pub)return false;
  const now=new Date().toISOString();

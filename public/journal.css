@@ -284,17 +284,15 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-voice-relative .tr-voice-totals strong{font-size:clamp(1.3rem,4vw,1.7rem)}
 
 /* Speech-processing architecture. */
-.tr-voice-flow{list-style:none;padding:0;margin:0 auto;width:min(100%,520px)}
+.tr-voice-flow,.tr-voice-flow-head{width:min(100%,520px);margin:0 auto}
+.tr-voice-flow{list-style:none;padding:0}
+.tr-voice-flow-head,.tr-voice-flow-tools,.tr-voice-flow-arrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center}
+.tr-voice-flow-head{color:var(--muted,#aaa);font-size:.77rem;margin-bottom:12px}
 .tr-voice-flow-item{margin:0;padding:0}
-.tr-voice-flow-arrow{display:block;color:var(--muted,#aaa);text-align:center;line-height:1;height:28px;padding-top:5px;box-sizing:border-box;font-size:1.05rem}
-.tr-voice-flow-node{border:1px solid var(--tone);padding:12px 10px;text-align:center}
-.tr-voice-flow-node>strong{font-weight:500;font-size:.95rem;display:block;margin-bottom:8px}
-.tr-voice-flow-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.tr-voice-flow-tools>div{display:grid;gap:4px;min-width:0}
-.tr-voice-flow-tools>div+div{border-left:1px solid #ffffff25}
-.tr-voice-flow-tools span{font-size:.67rem;color:var(--muted,#aaa)}
-.tr-voice-flow-tools b{font-size:.81rem;font-weight:400;overflow-wrap:anywhere}
-@media(max-width:680px){.tr-voice-flow-node{padding:10px 8px}.tr-voice-flow-node>strong{font-size:.88rem}.tr-voice-flow-tools b{font-size:.75rem}}
+.tr-voice-flow-label{display:block;text-align:center;font-size:.78rem;font-weight:400;margin:0 0 7px;color:var(--muted,#aaa)}
+.tr-voice-flow-box{border:1px solid var(--tone);min-height:44px;display:grid;place-items:center;padding:8px 5px;text-align:center;font-size:.86rem;overflow-wrap:anywhere;box-sizing:border-box}
+.tr-voice-flow-arrows{color:var(--muted,#aaa);font-size:1.05rem;line-height:1;height:30px;align-items:center}
+@media(max-width:680px){.tr-voice-flow-box{font-size:.76rem}.tr-voice-flow-head{font-size:.72rem}.tr-voice-flow-label{font-size:.73rem}}
 
 /* Entry 006: unembellished terminal dialogue, with amethyst answers. */
 .tr-benchmark-terminal .tr-terminal-model{color:#aaa3b3;font-weight:600}
@@ -312,3 +310,6 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-benchmark-models figcaption{font-size:.76rem;line-height:1.5;color:var(--muted,#aaa);margin-top:10px}
 .tr-benchmark-models figcaption a{color:#c6a9ec}
 @media(max-width:680px){.tr-benchmark-models table{font-size:.72rem}.tr-benchmark-models :is(th,td){padding:8px 4px}}
+
+.tr-benchmark-terminal .tr-terminal-divider{display:block;border-top:1px dashed #81758e70;margin:0 0 1em;height:0}
+.tr-benchmark-models tbody .tr-benchmark-reference th{font-weight:400;color:#aaa3b3;padding-top:18px;width:auto}

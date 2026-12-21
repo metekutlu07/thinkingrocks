@@ -1,5 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
-import {journalVoiceStudies} from './journal-voice-studies.js?v=5'
+import {journalVoiceStudies} from './journal-voice-studies.js?v=6'
 import {journalInferenceSpeed} from './journal-inference-speed.js?v=1'
 import {journalLithicLife} from './journal-lithic-life.js?v=2'
 import {journalGallery} from './journal-gallery.js?v=10shortlabel'
@@ -75,8 +75,8 @@ function journalInline(node,text){
 }
 function terminalDocument(text,benchmark=false){
   const pre=element('pre','','tr-journal-terminal'+(benchmark?' tr-benchmark-terminal':''))
-  let colour='log'
-  if(benchmark)text=text.replace(/^>>> Mete: +/gm,'>>> Mete:\n');
+  let colour='log',seenQuestion=false
+  if(benchmark)text=text.replace(/^>>> Mete: +/gm,'>>> Mete:\n').replace(/\n{2,}(?=>>> Mete:)/g,'\n\n');
   const lines=text.split('\n');
   for(const [i,line] of lines.entries()){
     const trimmed=line.trim()
@@ -85,7 +85,7 @@ function terminalDocument(text,benchmark=false){
     if(trimmed==='...done thinking.')colour='done'
     if(trimmed==='Qwen:'||trimmed==='>>> Qwen:'||trimmed.startsWith("That's a great question")||trimmed.startsWith('>>> GPT:'))colour='answer'
     if(trimmed.startsWith('>>> Send a message'))colour='log'
-    if(benchmark&&trimmed==='>>> Mete:')colour='speaker-question'
+    if(benchmark&&trimmed==='>>> Mete:'){if(seenQuestion){const rule=element('span','','tr-terminal-divider');rule.setAttribute('aria-hidden','true');pre.append(rule)}seenQuestion=true;colour='speaker-question'}
     if(benchmark&&/^>>> Qwen(?:4 Max|3\.7 Plus|3-VL Plus)(?: \(excerpt\))?:$/.test(trimmed))colour='model'
     if(benchmark&&/^\[(?:Requested answer length:)/.test(trimmed))colour='log'
     const span=element('span',line,'tr-terminal-'+colour);pre.append(span)
@@ -119,17 +119,24 @@ function benchmarkModels(main){
   const table=element('table'),thead=element('thead'),tbody=element('tbody'),header=element('tr');
   for(const name of ['Model','Parameters','Context','Max. output']){const th=element('th',name);th.scope='col';header.append(th)}
   thead.append(header);
-  for(const row of [
+  function appendRows(target,rows){
+    for(const row of rows){const tr=element('tr');row.forEach((value,i)=>{const cell=element(i?'td':'th',value);if(!i)cell.scope='row';tr.append(cell)});target.append(tr)}
+  }
+  appendRows(tbody,[
     ['Qwen3-VL Plus','Not verified','262K','32K'],
     ['Qwen3.7 Plus','Not verified','1M','128K'],
     ['Qwen4 Max','2.4T (MoE)','1M','128K']
-  ]){
-    const tr=element('tr');
-    row.forEach((value,i)=>{const cell=element(i?'td':'th',value);if(!i)cell.scope='row';tr.append(cell)});
-    tbody.append(tr);
-  }
-  table.append(thead,tbody);
-  figure.append(table,journalCaption('Alibaba Cloud model specifications. Context and maximum output are in tokens (non-thinking mode); 2.4T = 2,400 billion total parameters, not active parameters per token. Parameter counts for the Plus API models could not be verified. [Source](https://www.alibabacloud.com/en/campaign/qwen-ai-landing-page)'));
+  ]);
+  const reference=element('tbody'),referenceHeading=element('tr','','tr-benchmark-reference'),referenceLabel=element('th','Reference models (not tested)');
+  referenceLabel.colSpan=4;referenceLabel.scope='rowgroup';referenceHeading.append(referenceLabel);reference.append(referenceHeading);
+  appendRows(reference,[
+    ['GPT-6.2 Sol (OpenAI)','Not disclosed','1.05M','128K'],
+    ['Claude Sonnet 5.5','Not disclosed','1M','128K'],
+    ['Kimi K2 Instruct','1T (MoE)','128K','Varies'],
+    ['Gemma 3 27B','27B','128K','Varies']
+  ]);
+  table.append(thead,tbody,reference);
+  figure.append(table,journalCaption('Published model specifications, not performance measurements. Context and output limits are in tokens. Parameter counts are totals; Kimi K2 activates 32B per token. Output limits for open-weight models depend on deployment. Sources: [Alibaba](https://www.alibabacloud.com/en/campaign/qwen-ai-landing-page), [OpenAI](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [Anthropic](https://platform.claude.com/docs/en/models/sonnet-5-5/overview), [Moonshot AI](https://github.com/moonshotai/kimi-k2), [Google DeepMind](https://deepmind.google/models/gemma/gemma-3/).'));
   main.append(figure);
 }
 function benchmarkTranscripts(main){
