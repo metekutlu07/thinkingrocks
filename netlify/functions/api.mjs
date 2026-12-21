@@ -1,4 +1,4 @@
-import { models as benchmarkModels, questions as benchmarkQuestions, settings as benchmarkSettings, benchmarkPayload } from '../lib/benchmark.mjs'
+import { models as benchmarkModels, questionsFor, settings as benchmarkSettings, benchmarkPayload } from '../lib/benchmark.mjs'
 import { listeningPreview } from '../lib/listening-preview.mjs'
 import { voicePreview, voicePreviewEnabled } from '../lib/voice-preview.mjs'
 import { references } from '../../public/references.js'
@@ -163,7 +163,10 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         await (await openStore()).setJSON('settings/background-animation',settings)
         return json(settings)
       }
-      if (path === '/api/benchmark' && method === 'GET') return json({models:benchmarkModels, questions:benchmarkQuestions, settings:benchmarkSettings, version:'condition-0-v1'})
+      if (path === '/api/benchmark' && method === 'GET') {
+        const experiment=url.searchParams.get('experiment')||'01'
+        return json({models:benchmarkModels, questions:questionsFor(experiment), settings:benchmarkSettings, experiment, version:experiment==='02'?'material-self-perception-v1':'condition-0-v1'})
+      }
       if (path === '/api/benchmark' && method === 'POST') {
         if (!env.QWEN_API_KEY || !env.QWEN_BASE_URL) return json({error:'Qwen credentials are not configured.'},503)
         const payload = benchmarkPayload(await body(request))
