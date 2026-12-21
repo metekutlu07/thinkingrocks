@@ -458,3 +458,30 @@ html body.archive-page #research:not(.tr-diary-detail) .tr-research-intro{
  html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #research:not(.tr-diary-detail){--diary-grid:5px}
  .tr-diary-mosaic{--diary-grid:5px}
 }
+
+/* Three reversible journal layouts. Original keeps the existing tile treatment. */
+.tr-diary-layout-switch{position:relative;z-index:2;display:flex;justify-content:center;gap:0;margin:0 auto 18px;font:400 .72rem/1.2 ui-monospace,Menlo,monospace}
+.tr-diary-layout-switch button{appearance:none;background:#000;color:#a8a4af;border:1px solid #ffffff27;padding:8px 14px;min-height:32px;cursor:pointer;font:inherit;border-radius:0}
+.tr-diary-layout-switch button+button{border-left:0}
+.tr-diary-layout-switch button[aria-pressed="true"]{background:#e5e0ec;color:#111;border-color:#e5e0ec}
+.tr-diary-layout-switch button:focus-visible{outline:2px solid #c5a5ef;outline-offset:3px;z-index:1}
+.tr-diary-mosaic[data-layout="original"]{margin-top:20px}
+.tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]){row-gap:52px;column-gap:34px;margin-top:24px}
+.tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]) .tr-diary-tile h3{display:flex;align-items:center;justify-content:center;min-height:2.6em;box-sizing:border-box;font-size:clamp(1.13rem,1.75vw,1.34rem);font-weight:550;margin:4px auto 5px;width:100%;max-width:275px;line-height:1.28}
+.tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]) .tr-diary-tile-number{width:100%;max-width:275px;box-sizing:border-box;justify-content:space-between;margin:0 auto;flex-wrap:nowrap;font-variant-numeric:tabular-nums;font-size:.74rem;line-height:1.45}
+.tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]) .tr-diary-tile-number time::before{content:none}
+.tr-diary-mosaic[data-layout="editorial"] .tr-diary-tile-number{border-top:1px solid #ffffff22;padding-top:7px}
+.tr-diary-mosaic[data-layout="arcade"]{row-gap:58px}
+.tr-diary-mosaic[data-layout="arcade"] .tr-diary-tile h3{background:var(--diary-label-color);color:#111!important;font-family:DiaryPixel,ui-monospace,monospace;font-size:clamp(.85rem,1.3vw,1.02rem);font-weight:400;text-transform:uppercase;letter-spacing:.015em;line-height:1.35;min-height:3.85em;padding:8px 10px;margin-bottom:8px;text-wrap:balance}
+.tr-diary-mosaic[data-layout="arcade"] .tr-diary-tile:hover h3,.tr-diary-mosaic[data-layout="arcade"] .tr-diary-tile:focus-visible h3{background:#f1eef5}
+.tr-diary-mosaic[data-layout="arcade"] .tr-diary-tile-number{color:var(--diary-label-color);font-family:ui-monospace,Menlo,monospace}
+@media(max-width:680px){
+ .tr-diary-layout-switch{margin-bottom:14px}
+ .tr-diary-layout-switch button{padding:9px 13px;min-height:38px}
+ .tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]){row-gap:34px;column-gap:16px;margin-top:12px}
+ .tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]) .tr-diary-tile h3{font-size:clamp(.99rem,4vw,1.12rem);min-height:2.6em}
+ .tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]) .tr-diary-tile-number{font-size:clamp(.58rem,2.5vw,.70rem);display:flex;gap:4px}
+ .tr-diary-mosaic[data-layout="arcade"] .tr-diary-tile h3{font-size:clamp(.66rem,2.8vw,.82rem);min-height:4.7em;padding:6px}
+}
+
+@font-face{font-family:DiaryPixel;src:url(data:font/woff;base64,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) format("woff");font-weight:400;font-display:swap}
