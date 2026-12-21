@@ -106,8 +106,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       const samples=new Uint8Array(analyser.fftSize)
       void ctx.resume().catch(()=>{})
       const tick=()=>{
-        if(recorded!==job||phase!=='listening')return
-        if(ctx.state==='running'){
+        if(recorded!==job&&dictation!==job)return
+        if(phase==='listening'&&ctx.state==='running'){
           analyser.getByteTimeDomainData(samples)
           let sum=0;for(const sample of samples)sum+=((sample-128)/128)**2
           onLevel(Math.min(1,Math.max(0,(Math.sqrt(sum/samples.length)-.003)*9)))
@@ -116,6 +116,40 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       }
       tick()
     }catch{stopMeter(job)}
+  }
+  // SpeechRecognition supplies words, not microphone samples. Open an optional
+  // local-only analyser stream for the waveform; never upload its audio.
+  function stopLiveMeter(job){
+    job.meterDisabled=true
+    stopMeter(job)
+    job.stream?.getTracks().forEach(track=>track.stop())
+    job.stream=null
+  }
+  async function startLiveMeter(job){
+    if(job.meterDisabled||job.meterRequested||!Audio||!browser.navigator?.mediaDevices?.getUserMedia||!browser.requestAnimationFrame)return
+    job.meterRequested=true
+    try{
+      const stream=await browser.navigator.mediaDevices.getUserMedia({audio:true})
+      if(dictation!==job||job.stopping||job.meterDisabled){stream.getTracks().forEach(track=>track.stop());return}
+      job.stream=stream
+      startMeter(job)
+    }catch{ /* Keep live dictation working if simultaneous input is unavailable. */ }
+  }
+  function retryWithoutMeter(job,message){
+    if(!job.meterRequested||job.meterDisabled)return false
+    const recognizer=job.recognition
+    job.recognition=null
+    browser.clearTimeout(job.startTimer)
+    const current=normalizeUluDictation(job.parts.map(part=>part?.text).join(' ').trim())
+    const segment=preserveDictationTail(job.lastDraft||'',current)
+    if(segment)job.segments.push(segment)
+    job.parts=[];job.lastDraft='';job.stopSnapshot=''
+    stopLiveMeter(job)
+    try{recognizer?.abort()}catch{}
+    updateDraft(job)
+    phase='starting';sync();announce(message)
+    job.retryTimer=browser.setTimeout(()=>beginRecognition(job),180)
+    return true
   }
   let preferRecording = !Recognition && canRecord
   const now=()=>browser.performance?.now?.()??Date.now()
@@ -175,6 +209,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     phase = 'idle'
     const current=normalizeUluDictation(job.parts.map(part=>part?.text).join(' ').trim())
     const captured=updateDraft(job,preserveDictationTail(job.stopSnapshot||job.lastDraft||'',current))
+    stopLiveMeter(job)
     onSound(false)
     releaseSession(job)
     if (job.segments.length || captured) {spokenLocale=detectLocale([...job.segments,captured].join(' '),job.language);locale.value=spokenLocale;if(job.stopping)reportTranscription(job,'Live dictation')}
@@ -226,8 +261,9 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       if (!isCurrent()) return
       browser.clearTimeout(job.startTimer)
       phase = 'listening'
-      announce('Browser dictation · live waveform unavailable. Tap stop to finish.')
+      announce('Listening · tap stop to finish.')
       sync()
+      void startLiveMeter(job)
     }
     activeRecognition.onsoundstart = () => { if (isCurrent()) onSound(true) }
     activeRecognition.onsoundend = () => { if (isCurrent()) onSound(false) }
@@ -252,6 +288,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     }
     activeRecognition.onerror = event => {
       if (!isCurrent() || job.stopping || event.error === 'no-speech') return
+      if(retryWithoutMeter(job,'Resuming live dictation…'))return
       recognitionFailed(job, recognitionErrors[event.error] || 'The microphone stopped.', event.error === 'not-allowed' || event.error === 'audio-capture')
     }
     activeRecognition.onend = () => {
@@ -269,6 +306,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
         return
       }
       job.emptyRestarts = segment ? 0 : job.emptyRestarts + 1
+      if (job.emptyRestarts > 1 && retryWithoutMeter(job,'Resuming live dictation…')){job.emptyRestarts=0;return}
       if (job.emptyRestarts > 2) {
         recognitionFailed(job, 'The browser microphone session ended.')
         return
@@ -395,6 +433,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       if (job.stopping) return
       job.stopping = true
       job.stoppedAt=now()
+      stopLiveMeter(job)
       job.stopSnapshot=job.lastDraft||normalizeUluDictation(job.parts.map(part=>part?.text).join(' ').trim())
       if (phase !== 'listening' || !job.recognition) {
         finishDictation(job, readyMessage(job), true)
