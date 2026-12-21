@@ -197,7 +197,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -300,4 +300,19 @@ export async function journalEntryNumbers(store,editorial,legacy){
   }
   await store.setJSON(key,{completedAt:now})
   return true
+ }
+
+ // Author-approved Entry 003. Create both the editable record and its public snapshot once.
+ export async function publishEntry003(store){
+  const key='journal-migrations/lithic-life-entry003-v1',id='20c6f4a8-1493-4f4e-9af0-202612200003';
+  if(await store.get(key,{type:'json'}))return false;
+  const title='Ulunsuti, a Game of Life',body="[gallery:lithic-life]\n\nComputational processes are difficult to perceive. Their abstract and mathematical nature renders them largely inaccessible to sensory experience. This experiment explores the visual embodiment of computation through a cellular automaton based on John Conway's *Game of Life* (1970). Elementary mathematical rules generate an evolving population of forms that emerge, proliferate, interact and disappear, giving computation the appearance of a living world.\n\nThe geometric vocabulary draws inspiration from Indigenous American basketry and beadwork, particularly Cherokee weaving traditions. Many of these patterns evoke forms and phenomena observed in nature: mountains, rivers, celestial bodies, plants and animals. Their construction also possesses an algorithmic dimension. Repeated operations applied to discrete material units generate complex geometric compositions, establishing a formal affinity with mosaics, pixel-based images and cellular automata.\n\nIn this experiment, geometric motifs are introduced into an evolving cellular environment. The motifs grow and temporarily retain their structure before being released into Conway's rules. New patterns are periodically introduced as the population decreases. The chromatic vocabulary combines the polychromy of Indigenous beadwork with the interference colors of minerals observed under polarized light. The figures emerge, transform and transmit their colors across successive generations. The resulting composition is a continuously evolving visual body produced by computation.";
+  const [draft,pub,posts]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/')]);
+  if(posts.some(p=>p.id!==id&&p.title===title))return false;
+  if((draft&&(draft.title!==title||draft.body!==body))||(pub&&(pub.title!==title||pub.body!==body)))return false;
+  const now=new Date().toISOString();
+  const entry=draft||{id,title,body,highlights:'',date:'2026-12-20',time:'',location:'Paris',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
+  if(!draft)await store.setJSON('journal-drafts/'+id,entry);
+  if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
+  await store.setJSON(key,{id,completedAt:now});return true;
  }

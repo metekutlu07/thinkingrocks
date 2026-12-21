@@ -1,6 +1,6 @@
 import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
 import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
-import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, journalEntryNumbers } from '../lib/journal.mjs'
+import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, publishEntry003, journalEntryNumbers } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
 import { buildUluContext } from '../lib/ulu-context.mjs'
@@ -143,6 +143,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           await refineDiaryProse(store).catch(error=>console.error('Diary prose revision:',error.message))
           await joinFaceOpening(store).catch(error=>console.error('Face opening revision:',error.message))
           await citeFaceReference(store).catch(error=>console.error('Face reference revision:',error.message))
+          await publishEntry003(store).catch(error=>console.error('Entry 003 publication:',error.message))
           const [posts,legacy]=await Promise.all([listJournal(store,'journal-public/',true),readEntries(store,'published/')])
           const numbers=await journalEntryNumbers(store,posts,legacy)
           return json(posts.map(p=>({...p,entryNumber:numbers[p.id]})))

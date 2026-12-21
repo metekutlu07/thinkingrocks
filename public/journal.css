@@ -185,3 +185,24 @@ html body.archive-page #research #archive.tr-journal-feed{display:block!importan
 .tr-study-gallery .tr-study-dialog .tr-study-caption{max-width:calc(100% - 88px);text-align:center}
 @media(max-width:680px){.tr-study-gallery .tr-study-dialog{padding:10px}.tr-study-gallery .tr-study-dialog-bar :is(button,a){padding:0 9px;font-size:.78rem}}
 @media(prefers-reduced-motion:reduce){.tr-study-gallery .tr-study-dialog[open],.tr-study-gallery .tr-study-dialog[open]::backdrop{animation:none}.tr-study-gallery .tr-study-dialog>img{transition:none}}
+
+/* Entry 003: the actual cellular automata, presented as a visual research atlas. */
+tr-lithic-exhibit{display:block;min-width:0;margin:0 0 28px}
+tr-lithic-exhibit figure{margin:0;min-width:0}
+tr-lithic-exhibit canvas{display:block;width:100%;height:auto;background:#000;image-rendering:pixelated}
+tr-lithic-exhibit .tr-life-hero-canvas{width:100%;overflow:hidden;background:#000}
+tr-lithic-exhibit .tr-life-hero canvas{aspect-ratio:auto;object-fit:contain}
+tr-lithic-exhibit figcaption,tr-lithic-exhibit .tr-life-group-caption{font:400 .76rem/1.45 var(--face,system-ui);color:var(--muted,#aaa);margin-top:8px;overflow-wrap:anywhere}
+tr-lithic-exhibit .tr-life-pause{display:block;margin:10px 0 0;padding:5px 10px;min-height:32px;border:1px solid #82738f;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:0}
+tr-lithic-exhibit .tr-life-group{margin:24px 0 0}
+tr-lithic-exhibit .tr-life-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
+tr-lithic-exhibit .tr-life-grid canvas{aspect-ratio:1}
+tr-lithic-exhibit .tr-life-grid figcaption{text-align:center}
+tr-lithic-exhibit .tr-life-group-caption{margin-top:13px;text-align:left}
+tr-lithic-exhibit .tr-life-rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+tr-lithic-exhibit .tr-life-rules canvas{image-rendering:auto;aspect-ratio:1}
+tr-lithic-exhibit .tr-life-rule-stage{display:block;color:var(--muted,#aaa);font-size:.66rem;text-align:center;margin-top:5px}
+tr-lithic-exhibit .tr-life-rules figcaption{text-align:center;color:inherit}
+tr-lithic-exhibit .tr-life-rule-description{font-size:.76rem;line-height:1.45;color:var(--muted,#aaa);margin:5px 0 0;text-align:center}
+tr-lithic-exhibit h4{font:500 1rem/1.4 var(--face,system-ui);margin:0 0 12px}
+@media(max-width:680px){tr-lithic-exhibit .tr-life-rules{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}tr-lithic-exhibit .tr-life-grid{gap:13px 8px}tr-lithic-exhibit .tr-life-grid figcaption{font-size:.70rem}}
