@@ -80,7 +80,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicMenu()});
 document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu();syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { renderJournalFeed } from './journal-feed.js?v=25mind'
+import { renderJournalFeed } from './journal-feed.js?v=25mind2'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";

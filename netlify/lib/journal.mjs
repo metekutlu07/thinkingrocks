@@ -1,4 +1,4 @@
-import {entry006Body} from './entry006.mjs'
+import {entry006Body,entry006RevisedBody} from './entry006.mjs'
 import {entry000Body,entry001Body,entry001FinalBody,entry001PolishedBody} from './entry000-revision.mjs'
 // Editorial drafts are independent of research records. Public snapshots never contain private notes or model reasoning.
 const idPattern=/^[a-f0-9-]{36}$/
@@ -451,15 +451,19 @@ export async function clarifyEntry005(store){
 
 // One-time publication of the author's curated model comparison.
 export async function publishEntry006(store){
- const key='journal-migrations/model-comparison-entry006-v1',id='20c6f4a8-1493-4f4e-9af0-202612210006';
+ const key='journal-migrations/model-comparison-entry006-v2',id='20c6f4a8-1493-4f4e-9af0-202612210006';
  if(await store.get(key,{type:'json'}))return false;
- const title='Can You Be a Thinking Rock?',body=entry006Body;
- const [draft,pub,posts]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/')]);
+ const title='Can You Be a Thinking Rock?',body=entry006RevisedBody;
+ const [draft,pub,posts,previous]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/'),store.get('journal-migrations/model-comparison-entry006-v1',{type:'json'})]);
  if(posts.some(p=>p.id!==id&&p.title===title))return false;
- if((draft&&(draft.title!==title||draft.body!==body))||(pub&&(pub.title!==title||pub.body!==body)))return false;
+ const eligible=p=>!p||(p.title===title&&[entry006Body,body].includes(p.body));
+ if(!eligible(draft)||!eligible(pub))return false;
+ if(previous&&!draft&&!pub)return false;
  const now=new Date().toISOString();
- const entry=draft||{id,title,body,highlights:'',date:'2026-12-21',time:'',location:'Paris',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
- if(!draft)await store.setJSON('journal-drafts/'+id,entry);
- if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
+ const entry={id,title,body,highlights:'',date:'2026-12-21',time:'',location:'Paris',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
+ if(draft)await store.setJSON('journal-drafts/'+id,{...draft,body,updatedAt:now});
+ else if(!previous)await store.setJSON('journal-drafts/'+id,entry);
+ if(pub)await store.setJSON('journal-public/'+id,{...pub,body,updatedAt:now});
+ else if(!previous)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
  await store.setJSON(key,{id,completedAt:now});return true;
 }

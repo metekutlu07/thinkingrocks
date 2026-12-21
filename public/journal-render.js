@@ -76,17 +76,22 @@ function journalInline(node,text){
 function terminalDocument(text,benchmark=false){
   const pre=element('pre','','tr-journal-terminal'+(benchmark?' tr-benchmark-terminal':''))
   let colour='log'
-  for(const [i,line] of text.split('\n').entries()){
+  if(benchmark)text=text.replace(/^>>> Mete: +/gm,'>>> Mete:\n');
+  const lines=text.split('\n');
+  for(const [i,line] of lines.entries()){
     const trimmed=line.trim()
     if(trimmed.startsWith('>>> Mete:')||trimmed.startsWith('>>> What is your body made of?'))colour='question'
     if(trimmed==='Thinking...'||trimmed==='Qwen · Thinking...'||trimmed==='Qwen is thinking...')colour='thinking'
     if(trimmed==='...done thinking.')colour='done'
     if(trimmed==='Qwen:'||trimmed==='>>> Qwen:'||trimmed.startsWith("That's a great question")||trimmed.startsWith('>>> GPT:'))colour='answer'
     if(trimmed.startsWith('>>> Send a message'))colour='log'
-    if(benchmark&&/^>>> Qwen(?:4 Max|3.7 Plus|3-VL Plus)(?: \(excerpt\))?:$/.test(trimmed))colour='model'
+    if(benchmark&&trimmed==='>>> Mete:')colour='speaker-question'
+    if(benchmark&&/^>>> Qwen(?:4 Max|3\.7 Plus|3-VL Plus)(?: \(excerpt\))?:$/.test(trimmed))colour='model'
+    if(benchmark&&/^\[(?:Requested answer length:)/.test(trimmed))colour='log'
     const span=element('span',line,'tr-terminal-'+colour);pre.append(span)
     if(benchmark&&colour==='model')colour='answer'
-    if(i<text.split('\n').length-1)pre.append(document.createTextNode('\n'))
+    if(benchmark&&colour==='speaker-question')colour='question'
+    if(i<lines.length-1)pre.append(document.createTextNode('\n'))
   }
   return pre
 }
@@ -109,27 +114,47 @@ function commentaryDocument(text){
   }
   return content
 }
+function benchmarkModels(main){
+  const figure=element('figure','','tr-benchmark-models');
+  const table=element('table'),thead=element('thead'),tbody=element('tbody'),header=element('tr');
+  for(const name of ['Model','Parameters','Context','Max. output']){const th=element('th',name);th.scope='col';header.append(th)}
+  thead.append(header);
+  for(const row of [
+    ['Qwen3-VL Plus','Not verified','262K','32K'],
+    ['Qwen3.7 Plus','Not verified','1M','128K'],
+    ['Qwen4 Max','2.4T (MoE)','1M','128K']
+  ]){
+    const tr=element('tr');
+    row.forEach((value,i)=>{const cell=element(i?'td':'th',value);if(!i)cell.scope='row';tr.append(cell)});
+    tbody.append(tr);
+  }
+  table.append(thead,tbody);
+  figure.append(table,journalCaption('Alibaba Cloud model specifications. Context and maximum output are in tokens (non-thinking mode); 2.4T = 2,400 billion total parameters, not active parameters per token. Parameter counts for the Plus API models could not be verified. [Source](https://www.alibabacloud.com/en/campaign/qwen-ai-landing-page)'));
+  main.append(figure);
+}
 function benchmarkTranscripts(main){
-  for(const [number,count] of [['01',30],['02',15],['03',15]]){
-    const details=element('details','','tr-journal-transcript tr-journal-document')
-    const summary=element('summary','Full transcript · Experiment '+number+' · '+count+' responses')
-    const content=element('div');details.append(summary,content);main.append(details);
-    let loaded=false;
-    details.addEventListener('toggle',async()=>{
-      if(!details.open||loaded)return;
-      loaded=true;content.textContent='Loading transcript…';
-      try{
+  const details=element('details','','tr-journal-transcript tr-journal-document');
+  const summary=element('summary','Full transcript · 60 responses'),content=element('div');
+  details.append(summary,content);main.append(details);
+  let loaded=false;
+  details.addEventListener('toggle',async()=>{
+    if(!details.open||loaded)return;
+    loaded=true;content.textContent='Loading transcript…';
+    try{
+      const texts=await Promise.all(['01','02','03'].map(async number=>{
         const response=await fetch('/assets/diaries/entry006/experiment-'+number+'.txt');
         if(!response.ok)throw Error('Transcript unavailable');
-        content.replaceChildren(terminalDocument(await response.text(),true));
-      }catch{loaded=false;content.textContent='Could not load transcript. Close and reopen to retry.'}
-    });
-  }
+        return (await response.text()).replace(/^Experiment 0[123] · /,'').trim();
+      }));
+      content.replaceChildren(terminalDocument(texts.join('\n\n\n'),true));
+    }catch{loaded=false;content.textContent='Could not load transcript. Close and reopen to retry.'}
+  });
 }
 export function journalText(main,body){
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
-      if(part.trim()==='[gallery:benchmark-image]'){journalMedia(main,[{url:'/assets/diaries/entry006/reference.jpeg',caption:'Mineral micrograph presented to the models as an image of their body · Experiment 01.'}]);continue}
+      if(part.trim()==='[gallery:benchmark-image]'){journalMedia(main,[{url:'/assets/diaries/entry006/reference.jpeg',caption:'Mineral micrograph presented to the models as an image of their own body.'}]);continue}
+      if(part.trim()==='[gallery:benchmark-models]'){benchmarkModels(main);continue}
       if(part.trim()==='[gallery:benchmark-transcripts]'){benchmarkTranscripts(main);continue}
       if(part.trim()==='[gallery:voice-studies]'){journalVoiceStudies(main);continue}
       if(part.trim()==='[gallery:inference-speed]'){journalInferenceSpeed(main);continue}
@@ -146,7 +171,7 @@ export function journalText(main,body){
     if(type==='terminal'){
       const figure=element('figure','','tr-journal-code-figure')
       const caption=label.trim()==='Local terminal exchange'?'Local terminal exchange with Qwen3-VL 4B via Ollama.':label.trim()==='ChatGPT commentary excerpt'?'Excerpt from ChatGPT’s analysis of the exchange.':label.trim()
-      figure.append(terminalDocument(text,/^Experiment 0[123] · Question/.test(caption)),journalCaption(caption));main.append(figure)
+      figure.append(terminalDocument(text,/^(?:Experiment 0[123] · Question|Selected exchanges with Qwen)/.test(caption)),journalCaption(caption));main.append(figure)
     }else if(type==='quote'){
       const figure=element('figure','','tr-journal-cited-quote')
       const block=element('blockquote',text);const caption=element('figcaption',label.trim())

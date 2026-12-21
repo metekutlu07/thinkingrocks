@@ -299,3 +299,16 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 /* Entry 006: unembellished terminal dialogue, with amethyst answers. */
 .tr-benchmark-terminal .tr-terminal-model{color:#aaa3b3;font-weight:600}
 .tr-benchmark-terminal .tr-terminal-answer{color:#c6a9ec}
+
+/* Consistent terminal speakers and compact model specifications. */
+.tr-benchmark-terminal .tr-terminal-speaker-question,.tr-benchmark-terminal .tr-terminal-model{color:#aaa3b3;font-weight:600}
+.tr-benchmark-terminal .tr-terminal-question{font-weight:400}
+.tr-benchmark-models{margin:0 0 24px;min-width:0}
+.tr-benchmark-models table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.81rem;line-height:1.45}
+.tr-benchmark-models :is(th,td){text-align:left;padding:10px 6px;border-bottom:1px solid #ffffff25;vertical-align:top;overflow-wrap:anywhere}
+.tr-benchmark-models thead th{color:#aaa3b3;font-weight:400}
+.tr-benchmark-models th:first-child{width:34%;padding-left:0}
+.tr-benchmark-models tbody th{font-weight:500}
+.tr-benchmark-models figcaption{font-size:.76rem;line-height:1.5;color:var(--muted,#aaa);margin-top:10px}
+.tr-benchmark-models figcaption a{color:#c6a9ec}
+@media(max-width:680px){.tr-benchmark-models table{font-size:.72rem}.tr-benchmark-models :is(th,td){padding:8px 4px}}
