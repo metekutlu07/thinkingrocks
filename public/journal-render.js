@@ -2,12 +2,12 @@
 import {element} from './transcript.js?v=messageimages1'
 export function journalDate(date,time){
   const d=new Date(date+'T00:00:00Z')
-  const label=Number.isNaN(d.getTime())?date:new Intl.DateTimeFormat(document.documentElement.lang||'en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)
+  const label=Number.isNaN(d.getTime())?date:new Intl.DateTimeFormat((document.documentElement.lang||'en').startsWith('en')?'en-GB':document.documentElement.lang,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)
   return [label,time].filter(Boolean).join(' · ')
 }
 export function journalArticle(post){
   const article=element('article','','tr-journal-post'), side=element('aside','','tr-journal-date'), main=element('div','','tr-journal-content')
-  side.append(element('time',journalDate(post.date,post.time)))
+  const time=element('time',journalDate(post.date,post.time));time.dateTime=post.date;side.append(time)
   if(post.location)side.append(element('span',post.location))
   main.append(element('h3',post.title))
   article.append(side,main)
@@ -26,12 +26,12 @@ function journalCaption(value){
   caption.append(document.createTextNode(value.slice(offset)))
   return caption
 }
-export function journalMedia(main,images,imageLayout='stacked'){
+export function journalMedia(main,images,imageLayout='stacked',{eager=false}={}){
   const paired=imageLayout==='paired'&&images?.length===2
   const gallery=element('div','','tr-journal-media'+(paired?' tr-journal-pair':''))
   const picture=image=>{
     const pic=element('img')
-    pic.src=image.url;pic.alt=(image.caption||'Research image').replace(/\[([^\]]+)\]\(https:\/\/[^)]+\)/g,'$1');pic.loading='lazy'
+    pic.src=image.url;pic.alt=(image.caption||'Research image').replace(/\[([^\]]+)\]\(https:\/\/[^)]+\)/g,'$1');pic.loading=eager?'eager':'lazy';pic.decoding='async'
     return pic
   }
   if(paired){
@@ -46,7 +46,7 @@ export function journalMedia(main,images,imageLayout='stacked'){
     if(image.caption)figure.append(journalCaption(image.caption))
     gallery.append(figure)
   }
-  if(gallery.childElementCount)main.append(gallery)
+  if(gallery.childElementCount){main.append(gallery);return gallery}
 }
 export function journalHighlights(main,highlights){
   if(!highlights?.trim())return
@@ -54,8 +54,30 @@ export function journalHighlights(main,highlights){
   for(const part of highlights.split(/\n\s*\n/).filter(p=>p.trim()))group.append(element('blockquote',part,'tr-journal-exchange'))
   main.append(group)
 }
+// Inline emphasis only, rendered as DOM text and semantic elements, never HTML.
+function journalInline(node,text){
+  let offset=0
+  for(const match of text.matchAll(/\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g)){
+    node.append(document.createTextNode(text.slice(offset,match.index)))
+    node.append(element(match[1]?'strong':'em',match[1]||match[2]))
+    offset=match.index+match[0].length
+  }
+  node.append(document.createTextNode(text.slice(offset)))
+}
 export function journalText(main,body){
-  for(const part of (body||'').split(/\n\s*\n/).filter(p=>p.trim()))main.append(element('p',part,'tr-journal-paragraph'))
+  for(const part of (body||'').split(/\n\s*\n/).filter(p=>p.trim())){
+    const p=element('p','','tr-journal-paragraph');journalInline(p,part);main.append(p)
+  }
+}
+export function revealJournal(node){
+  if(!node||matchMedia('(prefers-reduced-motion:reduce)').matches)return
+  node.animate?.([{opacity:0},{opacity:1}],{duration:420,easing:'cubic-bezier(.42,0,.25,1)'})
+}
+export async function decodeJournalMedia(gallery){
+  if(!gallery)return
+  const images=[...gallery.querySelectorAll('img')]
+  for(const image of images)image.loading='eager'
+  await Promise.race([Promise.allSettled(images.map(image=>image.decode?.())),new Promise(resolve=>setTimeout(resolve,1500))])
 }
 export function journalTranscripts(main,transcripts,load){
   if(!load&&!transcripts?.length)return

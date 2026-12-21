@@ -1,5 +1,5 @@
 import {api,element} from './transcript.js?v=messageimages1'
-import {renderJournalPost} from './journal-render.js?v=5diptych'
+import {renderJournalPost,revealJournal} from './journal-render.js?v=6editorial'
 
 export function createJournalEditor(panel,{studyImage,onPublished}){
   panel.innerHTML=`
@@ -8,7 +8,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
     <div class="tr-journal-editor-main" data-j="composer"><form data-j="form">
       <label class="tr-journal-title-field">Title<textarea data-j="title" rows="1" maxlength="160" required placeholder="Untitled post"></textarea></label>
       <div class="tr-journal-metadata"><label class="tr-journal-date-field">Date<input data-j="date" type="date" required></label><label>Location<input data-j="location" maxlength="160" placeholder="Paris"></label></div>
-      <label class="tr-journal-writing">Text<textarea data-j="body" rows="5" maxlength="20000" placeholder="Write an observation or a synthesis…"></textarea></label>
+      <label class="tr-journal-writing">Text<textarea data-j="body" rows="5" maxlength="20000" placeholder="Write an observation or a synthesis… (*italic*, **bold**)"></textarea></label>
       <div class="tr-journal-actions tr-journal-compose-actions"><button type="button" data-j="compose">Compose with Ulu</button><button type="button" data-j="undo" hidden>Undo composition</button></div>
       <div class="tr-journal-attachments"><label class="tr-journal-add-image">Images<input data-j="files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><details class="tr-journal-reference-import"><summary>Reference images</summary><div class="tr-journal-reference-options"><button type="button" data-j="addChip">Signetics NE558N</button><button type="button" data-j="addMuscovite">Folded muscovite micrograph</button></div></details><div data-j="images" class="tr-journal-editor-images"></div><div class="tr-journal-image-layout" data-j="imageLayoutControl" hidden><span>Image layout</span><div role="group" aria-label="Image layout"><button type="button" data-j="stacked" aria-pressed="true">Stacked</button><button type="button" data-j="paired" aria-pressed="false">Side by side</button></div></div></div>
       <details class="tr-journal-sources"><summary>Research &amp; selected exchanges</summary><p class="meta">Select up to three saved conversations for Ulu to consult.</p><input data-j="search" type="search" placeholder="Find a conversation" aria-label="Find a conversation"><div data-j="sources"></div><button type="button" data-j="sourceImages">Choose images from selected conversations</button><div data-j="sourceImageChoices" class="tr-journal-editor-images"></div>
@@ -196,7 +196,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   $('preview').onclick=()=>run(async()=>{
     const post=payload();post.title=post.title||'Untitled'
     post.transcripts=post.includeTranscripts?await Promise.all(sourceIds.map(async id=>{if(id===draft.id&&draft.legacyTranscript)return draft.legacyTranscript;const r=await api('entries?id='+encodeURIComponent(id));return {title:r.title,model:r.model,turns:r.turns.map(({question,answer,model})=>({question,answer,model}))}})):[]
-    $('previewContent').replaceChildren(renderJournalPost(post));$('previewPanel').hidden=false;$('previewPanel').scrollIntoView({block:'start',behavior:'smooth'})
+    $('previewContent').replaceChildren(renderJournalPost(post));$('previewPanel').hidden=false;revealJournal($('previewContent'));$('previewPanel').scrollIntoView({block:'start',behavior:'smooth'})
   })
   $('closePreview').onclick=()=>{$('previewPanel').hidden=true}
   $('publish').onclick=async()=>{

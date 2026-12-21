@@ -51,3 +51,8 @@ html body :is(#archive,#studio-diary-feed).tr-journal-feed{display:block;width:1
 @media(max-width:820px){.tr-journal-panels{grid-template-columns:minmax(0,1fr);gap:10px}.tr-journal-panels img{aspect-ratio:auto;max-height:none}.tr-journal-media figcaption{font-size:.73rem}}
 
 .tr-journal-media figcaption a{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+
+/* Date and place read as one editorial line on phones; keep the desktop date rail. */
+@media(max-width:680px){.tr-journal-date{gap:0;align-items:baseline}.tr-journal-date span::before{content:'·';margin:0 .55em;color:inherit}}
+.tr-journal-content .tr-journal-paragraph em{font-style:italic}
+.tr-journal-content .tr-journal-paragraph strong{font-weight:600}
