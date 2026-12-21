@@ -52,7 +52,7 @@ export function preserveDictationTail(previous,current) {
   if(before.length>after.length && after.every((word,i)=>word===before[i]))return previous
   return current||previous
 }
-export function createVoiceControls({ browser = globalThis, mic, play, stop, autoplay, locale, question, send, toolbar, announce, onState = () => {}, onSound = () => {}, onLevel = () => {} }) {
+export function createVoiceControls({ browser = globalThis, mic, play, stop, autoplay, locale, question, send, toolbar, announce, onState = () => {}, onSound = () => {}, onLevel = () => {}, onTranscription = () => {} }) {
   const Recognition = browser.SpeechRecognition || browser.webkitSpeechRecognition
   const synth = browser.speechSynthesis
   const canSpeak = Boolean(synth && browser.SpeechSynthesisUtterance)
@@ -117,7 +117,11 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       tick()
     }catch{stopMeter(job)}
   }
-  let preferRecording = canRecord
+  let preferRecording = !Recognition && canRecord
+  const now=()=>browser.performance?.now?.()??Date.now()
+  function reportTranscription(job,mode){
+    const ended=now();onTranscription({mode,first:job.firstResultAt==null?null:job.firstResultAt-job.startedAt,final:job.stoppedAt==null?null:ended-job.stoppedAt})
+  }
   // Safari rejects microphone access before permission when the audio session is playback-only.
   function captureSession(job){
     const session=browser.navigator?.audioSession
@@ -173,7 +177,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     const captured=updateDraft(job,preserveDictationTail(job.stopSnapshot||job.lastDraft||'',current))
     onSound(false)
     releaseSession(job)
-    if (job.segments.length || captured) {spokenLocale=detectLocale([...job.segments,captured].join(' '),job.language);locale.value=spokenLocale}
+    if (job.segments.length || captured) {spokenLocale=detectLocale([...job.segments,captured].join(' '),job.language);locale.value=spokenLocale;if(job.stopping)reportTranscription(job,'Live dictation')}
     if (abort && job.recognition) {
       try { job.recognition.abort() } catch { /* The browser may have already closed the session. */ }
     }
@@ -242,6 +246,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       }
       const current=normalizeUluDictation(job.parts.map(part=>part?.text).join(' ').trim())
       job.lastDraft=job.stopping?preserveDictationTail(job.stopSnapshot||job.lastDraft,current):preserveDictationTail(job.lastDraft,current)
+      if(job.lastDraft&&job.firstResultAt==null)job.firstResultAt=now()
       updateDraft(job,job.lastDraft)
       onSound(true)
     }
@@ -303,7 +308,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   async function beginRecorded() {
     if (recorded || busy) return
     stopSpeaking()
-    const job={original:question.value,previousLocale:spokenLocale,initial:question.value.trimEnd(),language:locale.value,parts:[],controller:new AbortController()}
+    const job={original:question.value,previousLocale:spokenLocale,initial:question.value.trimEnd(),language:locale.value,parts:[],controller:new AbortController(),startedAt:now()}
     recorded=job
     phase='starting'
     sync()
@@ -347,7 +352,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
         stream.getTracks().forEach(track=>track.stop())
         browser.clearTimeout(job.timer)
         if(recorded!==job)return
-        phase='finishing';sync();announce('Transcribing with Qwen…')
+        job.stoppedAt??=now();phase='finishing';sync();announce('Transcribing with Qwen…')
         try {
           const actual=(job.parts.find(part=>part.type)?.type||recorder.mimeType||'').split(';')[0]
           let blob=new Blob(job.parts,{type:actual})
@@ -365,13 +370,14 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
           question.value=[job.initial,transcript].filter(Boolean).join(' ').slice(0,question.maxLength)
     question.dispatchEvent(new Event('input',{bubbles:true}))
           spokenLocale=detectLocale(transcript,job.language);locale.value=spokenLocale
+          job.firstResultAt=now();reportTranscription(job,'Qwen recording')
           cancelRecorded()
           announce('Voice question ready. Review it, then send.')
         }catch(error){if(recorded===job){cancelRecorded();if(Recognition)preferRecording=false;announce((error.message||'Transcription failed.')+(Recognition?' Tap Speak to try browser dictation.':''))}}
       }
       phase='listening';sync();if(!pcm)startMeter(job)
       announce('Recording · tap stop to transcribe (up to '+recordingSeconds+' seconds).')
-      job.timer=browser.setTimeout(()=>{if(recorded===job&&recorder.state==='recording'){phase='finishing';sync();recorder.stop()}},recordingSeconds*1000)
+      job.timer=browser.setTimeout(()=>{if(recorded===job&&recorder.state==='recording'){job.stoppedAt=now();phase='finishing';sync();recorder.stop()}},recordingSeconds*1000)
     } catch (error) {
       if(recorded!==job)return
       cancelRecorded()
@@ -382,12 +388,13 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
   }
 
   function toggleDictation() {
-    if(recorded){if(phase==='listening'&&recorded.recorder?.state==='recording'){phase='finishing';sync();onSound(false);recorded.recorder.stop()}return}
+    if(recorded){if(phase==='listening'&&recorded.recorder?.state==='recording'){recorded.stoppedAt=now();phase='finishing';sync();onSound(false);recorded.recorder.stop()}return}
     if(!dictation && preferRecording){void beginRecorded();return}
     if (dictation) {
       const job = dictation
       if (job.stopping) return
       job.stopping = true
+      job.stoppedAt=now()
       job.stopSnapshot=job.lastDraft||normalizeUluDictation(job.parts.map(part=>part?.text).join(' ').trim())
       if (phase !== 'listening' || !job.recognition) {
         finishDictation(job, readyMessage(job), true)
@@ -405,10 +412,9 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       return
     }
     if (!Recognition || busy) return
-    // Browser recognition is a one-session fallback; retry direct capture next time.
-    preferRecording=canRecord
+    // Prefer live interim results; keep direct capture as a fallback if recognition fails.
     stopSpeaking()
-    const job = { original: question.value, previousLocale:spokenLocale, initial: question.value.trimEnd(), language: locale.value, segments: [], parts: [], emptyRestarts: 0 }
+    const job = { original: question.value, previousLocale:spokenLocale, initial: question.value.trimEnd(), language: locale.value, segments: [], parts: [], emptyRestarts: 0, startedAt:now() }
     dictation = job
     captureSession(job)
     announce('Waiting for microphone…')
