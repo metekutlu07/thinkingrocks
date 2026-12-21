@@ -1,5 +1,5 @@
 import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
-import { createJournalEditor } from './journal-editor.js?v=4'
+import { createJournalEditor } from './journal-editor.js?v=5editor'
 import { renderJournalFeed } from './journal-feed.js?v=1'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
@@ -167,7 +167,7 @@ function setHistoryOpen(open){
   if(open)get('studio-history-close').focus({preventScroll:true});
   else if(wasOpen&&hasStudioSidebar()&&mobileStudio.matches)historyToggle.focus({preventScroll:true});
 }
-historyToggle.addEventListener('click',()=>setHistoryOpen(historyToggle.getAttribute('aria-expanded')!=='true'));
+historyToggle.addEventListener('click',()=>{if(!workspaceChanging)setHistoryOpen(historyToggle.getAttribute('aria-expanded')!=='true')});
 historyBackdrop.addEventListener('click',()=>setHistoryOpen(false));
 get('studio-history-close').addEventListener('click',()=>setHistoryOpen(false));
 mobileStudio.addEventListener('change',()=>{if(!get('studio').hidden){setHistoryOpen(false);arrangeWorkspace();requestAnimationFrame(resizeQuestion)}});
@@ -458,12 +458,12 @@ async function refreshEntries() {
 
 async function selectEntry(id) {
   if (busy) return
-  if (id === active.id) { switchView(false); return }
+  if (id === active.id) { await navigateWorkspace('chat'); return }
   if (!canLeave()) return
   setBusy(true)
   try {
     openEntry(await api('entries?id=' + encodeURIComponent(id)))
-    switchView(false)
+    await navigateWorkspace('chat')
     requestAnimationFrame(()=>{conversation.scrollTop=conversation.scrollHeight});
     status('')
   } catch (error) { status(error.message) }
@@ -562,11 +562,46 @@ async function renderStudies() {
   }
 }
 
-const journalEditor=createJournalEditor(get('journal-view'),{studyImage,onPublished:id=>switchView(false,false,false,true,id)})
-get('show-diaries').onclick=()=>{if(!busy)switchView(false,false,false,true)}
-get('show-journal').onclick=()=>{if(!busy)switchView(false,false,true)}
-get('show-ulu').onclick = () => {if(!busy)switchView(false)}
-get('studio-home-chat').onclick = () => {if(!busy)switchView(false)}
+// Close the existing mobile drawer before relocating it to the next workspace.
+// Fade only the content, never the desktop sidebar or the entire document.
+let workspaceChanging=false
+const reducedWorkspaceMotion=matchMedia('(prefers-reduced-motion:reduce)')
+const currentWorkspace=()=>!get('journal-view').hidden?'editor':!get('diaries-view').hidden?'published':'chat'
+function workspaceSurfaces(view){
+  if(view==='editor')return [get('journal-view'),...(mobileStudio.matches?[mobileSlot]:[])]
+  if(view==='published')return [get('diaries-view'),...(mobileStudio.matches?[mobileSlot]:[])]
+  return [dialoguePanel,...(mobileStudio.matches?[mobileSlot,speakerSlot]:[uluPresence])]
+}
+async function navigateWorkspace(target,focusId){
+  if(workspaceChanging||journalEditor.busy||get('studio').hidden)return
+  const previous=currentWorkspace()
+  if(previous===target&&!focusId){setHistoryOpen(false);return}
+  workspaceChanging=true
+  const drawerOpen=mobileStudio.matches&&document.body.classList.contains('tr-history-open')
+  const change=()=>switchView(false,false,target==='editor',target==='published',focusId)
+  const animated=!reducedWorkspaceMotion.matches&&typeof dialoguePanel.animate==='function'
+  const outgoing=[]
+  try{
+    setHistoryOpen(false)
+    if(animated){
+      for(const node of workspaceSurfaces(previous))outgoing.push(node.animate([{opacity:1},{opacity:.42}],{duration:drawerOpen?120:95,delay:drawerOpen?160:0,fill:'forwards',easing:'ease-in'}))
+      await Promise.all(outgoing.map(a=>a.finished.catch(()=>{})))
+    }
+    if(get('studio').hidden||journalEditor.busy)return
+    change()
+    if(!focusId&&mobileStudio.matches)window.scrollTo(0,0)
+    for(const animation of outgoing)animation.cancel()
+    if(animated){
+      const incoming=workspaceSurfaces(target).map(node=>node.animate([{opacity:.42},{opacity:1}],{duration:200,easing:'ease-out'}))
+      await Promise.all(incoming.map(a=>a.finished.catch(()=>{})))
+    }
+  }finally{for(const animation of outgoing)animation.cancel();workspaceChanging=false}
+}
+const journalEditor=createJournalEditor(get('journal-view'),{studyImage,onPublished:id=>void navigateWorkspace('published',id)})
+get('show-diaries').onclick=()=>{if(!busy)void navigateWorkspace('published')}
+get('show-journal').onclick=()=>{if(!busy)void navigateWorkspace('editor')}
+get('show-ulu').onclick=()=>{if(!busy)void navigateWorkspace('chat')}
+get('studio-home-chat').onclick=()=>{if(!busy)void navigateWorkspace('chat')}
 
 
 get('collection-search').oninput = () => { shownStudies = 4; renderStudies() }
@@ -650,7 +685,7 @@ get('chat-image-files').onchange=async event=>{
   catch(error){chatStatus(error.message||'This attachment could not be opened.');}
   finally{renderPendingImages();setBusy(false);resizeQuestion();}
 }
-get('new-dialogue').onclick = () => { if(busy||journalEditor.busy)return;  get('new-entry').click(); switchView(false) }
+get('new-dialogue').onclick = () => { if(busy||journalEditor.busy)return;  get('new-entry').click(); void navigateWorkspace('chat') }
 get('save-dialogue').onclick = async () => { if(busy)return; setBusy(true); try { await saveDialogue(); chatStatus('') } catch(error){chatStatus('Not saved: '+error.message)} finally{setBusy(false)} }
 async function saveDialogue(){
   if(!active.title.trim()){active.title=(active.turns[0]?.question || 'Dialogue with Ulu').slice(0,160);get('title').value=active.title}
