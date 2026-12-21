@@ -2,6 +2,7 @@
 export function createBenchmark(composer,{enabled=false}={}) {
   const panel=document.createElement('aside')
   panel.className='tr-studio-benchmark'
+  panel.id='studio-latency-benchmark'
   panel.hidden=!enabled
   panel.setAttribute('aria-label','Reply latency benchmark')
   composer.before(panel)
@@ -30,6 +31,7 @@ export function createBenchmark(composer,{enabled=false}={}) {
     for(const [key,value] of values)value.textContent=job.times[key]===undefined?'–':(job.times[key]/1000).toFixed(2)+'s'
   }
   return {
+    setEnabled(value){enabled=Boolean(value);panel.hidden=!enabled},
     recordDictation({mode,first,final}){
       const seconds=value=>value==null?'–':(value/1000).toFixed(2)+'s'
       dictation.textContent='STT · '+mode+' · First text '+seconds(first)+' · After stop '+seconds(final)

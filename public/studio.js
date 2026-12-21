@@ -1,5 +1,5 @@
 import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
-import { createJournalEditor } from './journal-editor.js?v=3'
+import { createJournalEditor } from './journal-editor.js?v=4'
 import { renderJournalFeed } from './journal-feed.js?v=1'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
@@ -9,7 +9,7 @@ import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js?v=attachments3'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
-import { createBenchmark } from './studio-benchmark.js?v=4'
+import { createBenchmark } from './studio-benchmark.js?v=5'
 import { createRecordingWave } from './studio-wave.js?v=5'
 
 const get = id => document.getElementById(id)
@@ -32,7 +32,18 @@ const mobileStudio = matchMedia('(max-width:820px)');
 createUlu()
 let deviceSpeaking = false
 const spokenAudio = get('spoken-reply')
-const benchmark=createBenchmark(get('chat'),{enabled:new URLSearchParams(location.search).get('benchmark')!=='0'})
+const developerControl=get('developer-mode')
+let developerEnabled=false
+try{developerEnabled=localStorage.getItem('tr-ulu-developer-mode')==='on'}catch{}
+const benchmarkOverride=new URLSearchParams(location.search).get('benchmark')
+if(benchmarkOverride==='1'||benchmarkOverride==='0')developerEnabled=benchmarkOverride==='1'
+developerControl.checked=developerEnabled
+const benchmark=createBenchmark(get('chat'),{enabled:developerEnabled})
+developerControl.addEventListener('change',()=>{
+  benchmark.setEnabled(developerControl.checked)
+  try{localStorage.setItem('tr-ulu-developer-mode',developerControl.checked?'on':'off')}catch{}
+  requestAnimationFrame(resizeQuestion)
+})
 const recordingWave=createRecordingWave(get('recording-controls').querySelector('.tr-recording-wave'))
 let replyTiming=null, speechTiming=null
 spokenAudio.addEventListener('playing',()=>{if(!spokenAudio.hidden&&!narration.progressiveActive)speechTiming?.mark('voice started')})
@@ -116,33 +127,45 @@ function setResearchMode(value){
 get('mode-chat').onclick=()=>{if(!busy&&!voice.recording)setResearchMode(false)};
 get('mode-research').onclick=()=>{if(!busy&&!voice.recording)setResearchMode(true)};
 function isChatView(){return !get('studio').hidden&&!get('notebook-view').hidden&&get('notebook-view').classList.contains('ulu-mode')}
+function isSectionView(){return !get('studio').hidden&&get('notebook-view').hidden}
+function hasStudioSidebar(){return isChatView()||isSectionView()}
 const speakerSlot=document.querySelector('.tr-mobile-speaker-slot'), speakerControl=get('voice-autoplay').closest('.voice-playback'), speakerToolbar=get('voice-toolbar');
 function arrangeWorkspace(){
-  const chatView=isChatView();
+  const chatView=isChatView(), sectionView=isSectionView(), sharedMenu=chatView||sectionView
+  const root=get('studio'), workbench=get('notebook-view')
+  root.classList.toggle('tr-studio-content',sectionView)
+  document.body.classList.toggle('tr-studio-section',sectionView)
+  entrySidebar.classList.toggle('tr-detached-sidebar',sectionView)
+  const sidebarTarget=sectionView?root:workbench
+  if(entrySidebar.parentElement!==sidebarTarget)sidebarTarget.prepend(entrySidebar)
   const speakerTarget=chatView&&mobileStudio.matches?speakerSlot:speakerToolbar;
   if(speakerControl.parentElement!==speakerTarget){
     if(speakerTarget===speakerToolbar)get('attach-study').after(speakerControl);
     else speakerTarget.append(speakerControl);
   }
-  arrangeSidebarActions(chatView&&mobileStudio.matches);
-  if(chatView){
+  arrangeSidebarActions(sharedMenu)
+  if(sharedMenu){
     if(workspaceHeader.parentElement!==entrySidebar)entrySidebar.prepend(workspaceHeader);
-    const target=mobileStudio.matches?mobileSlot:entrySidebar;
-    if(uluPresence.parentElement!==target)target.append(uluPresence);
-  }else{
-    if(workspaceHeader.parentElement!==studioMain)studioMain.insertBefore(workspaceHeader,studioMain.querySelector('.tr-studio-public'));
-    if(uluPresence.parentElement!==dialoguePanel.parentElement)dialoguePanel.before(uluPresence);
+  }else if(workspaceHeader.parentElement!==studioMain){
+    studioMain.insertBefore(workspaceHeader,studioMain.querySelector('.tr-studio-public'));
   }
-  entrySidebar.inert=chatView&&mobileStudio.matches&&!document.body.classList.contains('tr-history-open');
+  if(chatView&&mobileStudio.matches){
+    if(uluPresence.parentElement!==mobileSlot)mobileSlot.append(uluPresence)
+  }else if(chatView){
+    if(uluPresence.parentElement!==entrySidebar)entrySidebar.insertBefore(uluPresence,developerControl.closest('label'))
+  }else if(uluPresence.parentElement!==dialoguePanel.parentElement){
+    dialoguePanel.before(uluPresence)
+  }
+  entrySidebar.inert=sharedMenu&&mobileStudio.matches&&!document.body.classList.contains('tr-history-open');
 }
 function setHistoryOpen(open){
-  open=Boolean(open&&mobileStudio.matches&&isChatView());
+  open=Boolean(open&&mobileStudio.matches&&hasStudioSidebar());
   const wasOpen=document.body.classList.contains('tr-history-open');
   document.body.classList.toggle('tr-history-open',open);
   historyToggle.setAttribute('aria-expanded',String(open));
-  entrySidebar.inert=isChatView()&&mobileStudio.matches&&!open;
+  entrySidebar.inert=hasStudioSidebar()&&mobileStudio.matches&&!open;
   if(open)get('studio-history-close').focus({preventScroll:true});
-  else if(wasOpen&&isChatView()&&mobileStudio.matches)historyToggle.focus({preventScroll:true});
+  else if(wasOpen&&hasStudioSidebar()&&mobileStudio.matches)historyToggle.focus({preventScroll:true});
 }
 historyToggle.addEventListener('click',()=>setHistoryOpen(historyToggle.getAttribute('aria-expanded')!=='true'));
 historyBackdrop.addEventListener('click',()=>setHistoryOpen(false));
@@ -544,6 +567,7 @@ get('show-journal').onclick=()=>{if(!busy)switchView(false,false,true)}
 try{get('find-related').checked=localStorage.getItem('tr-research-memory')!=='off'}catch{}
 get('find-related').onchange=()=>{try{localStorage.setItem('tr-research-memory',get('find-related').checked?'on':'off')}catch{}};
 get('show-ulu').onclick = () => {if(!busy)switchView(false)}
+get('studio-home-chat').onclick = () => {if(!busy)switchView(false)}
 
 
 get('collection-search').oninput = () => { shownStudies = 4; renderStudies() }

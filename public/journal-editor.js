@@ -3,7 +3,7 @@ import {renderJournalPost} from './journal-render.js?v=2'
 
 export function createJournalEditor(panel,{studyImage,onPublished}){
   panel.innerHTML=`
-    <div class="tr-journal-editor-head"><h2>Journal</h2><button type="button" data-j="new">New post</button></div>
+    <div class="tr-journal-editor-head"><h2>Journal editor</h2><button type="button" data-j="new">New post</button></div>
     <div class="tr-journal-editor-layout"><aside class="tr-journal-drafts"><h3>Posts</h3><div data-j="list"></div></aside>
     <div class="tr-journal-editor-main"><form data-j="form">
       <label>Title<input data-j="title" maxlength="160" required placeholder="Journal entry title"></label>

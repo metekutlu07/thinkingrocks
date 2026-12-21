@@ -130,34 +130,34 @@ html body.studio-page #notebook-view.ulu-mode{
   flex:1 1 0;gap:0;min-height:0;position:relative;align-items:stretch;
 }
 html body.studio-page #notebook-view.ulu-mode[hidden]{display:none}
-html body.studio-page .ulu-mode>.entry-index{
+html body.studio-page :is(.ulu-mode>.entry-index,.tr-detached-sidebar){
   grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:stretch;min-height:0;min-width:0;
   padding:0 16px 0 18px;margin:0;border:0;border-right:1px solid #25242b;background:#09090b;overflow:hidden;
 }
-html body.studio-page .ulu-mode .entry-index .tr-workspace-header{
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-header{
   flex:0 0 auto;position:static;width:100%;margin:0 0 20px;padding:8px 0 12px;border-bottom:1px solid #2d2b34;min-height:0;
 }
-html body.studio-page .ulu-mode .entry-index .tr-workspace-nav{display:flex;align-items:stretch;flex-direction:column;gap:10px}
-html body.studio-page .ulu-mode .tr-workspace-tabs,html body.studio-page .ulu-mode .tr-workspace-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
-html body.studio-page .ulu-mode .tr-workspace-actions button:first-child{color:#d5b9ff}
-html body.studio-page .ulu-mode .entry-index #entries-title{font:500 .84rem/1.3 var(--face,system-ui);letter-spacing:0;color:#a6a2af;margin:0 0 12px}
-html body.studio-page .ulu-mode .entry-index #entries{display:block;flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px}
-html body.studio-page .ulu-mode .entry-index #new-entry,html body.studio-page .ulu-mode .entry-index .import-panel{display:none}
-html body.studio-page .ulu-mode #entries .index-row{display:block;margin:0 0 3px}
-html body.studio-page .ulu-mode #entries .entry-link{display:block;background:transparent;border:0;padding:9px 10px;text-align:left;width:100%;margin:0;border-radius:6px!important}
-html body.studio-page .ulu-mode #entries .entry-link strong{font:400 .86rem/1.4 var(--face,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9c6cf}
-html body.studio-page .ulu-mode #entries .entry-link span,html body.studio-page .ulu-mode #entries .pin-entry{display:none}
-html body.studio-page .ulu-mode #entries .entry-link:is(:hover,[aria-pressed=true]){background:#24212b}
-html body.studio-page .ulu-mode #entries .entry-link[aria-pressed=true] strong{color:#e1ccff}
-html body.studio-page .ulu-mode .entry-index .ulu-presence{
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-nav{display:flex;align-items:stretch;flex-direction:column;gap:10px}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) .tr-workspace-tabs,html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) .tr-workspace-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) .tr-workspace-actions button:first-child{color:#d5b9ff}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries-title{font:500 .84rem/1.3 var(--face,system-ui);letter-spacing:0;color:#a6a2af;margin:0 0 12px}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries{display:block;flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #new-entry,html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .import-panel{display:none}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .index-row{display:block;margin:0 0 3px}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .entry-link{display:block;background:transparent;border:0;padding:9px 10px;text-align:left;width:100%;margin:0;border-radius:6px!important}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .entry-link strong{font:400 .86rem/1.4 var(--face,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9c6cf}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .entry-link span,html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .pin-entry{display:none}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .entry-link:is(:hover,[aria-pressed=true]){background:#24212b}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .entry-link[aria-pressed=true] strong{color:#e1ccff}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-presence{
   flex:0 0 auto;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;margin:auto 0 0;padding:12px 0 3px;overflow:hidden;min-height:0;
 }
-html body.studio-page .ulu-mode .entry-index .ulu-presence>.panel-heading{display:none}
-html body.studio-page .ulu-mode .entry-index .ulu-intro{display:none}
-html body.studio-page .ulu-mode .entry-index .ulu-stage{
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-presence>.panel-heading{display:none}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-intro{display:none}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-stage{
   width:min(100%,clamp(165px,37.5dvh,345px));height:auto;max-height:none;aspect-ratio:1;margin:0;flex:none;background:transparent;
 }
-html body.studio-page .ulu-mode .entry-index .ulu-stage>:is(canvas,video){transform:none}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-stage>:is(canvas,video){transform:none}
 html body.studio-page .ulu-mode>.dialogue{
   grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:stretch;width:100%;max-width:none;min-height:0;min-width:0;margin:0;padding:0;background:#0d0d10;border:0;overflow:hidden;
 }
@@ -219,13 +219,13 @@ html body.studio-page #chat .voice-playback input:focus-visible~.voice-playback-
 
 /* Only private dialogue records can be deleted from the history list. */
 html body.studio-page #entries .tr-delete-dialogue{display:none}
-html body.studio-page .ulu-mode #entries .index-row{display:flex;align-items:center;gap:3px}
-html body.studio-page .ulu-mode #entries .entry-link{flex:1 1 0;min-width:0}
-html body.studio-page .ulu-mode #entries .tr-delete-dialogue{display:grid;place-items:center;flex:0 0 30px;height:30px;background:transparent;border:0;padding:5px;color:#a8a2b3;opacity:0;cursor:pointer}
-html body.studio-page .ulu-mode #entries .tr-delete-dialogue svg{width:15px;height:15px}
-html body.studio-page .ulu-mode #entries .index-row:is(:hover,:focus-within) .tr-delete-dialogue{opacity:1}
-html body.studio-page .ulu-mode #entries .tr-delete-dialogue:is(:hover,:focus-visible){color:#e6bcff;opacity:1}
-@media(hover:none),(pointer:coarse){html body.studio-page .ulu-mode #entries .tr-delete-dialogue{opacity:.8}}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .index-row{display:flex;align-items:center;gap:3px}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .entry-link{flex:1 1 0;min-width:0}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .tr-delete-dialogue{display:grid;place-items:center;flex:0 0 30px;height:30px;background:transparent;border:0;padding:5px;color:#a8a2b3;opacity:0;cursor:pointer}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .tr-delete-dialogue svg{width:15px;height:15px}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .index-row:is(:hover,:focus-within) .tr-delete-dialogue{opacity:1}
+html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .tr-delete-dialogue:is(:hover,:focus-visible){color:#e6bcff;opacity:1}
+@media(hover:none),(pointer:coarse){html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .tr-delete-dialogue{opacity:.8}}
 
 /* Private studio: integrated sidebar, with a compact character-led mobile header. */
 html body.studio-page:not(.studio-locked) .tr-studio-public{display:none!important}
@@ -238,10 +238,10 @@ html body.studio-page:not(.studio-locked) .studio-header.tr-workspace-header>.tr
 html body.studio-page .tr-workspace-home{display:inline-flex;align-items:center;gap:8px;color:#bcb8c6;text-decoration:none;font:500 .92rem/1.4 var(--face,system-ui);letter-spacing:0;padding:5px 0}
 html body.studio-page .tr-workspace-home:is(:hover,:focus-visible){color:#d5b9ff}
 html body.studio-page:not(.studio-locked) .studio-header.tr-workspace-header{flex-direction:column;align-items:stretch;gap:14px}
-html body.studio-page:not(.studio-locked) .ulu-mode .entry-index .tr-workspace-header{padding:18px 0 15px;margin-bottom:19px}
-html body.studio-page .ulu-mode .entry-index #entries{border-bottom:1px solid #2d2b34;padding-bottom:12px}
+html body.studio-page:not(.studio-locked) :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-header{padding:18px 0 15px;margin-bottom:19px}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries{border-bottom:1px solid #2d2b34;padding-bottom:12px}
 @media(min-width:821px){
-  html body.studio-page .ulu-mode>.entry-index{padding:0 20px 0 22px}
+  html body.studio-page :is(.ulu-mode>.entry-index,.tr-detached-sidebar){padding:0 20px 0 22px}
 }
 @media(max-width:820px){
   html body.studio-page:not(.studio-locked) main:has(#studio:not([hidden]) #notebook-view.ulu-mode:not([hidden]))>.tr-mobile-studio-head{
@@ -260,22 +260,22 @@ html body.studio-page .ulu-mode .entry-index #entries{border-bottom:1px solid #2
   html body.studio-page .tr-mobile-ulu-slot .ulu-presence>.panel-heading{display:flex;order:1;justify-content:center;margin:0;padding:0;border:0}
   html body.studio-page .tr-mobile-ulu-slot :is(.ulu-intro,#model){display:none!important}
   html body.studio-page .tr-mobile-ulu-slot #dialogue-title{font:600 .94rem/1.2 var(--face,system-ui);letter-spacing:0;color:#38234d;background:#e2caff;border:1px solid #e2caff;border-radius:4px;padding:4px 15px;margin:-5px 0 0;position:relative;z-index:1}
-  html body.studio-page .ulu-mode>.entry-index{
+  html body.studio-page :is(.ulu-mode>.entry-index,.tr-detached-sidebar){
     position:fixed;inset:0 auto 0 0;width:min(84vw,340px);height:100dvh;box-sizing:border-box;z-index:31;
     padding:max(8px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));background:#141218;border:0;border-right:1px solid #393640;
     transform:translateX(-104%);visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s linear .28s;overflow:hidden;
   }
-  html body.studio-page.tr-history-open .ulu-mode>.entry-index{transform:translateX(0);visibility:visible;pointer-events:auto;transition:transform .28s ease}
+  html body.studio-page.tr-history-open :is(.ulu-mode>.entry-index,.tr-detached-sidebar){transform:translateX(0);visibility:visible;pointer-events:auto;transition:transform .28s ease}
   html body.studio-page:not(.studio-locked) main:has(#studio:not([hidden]) #notebook-view.ulu-mode:not([hidden]))>.tr-history-backdrop{
     display:block;position:fixed;inset:0;z-index:30;background:#0009;border:0;border-radius:0;padding:0;margin:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s linear .28s;
   }
   html body.studio-page.tr-history-open main:has(#studio:not([hidden]) #notebook-view.ulu-mode:not([hidden]))>.tr-history-backdrop{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .28s ease}
-  html body.studio-page .ulu-mode .entry-index .tr-mobile-close{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;background:transparent;color:#c9b2ed;font:400 25px/1 var(--face,system-ui)}
-  html body.studio-page .ulu-mode .entry-index .tr-workspace-header{gap:12px;margin-bottom:16px}
-  html body.studio-page .ulu-mode .entry-index #entries{flex:0 1 auto;padding-bottom:16px}
-  html body.studio-page .ulu-mode .entry-index .tr-workspace-nav button{font-size:.88rem}
-  html body.studio-page .ulu-mode .entry-index #entries-title{font-size:.85rem}
-  html body.studio-page .ulu-mode #entries .entry-link{padding:12px 8px}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-close{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;background:transparent;color:#c9b2ed;font:400 25px/1 var(--face,system-ui)}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-header{gap:12px;margin-bottom:16px}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries{flex:0 1 auto;padding-bottom:16px}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-nav button{font-size:.88rem}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries-title{font-size:.85rem}
+  html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .entry-link{padding:12px 8px}
   html body.studio-page .ulu-mode #conversation,html body.studio-page .ulu-mode #conversation:not(:empty),html body.studio-page .ulu-mode #conversation:empty{
     padding:calc(clamp(112px,35vw,138px) + 35px + env(safe-area-inset-top)) 18px 28px;
     scroll-padding-top:calc(clamp(112px,35vw,138px) + 35px + env(safe-area-inset-top));
@@ -287,35 +287,35 @@ html body.studio-page .ulu-mode .entry-index #entries{border-bottom:1px solid #2
     html body.studio-page .ulu-mode #conversation,html body.studio-page .ulu-mode #conversation:not(:empty),html body.studio-page .ulu-mode #conversation:empty{padding-top:120px;scroll-padding-top:120px;mask-image:linear-gradient(to bottom,transparent 0,#000 115px,#000 calc(100% - 22px),transparent 100%)}
   }
 }
-@media(prefers-reduced-motion:reduce){html body.studio-page .ulu-mode>.entry-index,html body.studio-page .tr-history-backdrop{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html body.studio-page :is(.ulu-mode>.entry-index,.tr-detached-sidebar),html body.studio-page .tr-history-backdrop{transition:none!important}}
 
 /* Mobile sidebar hierarchy: navigation, scrolling chats, quiet exit/account footer. */
 html body.studio-page .tr-mobile-studio-title,html body.studio-page .tr-mobile-sidebar-footer{display:none}
 @media(max-width:820px){
   html body.studio-page .tr-mobile-ulu-slot #dialogue-title{box-sizing:border-box;min-width:82px;padding:4px 15px;text-align:center;border-radius:4px!important}
-  html body.studio-page .tr-mobile-studio-head .tr-history-toggle,html body.studio-page .ulu-mode .entry-index .tr-mobile-close{
+  html body.studio-page .tr-mobile-studio-head .tr-history-toggle,html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-close{
     display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;padding:10px;border:0!important;border-radius:50%!important;background:#24202c;color:#d9c2f6;box-shadow:none;
   }
-  html body.studio-page .tr-mobile-studio-head .tr-history-toggle svg,html body.studio-page .ulu-mode .entry-index .tr-mobile-close svg{width:24px;height:24px}
-  html body.studio-page .ulu-mode .entry-index .tr-mobile-close{background:transparent;color:#c5b5d8}
-  html body.studio-page .ulu-mode .entry-index .tr-mobile-close:is(:hover,:focus-visible),html body.studio-page .tr-mobile-studio-head .tr-history-toggle:is(:hover,:focus-visible){background:#30283b;color:#f0dfff}
-  html body.studio-page .ulu-mode .entry-index .tr-mobile-studio-title{display:block;color:#e5d2f9;font:600 1.15rem/1.3 var(--face,system-ui)}
-  html body.studio-page:not(.studio-locked) .ulu-mode .entry-index .tr-workspace-header{padding:10px 0 0;margin:0 0 23px;border:0;gap:14px}
-  html body.studio-page .ulu-mode .entry-index .tr-workspace-brand{align-items:center}
-  html body.studio-page .ulu-mode .entry-index .tr-workspace-nav{gap:14px}
-  html body.studio-page .ulu-mode .entry-index .tr-workspace-tabs{justify-content:flex-start;gap:clamp(12px,4vw,25px)}
-  html body.studio-page .ulu-mode .entry-index .tr-workspace-tabs button{min-height:44px;padding:5px 0;font-size:.88rem}
-  html body.studio-page .ulu-mode .entry-index .tr-workspace-actions{display:block}
-  html body.studio-page .ulu-mode .entry-index #new-dialogue{display:block;width:100%;text-align:left;min-height:42px;padding:9px 12px;border:0;border-radius:6px!important;background:#282135;color:#e3c9ff;font-weight:500}
-  html body.studio-page .ulu-mode .entry-index #new-dialogue:is(:hover,:focus-visible){background:#332840}
-  html body.studio-page .ulu-mode .entry-index #entries-title{font:500 .79rem/1.4 var(--face,system-ui);color:#a7a0b2;margin:0 0 8px}
-  html body.studio-page .ulu-mode .entry-index #entries{flex:1 1 0;min-height:0;border:0;padding:0 2px 6px 0}
-  html body.studio-page .ulu-mode #entries .entry-link{min-height:44px;padding:9px 8px}
-  html body.studio-page .ulu-mode .entry-index .tr-mobile-sidebar-footer{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;padding:12px 0 0;margin-top:8px}
-  html body.studio-page .ulu-mode .entry-index .tr-mobile-sidebar-footer .tr-workspace-home{font:400 .78rem/1.4 var(--face,system-ui);min-height:44px;color:#b8adca}
-  html body.studio-page .ulu-mode .entry-index .tr-mobile-sidebar-footer .tr-workspace-home span{display:none}
-  html body.studio-page .ulu-mode .entry-index .tr-mobile-sidebar-footer #logout{font:400 .78rem/1.4 var(--face,system-ui);min-height:44px;color:#a7a0b2;background:transparent;border:0;box-shadow:none;padding:5px 0}
-  html body.studio-page .ulu-mode .entry-index .tr-mobile-sidebar-footer :is(a,button):is(:hover,:focus-visible){color:#e5d2f9}
+  html body.studio-page .tr-mobile-studio-head .tr-history-toggle svg,html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-close svg{width:24px;height:24px}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-close{background:transparent;color:#c5b5d8}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-close:is(:hover,:focus-visible),html body.studio-page .tr-mobile-studio-head .tr-history-toggle:is(:hover,:focus-visible){background:#30283b;color:#f0dfff}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-studio-title{display:block;color:#e5d2f9;font:600 1.15rem/1.3 var(--face,system-ui)}
+  html body.studio-page:not(.studio-locked) :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-header{padding:10px 0 0;margin:0 0 23px;border:0;gap:14px}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-brand{align-items:center}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-nav{gap:14px}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-tabs{justify-content:flex-start;gap:clamp(12px,4vw,25px)}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-tabs button{min-height:44px;padding:5px 0;font-size:.88rem}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-workspace-actions{display:block}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #new-dialogue{display:block;width:100%;text-align:left;min-height:42px;padding:9px 12px;border:0;border-radius:6px!important;background:#282135;color:#e3c9ff;font-weight:500}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #new-dialogue:is(:hover,:focus-visible){background:#332840}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries-title{font:500 .79rem/1.4 var(--face,system-ui);color:#a7a0b2;margin:0 0 8px}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries{flex:1 1 0;min-height:0;border:0;padding:0 2px 6px 0}
+  html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .entry-link{min-height:44px;padding:9px 8px}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-sidebar-footer{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;padding:12px 0 0;margin-top:8px}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-sidebar-footer .tr-workspace-home{font:400 .78rem/1.4 var(--face,system-ui);min-height:44px;color:#b8adca}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-sidebar-footer .tr-workspace-home span{display:none}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-sidebar-footer #logout{font:400 .78rem/1.4 var(--face,system-ui);min-height:44px;color:#a7a0b2;background:transparent;border:0;box-shadow:none;padding:5px 0}
+  html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-sidebar-footer :is(a,button):is(:hover,:focus-visible){color:#e5d2f9}
 }
 
 /* Ulu conversations: softly rounded messages and compact, icon-first controls. */
@@ -412,3 +412,45 @@ html body.studio-page #chat #chat-image-files[hidden]{display:none!important}
 .tr-message-images{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 7px;max-width:100%}
 .tr-message-images img{display:block;width:clamp(74px,22vw,116px);height:clamp(74px,22vw,116px);max-width:100%;object-fit:contain;background:#19171d;border-radius:7px}
 @media(max-width:380px){html body.studio-page #chat .tr-response-modes button{padding-inline:6px;font-size:.7rem}}
+
+/* One Studio sidebar for dialogue, editing and published entries. */
+html body.studio-page .tr-mobile-section-title{display:none}
+html body.studio-page:not(.studio-locked) :is(.ulu-mode .entry-index,.tr-detached-sidebar) #studio-home-chat{
+  display:block;color:#e5d2f9;font:600 1.15rem/1.3 var(--face,system-ui);background:transparent;border:0;padding:0;min-height:44px;text-align:left;box-shadow:none;
+}
+html body.studio-page:not(.studio-locked) #studio-home-chat:is(:hover,:focus-visible){color:#f0dfff}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-sidebar-footer{
+  display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 0 0;margin-top:3px;
+}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-sidebar-footer .tr-workspace-home,
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-sidebar-footer #logout{
+  font:400 .78rem/1.4 var(--face,system-ui);min-height:40px;color:#b8adca;background:transparent;border:0;box-shadow:none;padding:5px 0;text-decoration:none;
+}
+html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .tr-mobile-sidebar-footer .tr-workspace-home span{display:none}
+html body.studio-page .tr-developer-control{
+  display:flex;flex:none;align-items:center;gap:8px;min-height:32px;margin:6px 0 0;color:#b8adca;font:400 .78rem/1.4 var(--face,system-ui);
+}
+html body.studio-page .tr-developer-control input{width:auto;margin:0;accent-color:#cdb4ef}
+html body.studio-page.tr-studio-section:not(.studio-locked) main:not([hidden]){width:100%;max-width:none;min-height:100dvh;padding:0!important}
+html body.studio-page #studio.tr-studio-content:not([hidden]){display:grid;grid-template-columns:clamp(280px,20vw,420px) minmax(0,1fr);align-items:start;min-height:100dvh}
+html body.studio-page #studio.tr-studio-content>section:not([hidden]){grid-column:2;grid-row:1;min-width:0;padding:16px clamp(14px,3vw,32px) 28px}
+html body.studio-page #studio.tr-studio-content #journal-view{max-width:1100px}
+@media(min-width:821px){
+  html body.studio-page #studio.tr-studio-content>.tr-detached-sidebar{position:sticky;top:0;height:100dvh;box-sizing:border-box}
+}
+@media(max-width:820px){
+  html body.studio-page.tr-studio-section:not(.studio-locked) main:not([hidden])>.tr-mobile-studio-head{
+    display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;justify-items:center;box-sizing:border-box;width:100%;padding:max(4px,env(safe-area-inset-top)) 12px 10px;position:sticky;top:0;z-index:5;background:#0f0f11;
+  }
+  html body.studio-page.tr-studio-section .tr-mobile-studio-head .tr-history-toggle{margin:0}
+  html body.studio-page.tr-studio-section .tr-mobile-section-title{display:block;color:#e5d2f9;font:600 1rem/1.2 var(--face,system-ui)}
+  html body.studio-page.tr-studio-section .tr-mobile-speaker-slot{visibility:hidden}
+  html body.studio-page.tr-studio-section:not(.studio-locked) main:not([hidden])>.tr-history-backdrop{
+    display:block;position:fixed;inset:0;z-index:30;background:#0009;border:0;border-radius:0;padding:0;margin:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s linear .28s;
+  }
+  html body.studio-page.tr-studio-section.tr-history-open:not(.studio-locked) main:not([hidden])>.tr-history-backdrop{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .28s ease}
+  html body.studio-page #studio.tr-studio-content:not([hidden]){display:block;min-height:0}
+  html body.studio-page #studio.tr-studio-content>section:not([hidden]){padding:10px 12px 32px;margin-top:0}
+  html body.studio-page.tr-studio-section.tr-history-open{overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){html body.studio-page .tr-detached-sidebar{transition:none!important}}
