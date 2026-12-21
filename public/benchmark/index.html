@@ -3,7 +3,7 @@
 <body><main><header><a href="/studio/">← Studio</a><h1>Model benchmark</h1><p>Thinking Rocks · Condition 0 · Independent, unmodified model responses</p></header>
 <section id="login" hidden><form id="login-form"><label>Studio password <input type="password" id="password" required autocomplete="current-password"></label><button>Sign in</button></form></section>
 <section id="lab" hidden>
-<div class="setup"><div><h2>Reference image</h2><p>The same image is sent with questions 1 and 2. Capture ulu’s idle pose or choose your own image.</p><button id="capture">Use ulu reference</button> <input id="upload" type="file" accept="image/*" aria-label="Upload reference image"><p id="image-status" aria-live="polite">No image selected.</p></div><img id="preview" alt="Selected reference" hidden></div>
+<div class="setup"><div><h2>Reference image</h2><p>The same image is sent with questions 1 and 2. Choose your own reference image.</p><input id="upload" type="file" accept="image/*" aria-label="Upload reference image"><p id="image-status" aria-live="polite">No image selected.</p></div><img id="preview" alt="Selected reference" hidden></div>
 <div class="toolbar"><label>Reasoning <select id="mode"><option value="false">Off · baseline</option><option value="true">On · research test</option></select></label><button id="run" disabled>Run all 10 questions (30 requests)</button><button id="stop" disabled>Stop</button><button id="reveal">Reveal models</button><button id="export" disabled>Export JSON</button></div>
 <p class="notice">Each request may use paid API quota. No conversation history, custom persona, web tools or voice. Responses are not saved to your chat history. Export the results before leaving.</p>
 <p id="progress" role="status"></p><div id="results"></div>
