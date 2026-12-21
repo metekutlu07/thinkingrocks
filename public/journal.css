@@ -387,5 +387,5 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-diary-tile h3{text-align:center}
 .tr-diary-tile-number{justify-content:center;text-align:center}
 @media(min-width:681px){
-  #research .tr-diary-heading,#research .tr-research-intro{text-align:center;margin-inline:auto}
+  #research .tr-diary-heading,#research .tr-research-intro{text-align:center;margin-left:auto!important;margin-right:auto!important}
 }
