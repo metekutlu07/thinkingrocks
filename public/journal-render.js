@@ -88,7 +88,7 @@ function terminalDocument(text,benchmark=false){
     if(trimmed==='Qwen:'||trimmed==='>>> Qwen:'||trimmed.startsWith("That's a great question")||trimmed.startsWith('>>> GPT:'))colour='answer'
     if(trimmed.startsWith('>>> Send a message'))colour='log'
     if(benchmark&&trimmed==='>>> Mete:'){if(seenQuestion){const rule=element('span','','tr-terminal-divider');rule.setAttribute('aria-hidden','true');pre.append(rule)}seenQuestion=true;colour='speaker-question'}
-    if(benchmark&&/^>>> (?:Qwen(?:4 Max|3\.7 Plus|3-VL Plus)(?: \(excerpt\))?|Qwen3-VL 4B \(13 December 2026\)|Ulu \(21 December 2026\)):$/.test(trimmed))colour='model'
+    if(benchmark&&/^>>> (?:Qwen(?:4 Max|3\.7 Plus|3-VL Plus)(?: \(excerpt\))?|Qwen3-VL 4B \(13 December 2026\)|Ulu(?: \(21 December 2026\))?):$/.test(trimmed))colour='model'
     if(benchmark&&/^\[(?:Requested answer length:)/.test(trimmed))colour='log'
     const span=element('span',line,'tr-terminal-'+colour);pre.append(span)
     if(benchmark&&colour==='model')colour='answer'
@@ -162,6 +162,9 @@ function benchmarkTranscripts(main){
 export function journalText(main,body){
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
+      if(part.trim()==='[gallery:ulu-vision-quartz]'){journalMedia(main,[{url:'/assets/diaries/entry009/quartz.jpeg',caption:'Quartz crystal cluster · Specimen photograph'}]);continue}
+      if(part.trim()==='[gallery:ulu-vision-micrograph]'){journalMedia(main,[{url:'/assets/diaries/entry009/micrograph.jpeg',caption:'Quartz-bearing rock · Polarized-light micrograph'}]);continue}
+      if(part.trim()==='[gallery:ulu-vision-chip]'){journalMedia(main,[{url:'/assets/diaries/entry009/chip.jpeg',caption:'LM1117 voltage regulator · Silicon die micrograph · [ZeptoBars](https://commons.wikimedia.org/wiki/File:LM1117-HD.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · Reduced-resolution reference'}]);continue}
       if(part.trim()==='[gallery:ulu-memory-layers]'){journalMemoryLayers(main);continue}
       if(part.trim()==='[gallery:ulu-memory-table]'){journalMemoryTable(main);continue}
       if(part.trim()==='[gallery:ulu-memory-operation]'){journalMemoryOperation(main);continue}
@@ -189,7 +192,7 @@ export function journalText(main,body){
       const figure=element('figure','','tr-journal-code-figure')
       const caption=label.trim()==='Local terminal exchange'?'Local terminal exchange with Qwen3-VL 4B via Ollama.':label.trim()==='ChatGPT commentary excerpt'?'Excerpt from ChatGPT’s analysis of the exchange.':label.trim()
       if(label.trim()==='Identity exchanges · 13 and 21 December 2026'){journalIdentityExchanges(main,text);offset=match.index+match[0].length;continue}
-      figure.append(terminalDocument(text,/^(?:Experiment 0[123] · Question|Selected exchanges with Qwen|Identity exchanges)/.test(caption)),journalCaption(caption));main.append(figure)
+      figure.append(terminalDocument(text,/^(?:Experiment 0[123] · Question|Selected exchanges with Qwen|Identity exchanges|Visual exchange with Ulu)/.test(caption)),journalCaption(caption));main.append(figure)
     }else if(type==='quote'){
       const figure=element('figure','','tr-journal-cited-quote')
       const block=element('blockquote',text);const caption=element('figcaption',label.trim())

@@ -1,6 +1,6 @@
 import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
 import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
-import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, publishEntry003, publishEntry004, refineEntry004, publishEntry005, reviseEntry005, measureEntry005, clarifyEntry005, publishEntry006, publishEntry007, reviseEntry007, publishEntry008, reviseEntry008, retireLegacyBodyEntry, journalEntryNumbers } from '../lib/journal.mjs'
+import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, publishEntry003, publishEntry004, refineEntry004, publishEntry005, reviseEntry005, measureEntry005, clarifyEntry005, publishEntry006, publishEntry007, reviseEntry007, publishEntry008, reviseEntry008, publishEntry009, retireLegacyBodyEntry, journalEntryNumbers } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
 import { buildUluContext } from '../lib/ulu-context.mjs'
@@ -156,6 +156,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           await reviseEntry007(store).catch(error=>console.error('Entry 007 revision:',error.message))
           await publishEntry008(store).catch(error=>console.error('Entry 008 publication:',error.message))
           await reviseEntry008(store).catch(error=>console.error('Entry 008 revision:',error.message))
+          await publishEntry009(store).catch(error=>console.error('Entry 009 publication:',error.message))
           const [posts,legacy]=await Promise.all([listJournal(store,'journal-public/',true),readEntries(store,'published/')])
           // Programmatic publication bypasses the Editor's indexing hook. Reconcile
           // the published diary records once, including any earlier revised text.
