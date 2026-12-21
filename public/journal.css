@@ -48,3 +48,5 @@ html body :is(#archive,#studio-diary-feed).tr-journal-feed{display:block;width:1
 .tr-journal-media.tr-journal-pair img{aspect-ratio:1/1;object-fit:contain;object-position:center;background:#101014}
 .tr-journal-media figcaption{font-size:.76rem;line-height:1.45;margin-top:8px;color:var(--muted,#aaa);text-align:left}
 @media(max-width:680px){.tr-journal-media.tr-journal-pair{gap:9px}.tr-journal-media figcaption{font-size:.73rem}}
+
+.tr-journal-media figcaption a{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}

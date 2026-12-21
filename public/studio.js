@@ -1,6 +1,6 @@
 import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
-import { createJournalEditor } from './journal-editor.js?v=8posts'
-import { renderJournalFeed } from './journal-feed.js?v=2pair'
+import { createJournalEditor } from './journal-editor.js?v=9references'
+import { renderJournalFeed } from './journal-feed.js?v=3captions'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
@@ -152,7 +152,7 @@ function arrangeWorkspace(){
   if(chatView&&mobileStudio.matches){
     if(uluPresence.parentElement!==mobileSlot)mobileSlot.append(uluPresence)
   }else if(chatView){
-    if(uluPresence.parentElement!==entrySidebar)entrySidebar.insertBefore(uluPresence,developerControl.closest('label'))
+    if(uluPresence.parentElement!==entrySidebar)entrySidebar.insertBefore(uluPresence,sidebarFooter)
   }else if(uluPresence.parentElement!==dialoguePanel.parentElement){
     dialoguePanel.before(uluPresence)
   }
@@ -747,8 +747,8 @@ get('logout').onclick = async () => {
     await api('logout', {})
     try{sessionStorage.removeItem('tr-ulu-entrance-seen');sessionStorage.removeItem('tr-ulu-last-entry')}catch{}
     dirty = false
-    journalEditor.reset();switchView(false)
-    if(document.body.dataset.shell==='true'){openEntry(blankEntry());entryIndex=[];publications.clear();sourceShelf.clear();renderSources();get('entries').replaceChildren();get('study-collection').replaceChildren();document.dispatchEvent(new Event('studio-signed-out'))}else location.reload()
+    journalEditor.reset();entryIndex=[];publications.clear();sourceShelf.clear();openEntry(blankEntry());
+    location.replace('/')
   } catch (error) { status(error.message) }
 }
 

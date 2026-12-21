@@ -13,13 +13,26 @@ export function journalArticle(post){
   article.append(side,main)
   return {article,main}
 }
+// Captions are plain text except for explicit HTTPS source links.
+function journalCaption(value){
+  const caption=element('figcaption')
+  const links=/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g
+  let offset=0
+  for(const match of value.matchAll(links)){
+    caption.append(document.createTextNode(value.slice(offset,match.index)))
+    const link=element('a',match[1]);link.href=match[2];link.target='_blank';link.rel='noopener noreferrer';caption.append(link)
+    offset=match.index+match[0].length
+  }
+  caption.append(document.createTextNode(value.slice(offset)))
+  return caption
+}
 export function journalMedia(main,images,imageLayout='stacked'){
   const gallery=element('div','','tr-journal-media'+(imageLayout==='paired'&&images?.length===2?' tr-journal-pair':''))
   for(const image of images||[]){
     const figure=element('figure'),pic=element('img')
-    pic.src=image.url;pic.alt=image.caption||'Research image';pic.loading='lazy'
+    pic.src=image.url;pic.alt=(image.caption||'Research image').replace(/\[([^\]]+)\]\(https:\/\/[^)]+\)/g,'$1');pic.loading='lazy'
     figure.append(pic)
-    if(image.caption)figure.append(element('figcaption',image.caption))
+    if(image.caption)figure.append(journalCaption(image.caption))
     gallery.append(figure)
   }
   if(gallery.childElementCount)main.append(gallery)

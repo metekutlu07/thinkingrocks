@@ -180,6 +180,17 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         return new Response(result.body,{headers:{...privateHeaders,'Content-Type':'text/event-stream; charset=utf-8'}})
       }
       if (path === '/api/session' && method === 'GET') return json(session)
+      // Only a fixed, credited reference is fetchable; never proxy arbitrary URLs.
+      if(path==='/api/journal-reference-image'&&method==='GET'){
+        if(url.searchParams.get('id')!=='signetics-ne558n')return json({error:'Unknown reference.'},404)
+        const response=await upstreamFetch('https://s.zeptobars.com/Segnetics-NE558N.jpg',{redirect:'error',signal:AbortSignal.any([request.signal,AbortSignal.timeout(15000)])})
+        if(!response.ok)return json({error:'Reference unavailable.'},502)
+        const declared=Number(response.headers.get('content-length')||0)
+        if(declared>4500000)return json({error:'Reference too large.'},413)
+        const bytes=new Uint8Array(await response.arrayBuffer())
+        if(bytes.length>4500000||bytes[0]!==255||bytes[1]!==216)return json({error:'Unsupported reference image.'},502)
+        return new Response(bytes,{headers:{...privateHeaders,'Content-Type':'image/jpeg'}})
+      }
       if (path === '/api/logout' && method === 'POST') {
         return json({}, 200, { 'Set-Cookie': sessionCookie('', 0, request) })
       }

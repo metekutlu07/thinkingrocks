@@ -1,5 +1,5 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts } from './journal-render.js?v=3pair'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts } from './journal-render.js?v=4captions'
 
 const revisions=new WeakMap();
 export async function renderJournalFeed(archive,{focusId}={}){
