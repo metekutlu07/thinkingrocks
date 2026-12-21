@@ -1,6 +1,6 @@
 import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
 import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
-import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001 } from '../lib/journal.mjs'
+import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, journalEntryNumbers } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
 import { buildUluContext } from '../lib/ulu-context.mjs'
@@ -86,8 +86,9 @@ async function readCollection(store, prefix, id) {
     return entry ? json(entry) : json({ error: 'Entry not found.' }, 404)
   }
   const entries = await readEntries(store, prefix)
+  const numbers=prefix==='published/'?await journalEntryNumbers(store,await listJournal(store,'journal-public/',true),entries):{}
   return json(entries.map(({ id, title, source, model, createdAt, updatedAt, entryDate, location, turns, images }) => ({
-    id, title, source, model, createdAt, updatedAt, entryDate, location,
+    id, title, source, model, createdAt, updatedAt, entryDate, location, ...(numbers[id]?{entryNumber:numbers[id]}:{}),
     imageCount: images?.length ?? 0, captions: images?.map(image => image.caption) ?? [],
     turnCount: turns.length,
     hasThinking: turns.some(turn => Boolean(turn.thinking))
@@ -138,7 +139,10 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           await reviseEntry000(store).catch(error=>console.error('Entry 000 revision:',error.message))
           await reviseDiaries001(store).catch(error=>console.error('Diary entry 001 revision:',error.message))
           await finalizeEntry001(store).catch(error=>console.error('Entry 001 final revision:',error.message))
-          return json(await listJournal(store,'journal-public/',true))
+          await polishEntry001(store).catch(error=>console.error('Entry 001 polish:',error.message))
+          const [posts,legacy]=await Promise.all([listJournal(store,'journal-public/',true),readEntries(store,'published/')])
+          const numbers=await journalEntryNumbers(store,posts,legacy)
+          return json(posts.map(p=>({...p,entryNumber:numbers[p.id]})))
         }
         if(!validId(id))return json({error:'Invalid post.'},400)
         const post=await store.get('journal-public/'+id,{type:'json'})
@@ -292,7 +296,8 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         }
         if(!validId(id))return json({error:'Invalid post.'},400)
         const post=await editableJournal(store,id)
-        return post?json(post):json({error:'Draft not found.'},404)
+        const numbers=await store.get('journal-settings/entry-numbers-v1',{type:'json'})||{}
+        return post?json({...post,entryNumber:numbers[id]}):json({error:'Draft not found.'},404)
       }
       if(path==='/api/journal'&&method==='POST'){
         const input=await body(request),store=await openStore(),id=input.id

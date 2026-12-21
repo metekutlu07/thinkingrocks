@@ -1,5 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
-import {journalGallery} from './journal-gallery.js?v=4selection'
+import {journalGallery} from './journal-gallery.js?v=5autoplay'
 import {element} from './transcript.js?v=messageimages1'
 export function journalDate(date,time){
   const d=new Date(date+'T00:00:00Z')
@@ -8,9 +8,14 @@ export function journalDate(date,time){
 }
 export function journalArticle(post){
   const article=element('article','','tr-journal-post'), side=element('aside','','tr-journal-date'), main=element('div','','tr-journal-content')
-  const time=element('time',journalDate(post.date,post.time));time.dateTime=post.date;side.append(time)
-  if(post.location)side.append(element('span',post.location))
-  main.append(element('h3',post.title))
+  const prefix=post.title?.match(/^Entry (\d+)\s*[·:–-]\s*/i)
+  const number=post.entryNumber||Number(prefix?.[1])||null
+  const entry=element('span',number?'Entry '+String(number).padStart(3,'0'):'','tr-journal-entry-number')
+  const metadata=element('div','','tr-journal-date-location')
+  const time=element('time',journalDate(post.date,post.time));time.dateTime=post.date;metadata.append(time)
+  if(post.location)metadata.append(element('span',post.location))
+  side.append(entry,metadata)
+  main.append(element('h3',prefix?post.title.slice(prefix[0].length):post.title))
   article.append(side,main)
   return {article,main}
 }

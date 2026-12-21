@@ -1,5 +1,5 @@
 import {api,element} from './transcript.js?v=messageimages1'
-import {renderJournalPost,revealJournal} from './journal-render.js?v=11selection'
+import {renderJournalPost,revealJournal} from './journal-render.js?v=12metadata'
 
 export function createJournalEditor(panel,{studyImage,onPublished}){
   panel.innerHTML=`
@@ -195,7 +195,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   })
   $('undo').onclick=()=>{if(undo===null)return;$('body').value=undo.body;$('highlights').value=undo.highlights;undo=null;mark()}
   $('preview').onclick=()=>run(async()=>{
-    const post=payload();post.title=post.title||'Untitled'
+    const post=payload();post.title=post.title||'Untitled';post.entryNumber=draft.entryNumber
     post.transcripts=post.includeTranscripts?await Promise.all(sourceIds.map(async id=>{if(id===draft.id&&draft.legacyTranscript)return draft.legacyTranscript;const r=await api('entries?id='+encodeURIComponent(id));return {title:r.title,model:r.model,turns:r.turns.map(({question,answer,model})=>({question,answer,model}))}})):[]
     $('previewContent').replaceChildren(renderJournalPost(post));$('previewPanel').hidden=false;revealJournal($('previewContent'));$('previewPanel').scrollIntoView({block:'start',behavior:'smooth'})
   })

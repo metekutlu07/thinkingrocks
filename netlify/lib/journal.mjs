@@ -1,4 +1,4 @@
-import {entry000Body,entry001Body,entry001FinalBody} from './entry000-revision.mjs'
+import {entry000Body,entry001Body,entry001FinalBody,entry001PolishedBody} from './entry000-revision.mjs'
 // Editorial drafts are independent of research records. Public snapshots never contain private notes or model reasoning.
 const idPattern=/^[a-f0-9-]{36}$/
 const tidy=(v,max,required=false)=>{
@@ -166,4 +166,37 @@ export async function finalizeEntry001(store){
   if(pub.body!==entry001FinalBody)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,revised,pub.publishedAt||now))
   await store.setJSON(key,{id,completedAt:now})
   return true
+}
+
+ 
+// Entry identity is independent of the title; preserve prior editorial source documents.
+export async function polishEntry001(store){
+  const key='journal-migrations/diaries-entry001-v3'
+  if(await store.get(key,{type:'json'}))return false
+  const prior=await store.get('journal-migrations/diaries-entry001-v2',{type:'json'})
+  if(!prior?.id)return false
+  const id=prior.id
+  const [draft,pub]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'})])
+  const valid=p=>p&&['Entry 001 · The Denial of the Body','The Denial of the Body'].includes(p.title)&&p.date==='2026-12-13'&&[entry001FinalBody,entry001PolishedBody].includes(p.body)
+  if(!valid(draft)||!valid(pub))return false
+  const now=new Date().toISOString(),revised={...draft,title:'The Denial of the Body',body:entry001PolishedBody,updatedAt:now}
+  await store.setJSON('journal-drafts/'+id,revised)
+  await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,revised,pub.publishedAt||now))
+  await store.setJSON(key,{id,completedAt:now})
+  return true
+}
+ 
+// Assign persistent entry numbers once, in chronological order, respecting the author's Entry 001.
+export async function journalEntryNumbers(store,editorial,legacy){
+  const key='journal-settings/entry-numbers-v1'
+  const registry=await store.get(key,{type:'json'})||{}
+  const numbers={...registry},first=await store.get('journal-migrations/diaries-entry001-v2',{type:'json'})
+  let changed=false
+  if(first?.id&&!numbers[first.id]&&!Object.values(numbers).includes(1)){numbers[first.id]=1;changed=true}
+  const published=[...editorial,...legacy.filter(p=>!editorial.some(j=>j.id===p.id))]
+  published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
+  let max=Math.max(0,...Object.values(numbers).filter(Number.isInteger))
+  for(const p of published)if(!numbers[p.id]){numbers[p.id]=++max;changed=true}
+  if(changed)await store.setJSON(key,numbers)
+  return numbers
 }

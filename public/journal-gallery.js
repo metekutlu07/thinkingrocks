@@ -55,7 +55,7 @@ const file=(n,thumb=false)=>root+String(n).padStart(2,'0')+(thumb?'-thumb':'')+'
 const sheets=new Set([4,10,12,13,17,20,48])
 const byId=new Map(studies.map(study=>[study[0],study]))
 // Original animation reference first, then the colour variations, then the purple series and remaining studies.
-const order=[47,32,35,39,37,38,40,41,42,46,49,50,51,1,29,31,34,36,44,45,16,23,25,27,28,14,15,22,11,18,8,7,2,9]
+const order=[47,32,35,39,37,38,40,41,42,46,49,50,51,1,29,31,34,36,44,45,16,23,25,27,28,9,2,7,8,18,11,15,14]
 const sheetOrder=[4,13,17,10,12,48]
 const animations=[['idle','Waiting'],['thinking','Thinking'],['speaking','Speaking'],['wave','Greeting'],['bored','Boredom'],['emergence','Emergence']]
 export function journalGallery(main){
@@ -97,10 +97,11 @@ export function journalGallery(main){
   group('Sprite sheets & expression studies',sheetOrder)
 
   const videoGrid=element('div','','tr-study-videos')
+  const videoObserver='IntersectionObserver' in window?new IntersectionObserver(entries=>{for(const entry of entries){const v=entry.target;if(entry.isIntersecting)v.play().catch(()=>{});else v.pause()}},{threshold:0.15}):null
   for(const [name,label] of animations){
     const figure=element('figure')
-    const video=element('video');video.src='/assets/ulu/'+name+'.mp4';video.controls=true;video.playsInline=true;video.muted=true;video.preload='metadata';video.setAttribute('aria-label',label)
-    video.addEventListener('play',()=>{for(const other of videoGrid.querySelectorAll('video'))if(other!==video)other.pause()})
+    const video=element('video');video.src='/assets/ulu/'+name+'.mp4';video.controls=true;video.playsInline=true;video.muted=true;video.defaultMuted=true;video.setAttribute('muted','');video.setAttribute('playsinline','');video.autoplay=true;video.loop=true;video.preload='auto';if(name!=='emergence')video.poster=file(47);video.setAttribute('aria-label',label)
+    videoObserver?.observe(video)
     figure.append(video,element('figcaption',label));videoGrid.append(figure)
   }
   const videoGroup=element('figure','','tr-study-group');videoGroup.append(videoGrid,element('figcaption','Animation studies','tr-study-group-caption'));section.append(videoGroup,dialog);main.append(section)

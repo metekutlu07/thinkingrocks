@@ -118,3 +118,12 @@ html body.archive-page #research #archive.tr-journal-feed{display:block!importan
 .tr-study-contact .tr-study-number{background:transparent;color:var(--muted,#aaa);padding:2px}
 .tr-study-contact .tr-study-videos{grid-template-columns:minmax(0,1fr);gap:22px}
 .tr-study-contact .tr-study-videos video{background:#000}
+
+/* Entry numbers and date share a quiet horizontal metadata row above the title. */
+.tr-journal-post{display:block;width:100%;max-width:730px;box-sizing:border-box;margin:0 auto;padding:32px 0}
+.tr-journal-post .tr-journal-date{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px;font-size:.81rem;line-height:1.4}
+.tr-journal-entry-number{flex:none;white-space:nowrap}
+.tr-journal-date-location{display:flex;justify-content:flex-end;align-items:baseline;gap:0;flex-wrap:wrap;text-align:right}
+.tr-journal-date-location span::before{content:'·';margin:0 .55em;color:inherit}
+.tr-journal-post .tr-journal-content{width:100%;max-width:730px}
+@media(max-width:680px){.tr-journal-post{padding:24px 0}.tr-journal-post .tr-journal-date{gap:8px;font-size:.75rem;margin-bottom:10px}.tr-journal-post .tr-journal-entry-number::before{content:none}}
