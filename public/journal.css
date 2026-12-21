@@ -1,5 +1,5 @@
 /* Continuous dated journal, using the existing Thinking Rocks typography and palette. */
-html body #archive.tr-journal-feed{display:block;width:100%;max-width:980px;margin:0 auto}
+html body :is(#archive,#studio-diary-feed).tr-journal-feed{display:block;width:100%;max-width:980px;margin:0 auto}
 .tr-journal-post{display:grid;grid-template-columns:145px minmax(0,1fr);gap:clamp(20px,4vw,48px);padding:38px 0;border-bottom:1px solid #ffffff25;text-align:left}
 .tr-journal-date{display:flex;flex-direction:column;gap:7px;color:var(--muted,#aaa);font: .85rem/1.5 var(--face,system-ui)}
 .tr-journal-content{min-width:0;max-width:730px}
@@ -40,3 +40,5 @@ html body #archive.tr-journal-feed{display:block;width:100%;max-width:980px;marg
 @media(max-width:680px){.tr-journal-post{grid-template-columns:1fr;gap:12px;padding:24px 0}.tr-journal-date{flex-direction:row;flex-wrap:wrap;gap:9px}.tr-journal-content h3{margin-bottom:12px}.tr-journal-editor-layout{grid-template-columns:1fr;gap:16px}.tr-journal-drafts{border-right:0;border-bottom:1px solid #ffffff25;padding:0 0 12px}.tr-journal-drafts [data-j=list]{max-height:160px;overflow:auto}.tr-journal-metadata{grid-template-columns:1fr 1fr}.tr-journal-metadata label:last-child{grid-column:1/-1}.tr-journal-editor-image{width:calc(50% - 6px)}}
 
 .tr-journal-highlights{margin:0 0 1.5rem;display:grid;gap:14px}.tr-journal-exchange{margin:0;padding:10px 0 10px 16px;border-left:2px solid #aa91c6;color:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.tr-journal-model{font-size:.78rem;color:var(--muted,#aaa);margin:0 0 6px}.tr-memory-control{display:flex;align-items:center;gap:8px;font-size:.85rem;margin:10px 0 0}.tr-memory-control input{width:auto;flex:none}#memory-status:empty{display:none}#journal-view .tr-journal-memory{flex-direction:row;align-items:center}#journal-view .tr-journal-memory input{width:auto;flex:none}
+
+#diaries-view[hidden]{display:none!important}#diaries-view{box-sizing:border-box;width:100%;max-width:1100px;margin:12px auto 48px;padding:0 12px}#diaries-view .tr-diary-heading{margin:0 auto 12px;max-width:980px;font:500 clamp(1.5rem,4vw,2.4rem)/1.2 var(--face,system-ui)}body.tr-studio-diaries .tr-studio-public,body.tr-studio-diaries .studio-intro{display:none!important}#studio-diary-feed .tr-journal-post{scroll-margin-top:18px}

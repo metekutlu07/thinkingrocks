@@ -1,4 +1,5 @@
-import { createJournalEditor } from './journal-editor.js?v=2'
+import { createJournalEditor } from './journal-editor.js?v=3'
+import { renderJournalFeed } from './journal-feed.js?v=1'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
@@ -277,7 +278,7 @@ function activate(session) {
   document.body.classList.remove('studio-locked');
   get('studio').hidden=false;arrangeWorkspace();
   void api('memory-sync',{}).then(()=>{get('memory-status').textContent='Saved research available'}).catch(()=>{get('memory-status').textContent='Memory sync unavailable; saved records are retained.'});
-  for(const id of ['logout','show-ulu','show-journal','new-dialogue']) get(id).hidden=false;
+  for(const id of ['logout','show-ulu','show-journal','show-diaries','new-dialogue']) get(id).hidden=false;
   if(returning){
     document.body.classList.remove('studio-emerging','studio-revealed');
     get('chat').inert=false;requestAnimationFrame(resizeQuestion);
@@ -470,23 +471,27 @@ function renderSources() {
   }
 }
 
-function switchView(collection, notebook = false, journalView = false) {
+function switchView(collection, notebook = false, journalView = false, diariesView = false, focusId) {
   if(journalEditor.busy)return
   
   document.body.classList.remove('show-ulu-settings')
-  if (collection||journalView) { voice.close(); narration.pause() }
+  if (collection||journalView||diariesView) { voice.close(); narration.pause() }
+  document.body.classList.toggle('tr-studio-diaries',diariesView)
+  get('diaries-view').hidden=!diariesView
+  get('show-diaries').setAttribute('aria-pressed',String(diariesView))
   get('journal-view').hidden=!journalView
   get('show-journal').setAttribute('aria-pressed',String(journalView))
   get('collection-view').hidden = !collection
-  get('notebook-view').hidden = collection||journalView
+  get('notebook-view').hidden = collection||journalView||diariesView
   
   get('notebook-view').classList.toggle('ulu-mode', !notebook)
   if(!collection&&!journalView&&notebook)setResearchMode(true)
-  get('show-ulu').setAttribute('aria-pressed', String(!collection&&!journalView))
+  get('show-ulu').setAttribute('aria-pressed', String(!collection&&!journalView&&!diariesView))
   
   setHistoryOpen(false);arrangeWorkspace();requestAnimationFrame(resizeQuestion);
   if (collection) renderStudies()
   if (journalView) journalEditor.open()
+  if (diariesView) void renderJournalFeed(get('studio-diary-feed'),{focusId})
 }
 
 async function renderStudies() {
@@ -529,7 +534,8 @@ async function renderStudies() {
   }
 }
 
-const journalEditor=createJournalEditor(get('journal-view'),{studyImage})
+const journalEditor=createJournalEditor(get('journal-view'),{studyImage,onPublished:id=>switchView(false,false,false,true,id)})
+get('show-diaries').onclick=()=>{if(!busy)switchView(false,false,false,true)}
 get('show-journal').onclick=()=>{if(!busy)switchView(false,false,true)}
 try{get('find-related').checked=localStorage.getItem('tr-research-memory')!=='off'}catch{}
 get('find-related').onchange=()=>{try{localStorage.setItem('tr-research-memory',get('find-related').checked?'on':'off')}catch{}};

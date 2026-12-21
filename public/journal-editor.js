@@ -1,7 +1,7 @@
 import {api,element} from './transcript.js?v=messageimages1'
 import {renderJournalPost} from './journal-render.js?v=2'
 
-export function createJournalEditor(panel,{studyImage}){
+export function createJournalEditor(panel,{studyImage,onPublished}){
   panel.innerHTML=`
     <div class="tr-journal-editor-head"><h2>Journal</h2><button type="button" data-j="new">New post</button></div>
     <div class="tr-journal-editor-layout"><aside class="tr-journal-drafts"><h3>Posts</h3><div data-j="list"></div></aside>
@@ -131,12 +131,16 @@ export function createJournalEditor(panel,{studyImage}){
     $('previewContent').replaceChildren(renderJournalPost(post));$('previewPanel').hidden=false;$('previewPanel').scrollIntoView({block:'start',behavior:'smooth'})
   })
   $('closePreview').onclick=()=>{$('previewPanel').hidden=true}
-  $('publish').onclick=()=>run(async()=>{
+  $('publish').onclick=async()=>{
+    let publishedId
+    await run(async()=>{
     if(!$('form').reportValidity())return
     if(!confirm('Publish this edited post on Appalachian Diaries?'+($('include').checked?' The full questions and answers of selected conversations will be public.':'')))return
     if(!await save())return
-    await api('journal-publication',{id:draft.id,publish:true});published=true;dirty=false;status('Published on Appalachian Diaries.');await refresh()
-  })
+    await api('journal-publication',{id:draft.id,publish:true});published=true;dirty=false;status('Published on Appalachian Diaries.');publishedId=draft.id;await refresh()
+    })
+    if(publishedId)onPublished?.(publishedId)
+  }
   $('unpublish').onclick=()=>run(async()=>{if(!confirm('Remove this post from the public journal?'))return;await api('journal-publication',{id:draft.id,publish:false});published=false;status('Unpublished. Private draft retained.');await refresh()})
   $('delete').onclick=()=>run(async()=>{if(!confirm('Permanently delete this private journal draft?'))return;await api('journal-delete',{id:draft.id});load();await refresh()})
   load()

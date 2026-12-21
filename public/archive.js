@@ -80,8 +80,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicMenu()});
 document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu();syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts } from './journal-render.js?v=2'
+import { renderJournalFeed } from './journal-feed.js?v=1'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";
@@ -272,41 +271,6 @@ previewBackground(bgIndex);
 // Its references and instrument are loaded only if that legacy panel is explicitly exposed.
 const legacyAtlas=document.getElementById('minerals');if(legacyAtlas&&!legacyAtlas.hidden){referenceGallery(document.querySelector('#reference-gallery'));void import('/mineral-atlas.js?v=5').then(m=>m.installMineralAtlas(legacyAtlas))}
 
-let journalFeedRevision=0;
-async function renderJournalFeed(){
-  const rev=++journalFeedRevision;
-  const archive=document.querySelector('#archive');if(!archive)return;
-  archive.classList.add('tr-journal-feed')
-  function observe(node,fn){
-    if('IntersectionObserver' in window){const obs=new IntersectionObserver(items=>{if(items.some(x=>x.isIntersecting)){obs.disconnect();void fn()}},{rootMargin:'350px'});obs.observe(node)}else void fn()
-  }
-  try{
-    const [journalResult,legacyResult]=await Promise.allSettled([api('journal-feed'),api('archive')])
-    if(rev!==journalFeedRevision)return;
-    archive.replaceChildren();
-    const journal=journalResult.status==='fulfilled'?journalResult.value:[]
-    const legacy=legacyResult.status==='fulfilled'?legacyResult.value:[]
-    const posts=[...journal.map(p=>({...p,editorial:true})),...legacy.map(p=>({...p,date:p.entryDate||p.createdAt.slice(0,10),time:'',editorial:false}))]
-    posts.sort((a,b)=>(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
-    for(const post of posts){
-      const {article,main}=journalArticle(post)
-      const media=element('div','','tr-journal-hydrate')
-      if(post.imageCount||!post.editorial)main.append(media)
-      if(post.editorial){journalHighlights(main,post.highlights);journalText(main,post.body)}
-      let request
-      const fetchPost=()=>request||(request=api((post.editorial?'journal-feed':'archive')+'?id='+encodeURIComponent(post.id)).catch(err=>{request=null;throw err}))
-      if(post.editorial){
-        if(post.imageCount)observe(article,async()=>{try{journalMedia(media,(await fetchPost()).images)}catch{media.textContent='Image unavailable. Refresh to retry.'}})
-        if(post.hasTranscripts)journalTranscripts(main,null,async()=>(await fetchPost()).transcripts)
-      }else{
-        const details=element('details','','tr-journal-transcript'),summary=element('summary','Read full entry'),content=element('div');details.append(summary,content);main.append(details);
-        observe(article,async()=>{try{const data=await fetchPost();journalMedia(media,data.images);journalText(media,data.notes);if(!data.turns?.length)details.hidden=true}catch{media.textContent='Entry unavailable. Refresh to retry.'}})
-        details.addEventListener('toggle',async()=>{if(!details.open||content.dataset.loaded)return;content.textContent='Loading…';try{const rendered=renderEntry(await fetchPost());rendered.querySelector('h2')?.remove();content.replaceChildren(rendered);content.dataset.loaded='true'}catch{content.textContent='Could not load entry. Close and reopen to retry.'}})
-      }
-      archive.append(article)
-    }
-    if(!posts.length)archive.append(element('p',journalResult.status==='rejected'&&legacyResult.status==='rejected'?'The journal is temporarily unavailable.':'The first entries will appear here as the research unfolds.','tr-diary-empty'))
-    else if(journalResult.status==='rejected'||legacyResult.status==='rejected')archive.append(element('p','Some entries are temporarily unavailable.','tr-diary-empty'))
-  }catch{if(rev===journalFeedRevision)archive.replaceChildren(element('p','The journal is temporarily unavailable.','tr-diary-empty'))}
-}
-void renderJournalFeed();document.addEventListener('public-access',()=>void renderJournalFeed());
+
+const refreshJournalFeed=()=>renderJournalFeed(document.querySelector('#archive'));
+void refreshJournalFeed();document.addEventListener('public-access',()=>void refreshJournalFeed());

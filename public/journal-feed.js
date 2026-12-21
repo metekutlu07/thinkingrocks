@@ -1,0 +1,42 @@
+import { api, element, renderEntry } from './transcript.js?v=messageimages1'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts } from './journal-render.js?v=2'
+
+const revisions=new WeakMap();
+export async function renderJournalFeed(archive,{focusId}={}){
+  if(!archive)return;
+  const rev=(revisions.get(archive)||0)+1;revisions.set(archive,rev);
+  archive.classList.add('tr-journal-feed')
+  function observe(node,fn){
+    if('IntersectionObserver' in window){const obs=new IntersectionObserver(items=>{if(items.some(x=>x.isIntersecting)){obs.disconnect();void fn()}},{rootMargin:'350px'});obs.observe(node)}else void fn()
+  }
+  try{
+    const [journalResult,legacyResult]=await Promise.allSettled([api('journal-feed'),api('archive')])
+    if(rev!==revisions.get(archive))return;
+    archive.replaceChildren();
+    const journal=journalResult.status==='fulfilled'?journalResult.value:[]
+    const legacy=legacyResult.status==='fulfilled'?legacyResult.value:[]
+    const posts=[...journal.map(p=>({...p,editorial:true})),...legacy.map(p=>({...p,date:p.entryDate||p.createdAt.slice(0,10),time:'',editorial:false}))]
+    posts.sort((a,b)=>(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
+    for(const post of posts){
+      const {article,main}=journalArticle(post)
+      article.dataset.postId=post.id
+      const media=element('div','','tr-journal-hydrate')
+      if(post.imageCount||!post.editorial)main.append(media)
+      if(post.editorial){journalHighlights(main,post.highlights);journalText(main,post.body)}
+      let request
+      const fetchPost=()=>request||(request=api((post.editorial?'journal-feed':'archive')+'?id='+encodeURIComponent(post.id)).catch(err=>{request=null;throw err}))
+      if(post.editorial){
+        if(post.imageCount)observe(article,async()=>{try{journalMedia(media,(await fetchPost()).images)}catch{media.textContent='Image unavailable. Refresh to retry.'}})
+        if(post.hasTranscripts)journalTranscripts(main,null,async()=>(await fetchPost()).transcripts)
+      }else{
+        const details=element('details','','tr-journal-transcript'),summary=element('summary','Read full entry'),content=element('div');details.append(summary,content);main.append(details);
+        observe(article,async()=>{try{const data=await fetchPost();journalMedia(media,data.images);journalText(media,data.notes);if(!data.turns?.length)details.hidden=true}catch{media.textContent='Entry unavailable. Refresh to retry.'}})
+        details.addEventListener('toggle',async()=>{if(!details.open||content.dataset.loaded)return;content.textContent='Loading…';try{const rendered=renderEntry(await fetchPost());rendered.querySelector('h2')?.remove();content.replaceChildren(rendered);content.dataset.loaded='true'}catch{content.textContent='Could not load entry. Close and reopen to retry.'}})
+      }
+      archive.append(article)
+    }
+    if(focusId){const article=[...archive.querySelectorAll('[data-post-id]')].find(a=>a.dataset.postId===focusId);if(article)article.scrollIntoView({block:'start',behavior:'smooth'})}
+    if(!posts.length)archive.append(element('p',journalResult.status==='rejected'&&legacyResult.status==='rejected'?'The journal is temporarily unavailable.':'The first entries will appear here as the research unfolds.','tr-diary-empty'))
+    else if(journalResult.status==='rejected'||legacyResult.status==='rejected')archive.append(element('p','Some entries are temporarily unavailable.','tr-diary-empty'))
+  }catch{if(rev===revisions.get(archive))archive.replaceChildren(element('p','The journal is temporarily unavailable.','tr-diary-empty'))}
+}
