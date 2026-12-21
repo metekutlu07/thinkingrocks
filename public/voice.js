@@ -1,3 +1,4 @@
+import { correctSpeechPronunciation } from './ulu-pronunciation.js?v=1'
 import {openPcmRecorder} from './recording-pcm.js?v=1'
 import { detectLocale } from './studio-language.js?v=1'
 const recognitionErrors = {
@@ -516,7 +517,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
         announce('Playback finished.')
         return
       }
-      const utterance = new browser.SpeechSynthesisUtterance(chunks[job.index++])
+      const utterance = new browser.SpeechSynthesisUtterance(correctSpeechPronunciation(chunks[job.index++],language))
       utterance.lang = language
       utterance.rate = 1.05
       if (voice) utterance.voice = voice
