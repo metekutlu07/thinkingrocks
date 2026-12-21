@@ -1,5 +1,5 @@
 // Temporary local benchmark. All timestamps are browser elapsed time, not provider metrics.
-export function createBenchmark(composer) {
+export function createBenchmark(composer,{enabled=false}={}) {
   const panel=document.createElement('aside')
   panel.className='tr-studio-benchmark'
   panel.hidden=true
@@ -8,6 +8,10 @@ export function createBenchmark(composer) {
   const header=document.createElement('div')
   header.className='tr-benchmark-heading'
   panel.append(header)
+  const dictation=document.createElement('div')
+  dictation.className='tr-benchmark-heading'
+  dictation.hidden=true
+  panel.append(dictation)
   const grid=document.createElement('div')
   grid.className='tr-benchmark-grid'
   panel.append(grid)
@@ -20,11 +24,17 @@ export function createBenchmark(composer) {
   let current=null
   function render(job){
     if(current!==job)return
-    panel.hidden=false
+    panel.hidden=!enabled
     header.textContent='Latency · '+job.mode+' · '+job.requests+' TTS '+(job.requests===1?'request':'requests')+(job.chars?' · '+job.chars+' chars':'')+(job.status?' · '+job.status:'')
     for(const [key,value] of values)value.textContent=job.times[key]===undefined?'–':(job.times[key]/1000).toFixed(2)+'s'
   }
   return {
+    recordDictation({mode,first,final}){
+      const seconds=value=>value==null?'–':(value/1000).toFixed(2)+'s'
+      dictation.textContent='STT · '+mode+' · First text '+seconds(first)+' · After stop '+seconds(final)
+      dictation.hidden=false
+      panel.hidden=!enabled
+    },
     begin(mode){
       const start=performance.now()
       const job={mode,requests:0,chars:0,status:'',times:{},
@@ -35,6 +45,6 @@ export function createBenchmark(composer) {
       }
       current=job;render(job);return job
     },
-    clear(){current=null;panel.hidden=true}
+    clear(){current=null;dictation.hidden=true;panel.hidden=true}
   }
 }
