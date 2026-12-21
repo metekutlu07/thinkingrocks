@@ -282,3 +282,16 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-voice-origin{background:#c8a9f3;z-index:1;opacity:.72}
 .tr-voice-relative .tr-voice-totals{grid-template-columns:1fr}
 .tr-voice-relative .tr-voice-totals strong{font-size:clamp(1.3rem,4vw,1.7rem)}
+
+/* Speech-processing architecture. */
+.tr-voice-flow{list-style:none;padding:0;margin:0 auto;width:min(100%,520px)}
+.tr-voice-flow-item{margin:0;padding:0}
+.tr-voice-flow-arrow{display:block;color:var(--muted,#aaa);text-align:center;line-height:1;height:28px;padding-top:5px;box-sizing:border-box;font-size:1.05rem}
+.tr-voice-flow-node{border:1px solid var(--tone);padding:12px 10px;text-align:center}
+.tr-voice-flow-node>strong{font-weight:500;font-size:.95rem;display:block;margin-bottom:8px}
+.tr-voice-flow-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tr-voice-flow-tools>div{display:grid;gap:4px;min-width:0}
+.tr-voice-flow-tools>div+div{border-left:1px solid #ffffff25}
+.tr-voice-flow-tools span{font-size:.67rem;color:var(--muted,#aaa)}
+.tr-voice-flow-tools b{font-size:.81rem;font-weight:400;overflow-wrap:anywhere}
+@media(max-width:680px){.tr-voice-flow-node{padding:10px 8px}.tr-voice-flow-node>strong{font-size:.88rem}.tr-voice-flow-tools b{font-size:.75rem}}

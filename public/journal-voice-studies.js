@@ -71,10 +71,35 @@ function renderTimeline(owner,{duration,scale,origin=0,axisTitle,ticks,trackData
  document.addEventListener('visibilitychange',schedule);motion.addEventListener('change',change);
  render();return ()=>{cancel();io.disconnect();document.removeEventListener('visibilitychange',schedule);motion.removeEventListener('change',change);chart.remove()};
 }
+function renderArchitecture(owner){
+ const figure=el('figure','tr-voice-figure tr-voice-architecture');
+ figure.append(el('h4','tr-voice-title','Anatomy of a conversation'));
+ const stages=[
+  ['Speech recognition','Whisper','Qwen ASR',palette[0]],
+  ['Language generation','Qwen (local)','Qwen (cloud)',palette[1]],
+  ['Voice synthesis','Kokoro','Qwen TTS',palette[2]],
+  ['Speech and facial animation','Ulu · queued audio','Ulu · PCM streaming',palette[3]]
+ ];
+ const flow=el('ol','tr-voice-flow');
+ stages.forEach(([label,local,studio,tone],i)=>{
+  const item=el('li','tr-voice-flow-item');
+  if(i){const arrow=el('span','tr-voice-flow-arrow','↓');arrow.setAttribute('aria-hidden','true');item.append(arrow)}
+  const node=el('div','tr-voice-flow-node');node.style.setProperty('--tone',tone);
+  node.append(el('strong','',label));
+  const tools=el('div','tr-voice-flow-tools');
+  for(const [name,value] of [['Local prototype',local],['Ulu Studio',studio]]){
+   const col=el('div');col.append(el('span','',name),el('b','',value));tools.append(col);
+  }
+  node.append(tools);item.append(node);flow.append(item);
+ });
+ figure.append(flow,el('figcaption','','Speech-processing architecture of the local prototype and Ulu Studio. The arrows indicate the sequence of operations; the timing studies below show their overlap.'));
+ owner.append(figure);
+}
 class VoiceStudies extends HTMLElement{
  connectedCallback(){
   if(this.cleanup)return;
   this.replaceChildren();
+  renderArchitecture(this);
   const current=el('figure','tr-voice-figure');
   current.append(el('h4','tr-voice-title','Ulu Studio · 21 December 2026'));
   const controls=el('div','tr-voice-tests'),body=el('div'),choices=[];
