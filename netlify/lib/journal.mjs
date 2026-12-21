@@ -200,3 +200,52 @@ export async function journalEntryNumbers(store,editorial,legacy){
   if(changed)await store.setJSON(key,numbers)
   return numbers
 }
+
+ // Group authorial prose by subject without altering archival quoted documents.
+ const paragraphJoins={
+  'The Denial of the Body':[
+   'The model speculates about its human interlocutor.',
+   'I subsequently submitted the conversation to ChatGPT for analysis.',
+   'First, the machine denies having a body.'
+  ],
+  'Giving a Rock a Face':[
+   'One reference is the Ulûñsû’ti,',
+   'The visual direction emerged through a prompt in ChatGPT',
+   'Five behavioural states were developed:'
+  ]
+ }
+ function refineJournalParagraphs(body,title){
+  // Only process prose between document blocks; preserve every byte of quoted evidence.
+  const blocks=/^\[(transcript|terminal|commentary|quote):[^\]\r\n]+\][ \t]*\r?\n[\s\S]*?^\[\/\1\][ \t]*(?:\r?\n|$)/gm
+  const joins=paragraphJoins[title]||[]
+  function prose(text){
+   for(const start of joins){
+    const target='\n\n'+start
+    text=text.replace(target,' '+start)
+   }
+   return text
+  }
+  let offset=0,result=''
+  for(const block of body.matchAll(blocks)){
+   result+=prose(body.slice(offset,block.index))+block[0];offset=block.index+block[0].length
+  }
+  return result+prose(body.slice(offset))
+ }
+ export async function refineDiaryProse(store){
+  const key='journal-migrations/diary-prose-v1'
+  if(await store.get(key,{type:'json'}))return false
+  const posts=await listJournal(store,'journal-public/',true)
+  const targets=posts.filter(p=>Object.hasOwn(paragraphJoins,p.title))
+  if(targets.length!==2)return false
+  for(const post of targets){
+   const [draft,pub]=await Promise.all([store.get('journal-drafts/'+post.id,{type:'json'}),store.get('journal-public/'+post.id,{type:'json'})])
+   if(!pub||!draft||draft.title!==pub.title)return false
+   const now=new Date().toISOString()
+   for(const [prefix,record] of [['journal-drafts/',draft],['journal-public/',pub]]){
+    const body=refineJournalParagraphs(record.body,record.title)
+    if(body!==record.body)await store.setJSON(prefix+post.id,{...record,body,updatedAt:now})
+   }
+  }
+  await store.setJSON(key,{completedAt:new Date().toISOString()})
+  return true
+ }

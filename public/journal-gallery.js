@@ -55,12 +55,12 @@ const file=(n,thumb=false)=>root+String(n).padStart(2,'0')+(thumb?'-thumb':'')+'
 const sheets=new Set([4,10,12,13,17,20,48])
 const byId=new Map(studies.map(study=>[study[0],study]))
 // Original animation reference first, then the colour variations, then the purple series and remaining studies.
-const mineralNames=Object.freeze({"32":"Frosted quartz","35":"Champagne quartz","37":"Blue topaz","38":"Amazonite","39":"Citrine","40":"Rose quartz","41":"Rhodochrosite","42":"Malachite","46":"Fluorite","47":"Amethyst","49":"Turquoise","50":"Peridot","51":"Orange calcite"})
-const mineralOrder=[47,32,35,39,37,38,40,41,42,46,49,50,51]
-const amethystOrder=[1,29,31,34,36,44,45,16,23,25,27,28,9]
-const rutileOrder=[2,7,8,18,11,15,14]
+const studyNames=Object.freeze({"1":"Selected form","2":"Rutilated quartz","4":"Speaking sprites","7":"Human form","8":"Compact crystal","9":"Early mineral-world concept","10":"Expression studies","11":"Facial features","12":"Violet expressions","13":"Character design","14":"Needle inclusions","15":"Mineral forms","16":"App icon","17":"Expression sheet","18":"Cheerful expression","23":"Open gesture","25":"Curiosity","27":"Surprise","28":"Greeting","29":"Faceted body","31":"Frontal pose","32":"Frosted quartz","34":"Upward gaze","35":"Champagne quartz","36":"Playful expression","37":"Blue topaz","38":"Amazonite","39":"Citrine","40":"Rose quartz","41":"Rhodochrosite","42":"Malachite","44":"Tall crystals","45":"Pink quartz cluster","46":"Fluorite","47":"Amethyst","48":"Blue-green expressions","49":"Turquoise","50":"Peridot","51":"Orange calcite"})
+const mineralOrder=[47,32,35,39,37,38,40,41,42,46,49,50,51,2,45]
+const amethystOrder=[1,29,31,34,36,44,16,23,25,27,28]
+const rutileOrder=[7,8,18,11,15,14]
 const sheetOrder=[4,13,17,10,12,48]
-const animations=[['idle','Waiting'],['thinking','Thinking'],['speaking','Speaking'],['wave','Greeting'],['bored','Boredom'],['emergence','Emergence']]
+const animations=[['idle','When Ulu waits'],['thinking','When Ulu thinks'],['speaking','When Ulu speaks'],['wave','When Ulu says hello'],['bored','When Ulu is bored'],['emergence','When Ulu emerges']]
 export function journalGallery(main){
   const section=element('div','','tr-study-gallery tr-study-contact')
   const dialog=element('dialog','','tr-study-dialog')
@@ -75,32 +75,48 @@ export function journalGallery(main){
   const full=element('a','Open full image');full.target='_blank';full.rel='noopener noreferrer'
   bar.append(full,close);controls.append(prev,caption,next);dialog.append(bar,pic,controls)
   dialog.setAttribute('aria-label','Character study image viewer')
-  const all=[...mineralOrder,...amethystOrder,...rutileOrder,...sheetOrder]
+  const all=[...mineralOrder,...amethystOrder,9,...rutileOrder,...sheetOrder]
   let selected=0
   function select(index){
     selected=(index+all.length)%all.length
-    const n=all[selected],label=mineralNames[n]||byId.get(n)[1]
-    pic.src=file(n);pic.alt=label;caption.textContent=String(n).padStart(2,'0')+' · '+label;full.href=file(n)
+    const n=all[selected],label=studyNames[n]||byId.get(n)[1]
+    pic.src=file(n);pic.alt=label;caption.textContent=label;full.href=file(n)
   }
-  close.onclick=()=>dialog.close()
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
+  let closing=false
+  function openViewer(){
+    if(dialog.open)return
+    closing=false;dialog.showModal()
+    if(reduceMotion)dialog.classList.add('tr-study-visible')
+    else requestAnimationFrame(()=>requestAnimationFrame(()=>{if(dialog.open&&!closing)dialog.classList.add('tr-study-visible')}))
+  }
+  function closeViewer(){
+    if(!dialog.open||closing)return
+    closing=true;dialog.classList.remove('tr-study-visible')
+    if(reduceMotion){dialog.close();return}
+    setTimeout(()=>{if(dialog.open&&closing)dialog.close()},240)
+  }
+  dialog.addEventListener('close',()=>{closing=false;dialog.classList.remove('tr-study-visible')})
+  dialog.addEventListener('cancel',e=>{e.preventDefault();closeViewer()})
+  close.onclick=closeViewer
   prev.onclick=()=>select(selected-1);next.onclick=()=>select(selected+1)
   dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowLeft'?-1:1))}})
-  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()})
-  function group(label,ids,{names=false,caption:description=label}={}){
+  dialog.addEventListener('click',e=>{if(e.target===dialog)closeViewer()})
+  function group(label,ids,{caption:description=label,single=false}={}){
     const fig=element('figure','','tr-study-group')
     const grid=element('div','','tr-study-thumbs');grid.setAttribute('aria-label',label)
     for(const n of ids){
-      const name=names?mineralNames[n]:byId.get(n)[1],b=element('button','','tr-study-tile');b.type='button';b.setAttribute('aria-label','Study '+n+': '+name)
+      const name=studyNames[n]||byId.get(n)[1],b=element('button','','tr-study-tile');b.type='button';b.setAttribute('aria-label',name)
       const img=element('img');img.src=file(n,n!==9);img.alt=name;img.loading='lazy';img.decoding='async'
-      const number=element('span',String(n).padStart(2,'0'),'tr-study-number')
-      b.append(img,number);if(names||n===9){b.append(element('span',name,'tr-study-name'));b.classList.add('tr-study-named')}
+      b.append(img);if(!single){b.append(element('span',name,'tr-study-name'));b.classList.add('tr-study-named')}
       if(n===9)b.classList.add('tr-study-landscape')
-      b.onclick=()=>{select(all.indexOf(n));if(!dialog.open)dialog.showModal()};grid.append(b)
+      b.onclick=()=>{select(all.indexOf(n));openViewer()};grid.append(b)
     }
     fig.append(grid,element('figcaption',description,'tr-study-group-caption'));section.append(fig)
   }
-  group('Mineral-inspired characters',mineralOrder,{names:true,caption:'Mineral-inspired characters generated through successive iterations with ChatGPT, Gemini and Doubao.'})
+  group('Mineral-inspired characters',mineralOrder,{caption:'Mineral-inspired characters generated through successive iterations with ChatGPT, Gemini and Doubao.'})
   group('Amethyst studies',amethystOrder)
+  group('Early mineral-world concept',[9],{single:true,caption:'Early mineral-world concept, inspired by Pixar animation.'})
   group('Rutilated quartz studies',rutileOrder)
   group('Sprite sheets and expressions',sheetOrder,{caption:'Sprite sheets and expressions · ChatGPT'})
 

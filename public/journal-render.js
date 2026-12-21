@@ -1,5 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
-import {journalGallery} from './journal-gallery.js?v=6families'
+import {journalGallery} from './journal-gallery.js?v=7labels'
 import {element} from './transcript.js?v=messageimages1'
 export function journalDate(date,time){
   const d=new Date(date+'T00:00:00Z')
@@ -117,7 +117,9 @@ export function journalText(main,body){
     prose(input.slice(offset,match.index))
     const [_,type,label,value]=match, text=value.trim()
     if(type==='terminal'){
-      main.append(terminalDocument(text))
+      const figure=element('figure','','tr-journal-code-figure')
+      const caption=label.trim()==='Local terminal exchange'?'Local terminal exchange with Qwen3-VL 4B via Ollama.':label.trim()==='ChatGPT commentary excerpt'?'Excerpt from ChatGPT’s analysis of the exchange.':label.trim()
+      figure.append(terminalDocument(text),journalCaption(caption));main.append(figure)
     }else if(type==='quote'){
       const figure=element('figure','','tr-journal-cited-quote')
       const block=element('blockquote',text);const caption=element('figcaption',label.trim())
