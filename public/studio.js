@@ -1,12 +1,12 @@
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
-import { createVoiceControls } from './voice.js?v=voicefix9'
+import { createVoiceControls } from './voice.js?v=live10'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
-import { createBenchmark } from './studio-benchmark.js?v=2'
+import { createBenchmark } from './studio-benchmark.js?v=3'
 import { createRecordingWave } from './studio-wave.js?v=4'
 
 const get = id => document.getElementById(id)
@@ -26,7 +26,7 @@ const mobileStudio = matchMedia('(max-width:820px)');
 createUlu()
 let deviceSpeaking = false
 const spokenAudio = get('spoken-reply')
-const benchmark=createBenchmark(get('chat'))
+const benchmark=createBenchmark(get('chat'),{enabled:new URLSearchParams(location.search).get('benchmark')==='1'})
 const recordingWave=createRecordingWave(get('recording-controls').querySelector('.tr-recording-wave'))
 let replyTiming=null, speechTiming=null
 spokenAudio.addEventListener('playing',()=>{if(!spokenAudio.hidden&&!narration.progressiveActive)speechTiming?.mark('voice started')})
@@ -45,6 +45,7 @@ const voice = createVoiceControls({
   },
   onSound: active=>{get('recording-controls').dataset.sound=String(active);recordingWave.sound(active)},
   onLevel: value=>recordingWave.level(value),
+  onTranscription: timing=>benchmark.recordDictation(timing),
   mic: get('voice-mic'), play: get('voice-play'), stop: get('voice-stop'), autoplay: get('voice-autoplay'),
   locale: get('voice-locale'), question: get('question'), send: get('send-question'),
   toolbar: get('voice-toolbar'), announce: text => { get('voice-status').textContent = text }
