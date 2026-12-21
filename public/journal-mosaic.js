@@ -1,5 +1,5 @@
 import {element} from './transcript.js?v=messageimages1'
-import {createDiaryOrganism,createDiaryAmbient} from './journal-organisms.js?v=3'
+import {createDiaryOrganism,createDiaryAmbient} from './journal-organisms.js?v=4'
 const num=p=>String(p.entryNumber||0).padStart(3,'0')
 const title=p=>p.title.replace(/^Entry \d+\s*[·:–-]\s*/i,'')
 export const diaryURL=p=>'/appalachian-diaries'+(p?'?entry='+num(p):'')
@@ -11,11 +11,26 @@ class DiaryLife extends HTMLElement{
   if(this.cleanup)return;
   const canvas=element('canvas');this.append(canvas);
   const number=Number(this.dataset.entry)||1,ambient=this.hasAttribute('data-ambient'),organism=ambient?createDiaryAmbient(Number(this.dataset.ambient),canvas):createDiaryOrganism(number,canvas);
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');let timer,visible=false;
-  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden)timer=setInterval(()=>organism.tick(),ambient?250:125);else if(motion.matches)organism.reset()};
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');let timer,visible=false,raf;
+  // Quantize the canvas origin to the actual scrollable background lattice.
+  // Native canvas pixels then map one-to-one to whole CSS grid cells.
+  const root=this.closest('#research');
+  const snap=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
+    if(!root||!this.isConnected)return;
+    const step=parseFloat(getComputedStyle(root).getPropertyValue('--diary-grid'));
+    if(!step)return;
+    canvas.style.transform='';
+    const a=canvas.getBoundingClientRect(),b=root.getBoundingClientRect();
+    const x=a.left-b.left-root.clientLeft+root.scrollLeft,y=a.top-b.top-root.clientTop+root.scrollTop;
+    canvas.style.transform='translate('+ (Math.round(x/step)*step-x)+'px,'+(Math.round(y/step)*step-y)+'px)';
+  })};
+  const resize=new ResizeObserver(snap);resize.observe(this);if(root)resize.observe(root);
+  snap();document.fonts?.ready.then(()=>{if(this.isConnected)snap()});
+  const cadence=ambient?360+Number(this.dataset.ambient)*37:210+(number%7)*19;
+  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden)timer=setInterval(()=>organism.tick(),cadence);else if(motion.matches)organism.reset()};
   const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});io.observe(this);
   motion.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
-  this.cleanup=()=>{clearInterval(timer);io.disconnect();motion.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync);this.replaceChildren();this.cleanup=null}
+  this.cleanup=()=>{clearInterval(timer);cancelAnimationFrame(raf);resize.disconnect();io.disconnect();motion.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync);this.replaceChildren();this.cleanup=null}
  }
  disconnectedCallback(){this.cleanup?.()}
 }
