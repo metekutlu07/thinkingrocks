@@ -1,13 +1,13 @@
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
-import { createVoiceControls } from './voice.js?v=live10'
+import { createVoiceControls } from './voice.js?v=live11wave'
 import { referenceGallery } from './collection.js'
 import { api, element, renderTurn } from './transcript.js'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
 import { createBenchmark } from './studio-benchmark.js?v=3'
-import { createRecordingWave } from './studio-wave.js?v=4'
+import { createRecordingWave } from './studio-wave.js?v=5'
 
 const get = id => document.getElementById(id)
 const status = text => { get('status').textContent = text }
