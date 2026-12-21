@@ -151,7 +151,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
     job.retryTimer=browser.setTimeout(()=>beginRecognition(job),180)
     return true
   }
-  let preferRecording = !Recognition && canRecord
+  let preferRecording = canRecord
   const now=()=>browser.performance?.now?.()??Date.now()
   function reportTranscription(job,mode){
     const ended=now();onTranscription({mode,first:job.firstResultAt==null?null:job.firstResultAt-job.startedAt,final:job.stoppedAt==null?null:ended-job.stoppedAt})
@@ -421,7 +421,7 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       cancelRecorded()
       if(error.name==='NotAllowedError'||error.name==='SecurityError')announce('Microphone access denied. Allow microphone access in your browser’s site settings, then try again.')
       else if(error.name==='NotFoundError'||error.name==='NotReadableError')announce('No usable microphone. Check the selected input device and other apps using it.')
-      else {console.warn('Ulu recorder startup failed:',stage,error.name,error.message);if(Recognition){preferRecording=false;toggleDictation();if(dictation)announce('Trying browser dictation. Live waveform is unavailable in this mode.')}else announce('Could not start '+stage+' ('+(error.name||'unknown error')+'). Tap the microphone to retry.')}
+      else {console.warn('Ulu recorder startup failed:',stage,error.name,error.message);if(Recognition){preferRecording=false;toggleDictation();if(dictation)announce('Trying browser dictation.')}else announce('Could not start '+stage+' ('+(error.name||'unknown error')+'). Tap the microphone to retry.')}
     }
   }
 
@@ -451,7 +451,8 @@ export function createVoiceControls({ browser = globalThis, mic, play, stop, aut
       return
     }
     if (!Recognition || busy) return
-    // Prefer live interim results; keep direct capture as a fallback if recognition fails.
+    // Browser dictation is a one-session fallback; retry Qwen capture next time.
+    preferRecording=canRecord
     stopSpeaking()
     const job = { original: question.value, previousLocale:spokenLocale, initial: question.value.trimEnd(), language: locale.value, segments: [], parts: [], emptyRestarts: 0, startedAt:now() }
     dictation = job
