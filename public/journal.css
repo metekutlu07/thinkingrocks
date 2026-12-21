@@ -1,0 +1,40 @@
+/* Continuous dated journal, using the existing Thinking Rocks typography and palette. */
+html body #archive.tr-journal-feed{display:block;width:100%;max-width:980px;margin:0 auto}
+.tr-journal-post{display:grid;grid-template-columns:145px minmax(0,1fr);gap:clamp(20px,4vw,48px);padding:38px 0;border-bottom:1px solid #ffffff25;text-align:left}
+.tr-journal-date{display:flex;flex-direction:column;gap:7px;color:var(--muted,#aaa);font: .85rem/1.5 var(--face,system-ui)}
+.tr-journal-content{min-width:0;max-width:730px}
+.tr-journal-content h3{margin:0 0 18px;font:500 clamp(1.35rem,3vw,2rem)/1.2 var(--face,system-ui);letter-spacing:-.02em;color:inherit}
+.tr-journal-media{display:grid;gap:18px;margin:0 0 18px;grid-template-columns:minmax(0,1fr)}
+.tr-journal-media figure{margin:0;min-width:0}
+.tr-journal-media img{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;object-position:left;background:#0e0d10}
+.tr-journal-media figcaption{font-size:.82rem;color:var(--muted,#aaa);margin-top:7px;line-height:1.45;overflow-wrap:anywhere}
+.tr-journal-content .tr-journal-paragraph{font:400 1rem/1.75 var(--face,system-ui);white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 1em;text-align:left}
+.tr-journal-transcript{margin-top:20px;border-top:1px solid #ffffff25;padding:12px 0 0;text-align:left}
+.tr-journal-transcript summary{cursor:pointer;color:var(--muted,#b4a1cf);font-size:.85rem}
+.tr-journal-transcript h4{margin:18px 0 10px}
+.tr-journal-question{font-weight:600;white-space:pre-wrap;margin:18px 0 6px}
+.tr-journal-answer{white-space:pre-wrap;line-height:1.6;margin:0 0 16px}
+#journal-view{max-width:1100px;width:100%;margin:12px auto 48px;padding:0 12px;box-sizing:border-box}
+#journal-view[hidden],#journal-view [hidden]{display:none!important}
+.tr-journal-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
+.tr-journal-editor-head h2,.tr-journal-editor-head h3{margin:0}
+.tr-journal-editor-layout{display:grid;grid-template-columns:minmax(155px,220px) minmax(0,1fr);gap:28px;align-items:start}
+.tr-journal-drafts{min-width:0;border-right:1px solid #ffffff25;padding-right:16px}
+.tr-journal-draft{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;gap:5px;margin:5px 0;overflow-wrap:anywhere}
+.tr-journal-editor-main{min-width:0}
+#journal-view form{display:flex;flex-direction:column;gap:16px;margin:0}
+#journal-view form>label,.tr-journal-metadata label{display:flex;flex-direction:column;gap:6px;min-width:0}
+#journal-view :is(input:not([type=checkbox]),textarea){box-sizing:border-box;width:100%;min-width:0;max-width:100%;font-size:16px}
+.tr-journal-metadata{display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px}
+.tr-journal-editor-images{display:flex;flex-wrap:wrap;gap:12px}
+.tr-journal-editor-image{display:grid;gap:5px;width:min(180px,100%);min-width:0}
+.tr-journal-editor-image img{width:100%;height:130px;object-fit:contain;background:#151317}
+.tr-journal-editor-images:empty{display:none}
+.tr-journal-sources{border:1px solid #ffffff25;padding:12px}
+.tr-journal-sources summary{cursor:pointer}
+.tr-journal-sources [data-j=sources]{max-height:240px;overflow:auto;margin:8px 0}
+.tr-journal-source{display:flex;gap:9px;align-items:flex-start;margin:8px 0}
+.tr-journal-source input,.tr-journal-sources input[type=checkbox]{width:auto;flex:none}
+.tr-journal-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tr-journal-preview{margin:24px 0;padding:16px;border:1px solid #ffffff25}
+@media(max-width:680px){.tr-journal-post{grid-template-columns:1fr;gap:12px;padding:24px 0}.tr-journal-date{flex-direction:row;flex-wrap:wrap;gap:9px}.tr-journal-content h3{margin-bottom:12px}.tr-journal-editor-layout{grid-template-columns:1fr;gap:16px}.tr-journal-drafts{border-right:0;border-bottom:1px solid #ffffff25;padding:0 0 12px}.tr-journal-drafts [data-j=list]{max-height:160px;overflow:auto}.tr-journal-metadata{grid-template-columns:1fr 1fr}.tr-journal-metadata label:last-child{grid-column:1/-1}.tr-journal-editor-image{width:calc(50% - 6px)}}

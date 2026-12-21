@@ -80,7 +80,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicMenu()});
 document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu();syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { api, element, renderEntry } from './transcript.js'
+import { api, element, renderEntry } from './transcript.js?v=messageimages1'
+import { journalArticle,journalMedia,journalText,journalTranscripts } from './journal-render.js?v=1'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";
@@ -271,33 +272,41 @@ previewBackground(bgIndex);
 // Its references and instrument are loaded only if that legacy panel is explicitly exposed.
 const legacyAtlas=document.getElementById('minerals');if(legacyAtlas&&!legacyAtlas.hidden){referenceGallery(document.querySelector('#reference-gallery'));void import('/mineral-atlas.js?v=5').then(m=>m.installMineralAtlas(legacyAtlas))}
 
-void (async()=>{const archive = document.querySelector('#archive');
-const diaryDate=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat(document.documentElement.lang||'en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)};
-try {
-  const entries = await api('archive');
-  for (const entry of entries) {
-    const article=element('article','','tr-diary-card'+(entry.imageCount>1?' tr-diary-multiple':'')+(entry.imageCount?' tr-diary-visual':''));
-    const details=element('details'), summary=element('summary'), cover=element('div','','tr-diary-cover'), info=element('div','','tr-diary-info');
-    cover.hidden=true;
-    const date=diaryDate(entry.entryDate||entry.createdAt);
-    const kind=entry.turnCount?'AI dialogue':entry.imageCount>1?'Image collection':entry.imageCount?'Photograph / image':'Field note';
-    const meta=element('p',[date,entry.location,kind].filter(Boolean).join(' · '),'tr-diary-meta');
-    const excerpt=element('p','','tr-diary-excerpt');excerpt.hidden=true;
-    info.append(meta,element('h3',entry.title),excerpt);
-    summary.append(cover,info);
-    const content=element('div','','tr-diary-content');
-    details.append(summary,content);article.append(details);archive.append(article);
-    let response, fetched=false;
-    const fetchEntry=()=>response||(response=api('archive?id='+encodeURIComponent(entry.id)).catch(e=>{response=null;throw e}));
-    const hydrate=async()=>{if(fetched)return;try{const data=await fetchEntry();if(fetched)return;fetched=true;
-      for(const image of (data.images||[]).slice(0,3)){const picture=element('img');picture.src=image.url;picture.alt=image.caption||'Study image';picture.loading='lazy';cover.append(picture)}
-      cover.hidden=!cover.childElementCount;
-      const preview=(data.notes||data.turns?.[0]?.question||'').trim();if(preview){excerpt.textContent=preview.length>230?preview.slice(0,227)+'…':preview;excerpt.hidden=false}
-    }catch{}};
-    if('IntersectionObserver' in window){const obs=new IntersectionObserver(items=>{if(items.some(x=>x.isIntersecting)){obs.disconnect();void hydrate()}},{rootMargin:'250px'});obs.observe(article)}else void hydrate();
-    details.addEventListener('toggle',async()=>{if(!details.open||content.dataset.loaded==='true')return;content.textContent='Loading entry…';
-      try{const data=await fetchEntry();const rendered=renderEntry(data);rendered.querySelector('h2')?.remove();content.replaceChildren(rendered);content.dataset.loaded='true';article.classList.add('tr-diary-open')}catch{content.textContent='This entry could not be opened.'}});
-    details.addEventListener('toggle',()=>article.classList.toggle('tr-diary-open',details.open));
+let journalFeedRevision=0;
+async function renderJournalFeed(){
+  const rev=++journalFeedRevision;
+  const archive=document.querySelector('#archive');if(!archive)return;
+  archive.classList.add('tr-journal-feed')
+  function observe(node,fn){
+    if('IntersectionObserver' in window){const obs=new IntersectionObserver(items=>{if(items.some(x=>x.isIntersecting)){obs.disconnect();void fn()}},{rootMargin:'350px'});obs.observe(node)}else void fn()
   }
-  if(!entries.length)archive.append(element('p','The first entries will appear here as the research unfolds.','tr-diary-empty'));
-} catch {archive.append(element('p','The archive is temporarily unavailable.','tr-diary-empty'))}})();
+  try{
+    const [journalResult,legacyResult]=await Promise.allSettled([api('journal-feed'),api('archive')])
+    if(rev!==journalFeedRevision)return;
+    archive.replaceChildren();
+    const journal=journalResult.status==='fulfilled'?journalResult.value:[]
+    const legacy=legacyResult.status==='fulfilled'?legacyResult.value:[]
+    const posts=[...journal.map(p=>({...p,editorial:true})),...legacy.map(p=>({...p,date:p.entryDate||p.createdAt.slice(0,10),time:'',editorial:false}))]
+    posts.sort((a,b)=>(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
+    for(const post of posts){
+      const {article,main}=journalArticle(post)
+      const media=element('div','','tr-journal-hydrate')
+      if(post.imageCount||!post.editorial)main.append(media)
+      if(post.editorial)journalText(main,post.body)
+      let request
+      const fetchPost=()=>request||(request=api((post.editorial?'journal-feed':'archive')+'?id='+encodeURIComponent(post.id)).catch(err=>{request=null;throw err}))
+      if(post.editorial){
+        if(post.imageCount)observe(article,async()=>{try{journalMedia(media,(await fetchPost()).images)}catch{media.textContent='Image unavailable. Refresh to retry.'}})
+        if(post.hasTranscripts)journalTranscripts(main,null,async()=>(await fetchPost()).transcripts)
+      }else{
+        const details=element('details','','tr-journal-transcript'),summary=element('summary','Read full entry'),content=element('div');details.append(summary,content);main.append(details);
+        observe(article,async()=>{try{const data=await fetchPost();journalMedia(media,data.images);journalText(media,data.notes);if(!data.turns?.length)details.hidden=true}catch{media.textContent='Entry unavailable. Refresh to retry.'}})
+        details.addEventListener('toggle',async()=>{if(!details.open||content.dataset.loaded)return;content.textContent='Loading…';try{const rendered=renderEntry(await fetchPost());rendered.querySelector('h2')?.remove();content.replaceChildren(rendered);content.dataset.loaded='true'}catch{content.textContent='Could not load entry. Close and reopen to retry.'}})
+      }
+      archive.append(article)
+    }
+    if(!posts.length)archive.append(element('p',journalResult.status==='rejected'&&legacyResult.status==='rejected'?'The journal is temporarily unavailable.':'The first entries will appear here as the research unfolds.','tr-diary-empty'))
+    else if(journalResult.status==='rejected'||legacyResult.status==='rejected')archive.append(element('p','Some entries are temporarily unavailable.','tr-diary-empty'))
+  }catch{if(rev===journalFeedRevision)archive.replaceChildren(element('p','The journal is temporarily unavailable.','tr-diary-empty'))}
+}
+void renderJournalFeed();document.addEventListener('public-access',()=>void renderJournalFeed());

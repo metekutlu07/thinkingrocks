@@ -1,0 +1,55 @@
+// Safe rendering for both the public feed and the private preview.
+import {element} from './transcript.js?v=messageimages1'
+export function journalDate(date,time){
+  const d=new Date(date+'T00:00:00Z')
+  const label=Number.isNaN(d.getTime())?date:new Intl.DateTimeFormat(document.documentElement.lang||'en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)
+  return [label,time].filter(Boolean).join(' · ')
+}
+export function journalArticle(post){
+  const article=element('article','','tr-journal-post'), side=element('aside','','tr-journal-date'), main=element('div','','tr-journal-content')
+  side.append(element('time',journalDate(post.date,post.time)))
+  if(post.location)side.append(element('span',post.location))
+  main.append(element('h3',post.title))
+  article.append(side,main)
+  return {article,main}
+}
+export function journalMedia(main,images){
+  const gallery=element('div','','tr-journal-media')
+  for(const image of images||[]){
+    const figure=element('figure'),pic=element('img')
+    pic.src=image.url;pic.alt=image.caption||'Research image';pic.loading='lazy'
+    figure.append(pic)
+    if(image.caption)figure.append(element('figcaption',image.caption))
+    gallery.append(figure)
+  }
+  if(gallery.childElementCount)main.append(gallery)
+}
+export function journalText(main,body){
+  for(const part of (body||'').split(/\n\s*\n/).filter(p=>p.trim()))main.append(element('p',part,'tr-journal-paragraph'))
+}
+export function journalTranscripts(main,transcripts,load){
+  if(!load&&!transcripts?.length)return
+  const details=element('details','','tr-journal-transcript'),summary=element('summary','Read full transcript'),content=element('div')
+  details.append(summary,content);main.append(details)
+  let loaded=false
+  async function fill(){
+    if(!details.open||loaded)return
+    loaded=true;content.textContent='Loading transcript…'
+    try{const items=load?await load():transcripts;content.replaceChildren()
+      for(const entry of items||[]){
+        content.append(element('h4',entry.title))
+        for(const turn of entry.turns||[]){
+          const q=element('p',turn.question,'tr-journal-question'),a=element('p',turn.answer,'tr-journal-answer')
+          content.append(q,a)
+        }
+      }
+      if(!content.childElementCount)content.textContent='No dialogue transcript.'
+    }catch{loaded=false;content.textContent='Could not load transcript. Close and reopen to retry.'}
+  }
+  details.addEventListener('toggle',fill)
+}
+export function renderJournalPost(post){
+  const {article,main}=journalArticle(post)
+  journalMedia(main,post.images);journalText(main,post.body);journalTranscripts(main,post.transcripts)
+  return article
+}
