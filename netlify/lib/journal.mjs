@@ -83,3 +83,21 @@ export function checkedHighlights(turns,raw){
   }
   return out.join('\n\n')
 }
+
+// One-time editorial publication requested by the author. Never publish other drafts.
+export async function publishEntry000(store){
+  const key='journal-migrations/entry000-publication-v1'
+  if(await store.get(key,{type:'json'}))return false
+  const candidates=(await listJournal(store,'journal-drafts/')).filter(p=>p.title==='The Denial of the Body'&&p.date==='2026-12-13'&&p.location==='Paris')
+  if(candidates.length!==1)return false
+  const id=candidates[0].id
+  const draft=await store.get('journal-drafts/'+id,{type:'json'})
+  if(!draft||draft.body?.length!==7591||!draft.body.startsWith("On 13 December 2026, I ran Alibaba's Qwen3-VL 4B model locally through Ollama")||
+    !draft.body.includes('[transcript:Read full transcript · Qwen3-VL 4B]')||
+    !draft.body.endsWith('The full commentary has not yet been recovered.\n[/transcript]')||
+    draft.images?.length!==0||draft.sourceIds?.length!==0||draft.includeTranscripts||draft.highlights)return false
+  const current=await store.get('journal-public/'+id,{type:'json'})
+  if(!current)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,draft,new Date().toISOString()))
+  await store.setJSON(key,{id,completedAt:new Date().toISOString()})
+  return true
+}

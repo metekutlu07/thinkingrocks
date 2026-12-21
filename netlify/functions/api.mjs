@@ -1,6 +1,6 @@
 import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
 import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
-import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights } from '../lib/journal.mjs'
+import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000 } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
 import { buildUluContext } from '../lib/ulu-context.mjs'
@@ -133,7 +133,10 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
       }
       if(path==='/api/journal-feed'&&method==='GET'){
         const store=await openStore(),id=url.searchParams.get('id')
-        if(id===null)return json(await listJournal(store,'journal-public/',true))
+        if(id===null){
+          await publishEntry000(store).catch(error=>console.error('Entry 000 publication migration:',error.message))
+          return json(await listJournal(store,'journal-public/',true))
+        }
         if(!validId(id))return json({error:'Invalid post.'},400)
         const post=await store.get('journal-public/'+id,{type:'json'})
         return post?json(post):json({error:'Post not found.'},404)
