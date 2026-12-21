@@ -1,4 +1,5 @@
-import {entry008Body} from './entry008.mjs'
+import {refreshJournalMemory} from './research-memory.mjs'
+import {entry008Body,entry008RevisedBody} from './entry008.mjs'
 import {entry007Body,entry007RevisedBody} from './entry007.mjs'
 import {entry006Body,entry006RevisedBody,entry006FinalBody} from './entry006.mjs'
 import {entry000Body,entry001Body,entry001FinalBody,entry001PolishedBody} from './entry000-revision.mjs'
@@ -497,7 +498,7 @@ export async function reviseEntry007(store){
 export async function publishEntry008(store){
  const key='journal-migrations/memory-entry008-v1',id='20c6f4a8-1493-4f4e-9af0-202612210008';
  if(await store.get(key,{type:'json'}))return false;
- const title='Giving a Rock a Memory',body=entry008Body;
+ const title='Giving a Rock a Memory',body=entry008RevisedBody;
  const [draft,pub,posts]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/')]);
  if(posts.some(p=>p.id!==id&&p.title===title))return false;
  if((draft&&(draft.title!==title||draft.body!==body))||(pub&&(pub.title!==title||pub.body!==body)))return false;
@@ -505,5 +506,16 @@ export async function publishEntry008(store){
  const entry=draft||{id,title,body,highlights:'',date:'2026-12-21',time:'',location:'Paris',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
  if(!draft)await store.setJSON('journal-drafts/'+id,entry);
  if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
+ await store.setJSON(key,{id,completedAt:now});return true;
+}
+
+export async function reviseEntry008(store){
+ const key='journal-migrations/memory-entry008-v2',id='20c6f4a8-1493-4f4e-9af0-202612210008';
+ if(await store.get(key,{type:'json'}))return false;
+ const records=await Promise.all(['journal-drafts/','journal-public/'].map(async prefix=>({prefix,post:await store.get(prefix+id,{type:'json'})})));
+ if(records.every(({post})=>!post)||records.some(({post})=>post&&(post.title!=='Giving a Rock a Memory'||![entry008Body,entry008RevisedBody].includes(post.body))))return false;
+ const now=new Date().toISOString();
+ for(const {prefix,post} of records)if(post&&post.body!==entry008RevisedBody)await store.setJSON(prefix+id,{...post,body:entry008RevisedBody,updatedAt:now});
+ await refreshJournalMemory(store,id);
  await store.setJSON(key,{id,completedAt:now});return true;
 }
