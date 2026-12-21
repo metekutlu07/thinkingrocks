@@ -1,4 +1,4 @@
-import { createJournalEditor } from './journal-editor.js?v=1'
+import { createJournalEditor } from './journal-editor.js?v=2'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
@@ -276,7 +276,8 @@ function activate(session) {
   try{returning=sessionStorage.getItem('tr-ulu-entrance-seen')==='1';sessionStorage.setItem('tr-ulu-entrance-seen','1')}catch{}
   document.body.classList.remove('studio-locked');
   get('studio').hidden=false;arrangeWorkspace();
-  for(const id of ['logout','show-ulu','show-notebook','show-collection','show-journal','new-dialogue']) get(id).hidden=false;
+  void api('memory-sync',{}).then(()=>{get('memory-status').textContent='Saved research available'}).catch(()=>{get('memory-status').textContent='Memory sync unavailable; saved records are retained.'});
+  for(const id of ['logout','show-ulu','show-journal','new-dialogue']) get(id).hidden=false;
   if(returning){
     document.body.classList.remove('studio-emerging','studio-revealed');
     get('chat').inert=false;requestAnimationFrame(resizeQuestion);
@@ -478,11 +479,11 @@ function switchView(collection, notebook = false, journalView = false) {
   get('show-journal').setAttribute('aria-pressed',String(journalView))
   get('collection-view').hidden = !collection
   get('notebook-view').hidden = collection||journalView
-  get('show-collection').setAttribute('aria-pressed', String(collection))
+  
   get('notebook-view').classList.toggle('ulu-mode', !notebook)
-  if(!collection)setResearchMode(notebook)
-  get('show-ulu').setAttribute('aria-pressed', String(!collection && !notebook&&!journalView))
-  get('show-notebook').setAttribute('aria-pressed', String(!collection && notebook&&!journalView))
+  if(!collection&&!journalView&&notebook)setResearchMode(true)
+  get('show-ulu').setAttribute('aria-pressed', String(!collection&&!journalView))
+  
   setHistoryOpen(false);arrangeWorkspace();requestAnimationFrame(resizeQuestion);
   if (collection) renderStudies()
   if (journalView) journalEditor.open()
@@ -530,9 +531,11 @@ async function renderStudies() {
 
 const journalEditor=createJournalEditor(get('journal-view'),{studyImage})
 get('show-journal').onclick=()=>{if(!busy)switchView(false,false,true)}
+try{get('find-related').checked=localStorage.getItem('tr-research-memory')!=='off'}catch{}
+get('find-related').onchange=()=>{try{localStorage.setItem('tr-research-memory',get('find-related').checked?'on':'off')}catch{}};
 get('show-ulu').onclick = () => {if(!busy)switchView(false)}
-get('show-notebook').onclick = () => {if(!busy)switchView(false,true)}
-get('show-collection').onclick = () => {if(!busy)switchView(true)}
+
+
 get('collection-search').oninput = () => { shownStudies = 4; renderStudies() }
 get('more-studies').onclick = () => { shownStudies += 4; renderStudies() }
 referenceGallery(get('studio-references'), addSource)
@@ -742,7 +745,7 @@ get('chat').onsubmit = async event => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         question, previous, material, sourceIds: [...sourceShelf.keys()],
-        findRelated: !chatMode&&get('find-related').checked, excludeId: material ? active.id : undefined,
+        findRelated: get('find-related').checked, excludeId: active.id,
         researchMode: !chatMode
       })
     })
@@ -768,7 +771,7 @@ get('chat').onsubmit = async event => {
     try {
       turn.consulted = JSON.parse(decodeURIComponent(response.headers.get('X-Archive-Context') || '%5B%5D'))
     } catch { turn.consulted = [] }
-    if (turn.consulted.length) {
+    if (turn.consulted.length && !chatMode) {
       row.article.append(element('p', turn.consulted.map((title, index) => '[S' + (index + 1) + '] ' + title).join(' · '), 'meta consulted'))
     }
     if (!active.model) active.model = turn.model

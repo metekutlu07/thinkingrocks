@@ -24,6 +24,12 @@ export function journalMedia(main,images){
   }
   if(gallery.childElementCount)main.append(gallery)
 }
+export function journalHighlights(main,highlights){
+  if(!highlights?.trim())return
+  const group=element('div','','tr-journal-highlights')
+  for(const part of highlights.split(/\n\s*\n/).filter(p=>p.trim()))group.append(element('blockquote',part,'tr-journal-exchange'))
+  main.append(group)
+}
 export function journalText(main,body){
   for(const part of (body||'').split(/\n\s*\n/).filter(p=>p.trim()))main.append(element('p',part,'tr-journal-paragraph'))
 }
@@ -40,7 +46,7 @@ export function journalTranscripts(main,transcripts,load){
         content.append(element('h4',entry.title))
         for(const turn of entry.turns||[]){
           const q=element('p',turn.question,'tr-journal-question'),a=element('p',turn.answer,'tr-journal-answer')
-          content.append(q,a)
+          content.append(q);if(turn.model||entry.model)content.append(element('p',turn.model||entry.model,'tr-journal-model'));content.append(a)
         }
       }
       if(!content.childElementCount)content.textContent='No dialogue transcript.'
@@ -50,6 +56,6 @@ export function journalTranscripts(main,transcripts,load){
 }
 export function renderJournalPost(post){
   const {article,main}=journalArticle(post)
-  journalMedia(main,post.images);journalText(main,post.body);journalTranscripts(main,post.transcripts)
+  journalMedia(main,post.images);journalHighlights(main,post.highlights);journalText(main,post.body);journalTranscripts(main,post.transcripts)
   return article
 }

@@ -81,7 +81,7 @@ document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu()
 
 import { referenceGallery } from './collection.js'
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalText,journalTranscripts } from './journal-render.js?v=1'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts } from './journal-render.js?v=2'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";
@@ -292,7 +292,7 @@ async function renderJournalFeed(){
       const {article,main}=journalArticle(post)
       const media=element('div','','tr-journal-hydrate')
       if(post.imageCount||!post.editorial)main.append(media)
-      if(post.editorial)journalText(main,post.body)
+      if(post.editorial){journalHighlights(main,post.highlights);journalText(main,post.body)}
       let request
       const fetchPost=()=>request||(request=api((post.editorial?'journal-feed':'archive')+'?id='+encodeURIComponent(post.id)).catch(err=>{request=null;throw err}))
       if(post.editorial){
