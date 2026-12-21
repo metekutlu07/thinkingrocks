@@ -28,7 +28,27 @@ const studies=[
   [5,'Amethyst and citrine characters'],
   [6,'Crystal characters in a mineral landscape'],
   [3,'Crystal canyon exploration'],
-  [9,'Additional mineral characters']
+  [9,'Additional mineral characters'],
+  [29,"Amethyst character, faceted body"],
+  [31,"Amethyst character, frontal expression"],
+  [34,"Amethyst character, upward gaze"],
+  [36,"Amethyst character, playful expression"],
+  [44,"Amethyst character, tall crystal terminations"],
+  [47,"Amethyst character, broad crystal silhouette"],
+  [32,"White crystalline character"],
+  [35,"Pale golden crystal character"],
+  [39,"Golden crystal character"],
+  [37,"Blue crystalline character"],
+  [38,"Cyan layered mineral character"],
+  [40,"Pale rose crystal character"],
+  [41,"Pink crystal character"],
+  [45,"Pink clustered crystal character"],
+  [42,"Dark blue-green mineral creature"],
+  [46,"Green and violet crystalline character"],
+  [48,"Blue-green character expression sheet"],
+  [49,"Turquoise mineral character"],
+  [50,"Green mineral character"],
+  [51,"Orange mineral character"]
 ]
 const file=(n,thumb=false)=>root+String(n).padStart(2,'0')+(thumb?'-thumb':'')+'.webp'
 export function journalGallery(main){

@@ -1,3 +1,4 @@
+import {entry000Body} from './entry000-revision.mjs'
 // Editorial drafts are independent of research records. Public snapshots never contain private notes or model reasoning.
 const idPattern=/^[a-f0-9-]{36}$/
 const tidy=(v,max,required=false)=>{
@@ -99,5 +100,23 @@ export async function publishEntry000(store){
   const current=await store.get('journal-public/'+id,{type:'json'})
   if(!current)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,draft,new Date().toISOString()))
   await store.setJSON(key,{id,completedAt:new Date().toISOString()})
+  return true
+}
+
+export async function reviseEntry000(store){
+  const key='journal-migrations/entry000-revision-v2'
+  if(await store.get(key,{type:'json'}))return false
+  const prior=await store.get('journal-migrations/entry000-publication-v1',{type:'json'})
+  if(!prior?.id)return false
+  const id=prior.id
+  const [draft,pub]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'})])
+  if(!draft||!pub||draft.title!=='The Denial of the Body'||draft.date!=='2026-12-13'||draft.body!==pub.body||draft.images?.length!==0||draft.includeTranscripts||draft.sourceIds?.length!==0||draft.highlights)return false
+  if(draft.body===entry000Body){await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true}
+  if(draft.body?.length!==7591||!draft.body.endsWith('The full commentary has not yet been recovered.\n[/transcript]'))return false
+  const now=new Date().toISOString(), revised={...draft,body:entry000Body,updatedAt:now}
+  const snapshot=await publicJournalSnapshot(store,revised,pub.publishedAt||now)
+  await store.setJSON('journal-drafts/'+id,revised)
+  await store.setJSON('journal-public/'+id,snapshot)
+  await store.setJSON(key,{id,completedAt:now})
   return true
 }

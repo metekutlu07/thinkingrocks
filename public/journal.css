@@ -74,3 +74,15 @@ html body :is(#archive,#studio-diary-feed).tr-journal-feed{display:block;width:1
 
 /* Expandable archival transcripts preserve the original terminal output and wrap on phones. */
 .tr-journal-document{margin:16px 0 0;padding-top:12px}.tr-journal-document summary{min-height:44px;display:list-item;padding:10px 0;box-sizing:border-box}.tr-journal-document-text{margin:8px 0 0;padding:16px;background:#ffffff06;border:1px solid #ffffff20;border-radius:4px;font:400 .82rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;text-align:left;color:inherit}@media(max-width:680px){.tr-journal-document-text{padding:10px;font-size:.78rem}}
+
+/* Terminal excerpts use restrained amethyst and neutral grey, with no imitation browser chrome. */
+.tr-journal-terminal{display:block;box-sizing:border-box;min-width:0;width:100%;margin:0 0 22px;padding:clamp(12px,2.4vw,20px);background:#101014;border:1px solid #ffffff20;border-radius:4px;color:#eeebf1;font:400 .85rem/1.65 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;tab-size:2}
+.tr-terminal-log{color:#a29ca9}.tr-terminal-question{color:#f4f0f7;font-weight:600}.tr-terminal-thinking{color:#c6a9ec}.tr-terminal-done{color:#9486aa}.tr-terminal-answer{color:#eeebf1}
+.tr-journal-document .tr-journal-terminal{margin:8px 0 0}
+.tr-journal-cited-quote{margin:18px 0 24px;padding:0 0 0 17px;border-left:1px solid #aaa0b7}
+.tr-journal-cited-quote blockquote{margin:0;white-space:pre-wrap;line-height:1.75;color:inherit}
+.tr-journal-cited-quote figcaption{font-size:.77rem;line-height:1.5;color:var(--muted,#aaa);margin-top:12px}
+.tr-journal-commentary{margin:10px 0 0;padding:0 0 10px;font:400 .95rem/1.7 var(--face,system-ui);overflow-wrap:anywhere}
+.tr-journal-commentary h4{font-size:1.05rem;margin:20px 0 8px}.tr-journal-commentary p{white-space:pre-wrap;margin:0 0 1em}.tr-journal-commentary table{width:100%;border-collapse:collapse;table-layout:fixed;margin:16px 0}.tr-journal-commentary :is(th,td){text-align:left;padding:7px;border-bottom:1px solid #ffffff20;vertical-align:top}.tr-journal-commentary ul{padding-left:20px}
+.tr-study-thumbs{max-height:300px;overflow-y:auto;scrollbar-width:thin;padding:2px;box-sizing:border-box;align-content:start}
+@media(max-width:680px){.tr-journal-terminal{font-size:.77rem;line-height:1.6;padding:12px}.tr-study-thumbs{max-height:260px}}

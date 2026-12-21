@@ -1,5 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
-import {journalGallery} from './journal-gallery.js?v=1'
+import {journalGallery} from './journal-gallery.js?v=2'
 import {element} from './transcript.js?v=messageimages1'
 export function journalDate(date,time){
   const d=new Date(date+'T00:00:00Z')
@@ -65,6 +65,40 @@ function journalInline(node,text){
   }
   node.append(document.createTextNode(text.slice(offset)))
 }
+function terminalDocument(text){
+  const pre=element('pre','','tr-journal-terminal')
+  let colour='log'
+  for(const [i,line] of text.split('\n').entries()){
+    const trimmed=line.trim()
+    if(trimmed.startsWith('>>> Mete:')||trimmed.startsWith('>>> What is your body made of?'))colour='question'
+    if(trimmed==='Thinking...'||trimmed==='Qwen · Thinking...')colour='thinking'
+    if(trimmed==='...done thinking.')colour='done'
+    if(trimmed==='Qwen:'||trimmed.startsWith("That's a great question"))colour='answer'
+    if(trimmed.startsWith('>>> Send a message'))colour='log'
+    const span=element('span',line,'tr-terminal-'+colour);pre.append(span)
+    if(i<text.split('\n').length-1)pre.append(document.createTextNode('\n'))
+  }
+  return pre
+}
+function commentaryDocument(text){
+  const content=element('div','','tr-journal-commentary')
+  for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
+    if(/^(?:\d{2}\.\s|What I would do next$|ENTRY 00[01])/.test(part.trim())&&!part.includes('\n')){
+      content.append(element('h4',part));continue
+    }
+    const lines=part.split('\n')
+    if(lines.every(l=>l.includes('\t'))){
+      const table=element('table'),tbody=element('tbody')
+      lines.forEach((line,i)=>{const tr=element('tr');for(const cell of line.split('\t'))tr.append(element(i===0?'th':'td',cell));tbody.append(tr)})
+      table.append(tbody);content.append(table);continue
+    }
+    if(lines.every(l=>l.startsWith('* '))){
+      const ul=element('ul');for(const line of lines)ul.append(element('li',line.slice(2)));content.append(ul);continue
+    }
+    const p=element('p',part);content.append(p)
+  }
+  return content
+}
 export function journalText(main,body){
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
@@ -72,14 +106,23 @@ export function journalText(main,body){
       const p=element('p','','tr-journal-paragraph');journalInline(p,part);main.append(p)
     }
   }
-  const input=body||'', blocks=/^\[transcript:([^\]\r\n]{1,140})\][ \t]*\r?\n([\s\S]*?)^\[\/transcript\][ \t]*(?:\r?\n|$)/gm
+  const input=body||'', blocks=/^\[(transcript|terminal|commentary|quote):([^\]\r\n]{1,140})\][ \t]*\r?\n([\s\S]*?)^\[\/\1\][ \t]*(?:\r?\n|$)/gm
   let offset=0
   for(const match of input.matchAll(blocks)){
     prose(input.slice(offset,match.index))
-    const details=element('details','','tr-journal-transcript tr-journal-document')
-    const summary=element('summary',match[1].trim())
-    const content=element('pre',match[2].trim(),'tr-journal-document-text')
-    details.append(summary,content);main.append(details)
+    const [_,type,label,value]=match, text=value.trim()
+    if(type==='terminal'){
+      main.append(terminalDocument(text))
+    }else if(type==='quote'){
+      const figure=element('figure','','tr-journal-cited-quote')
+      const block=element('blockquote',text);const caption=element('figcaption',label.trim())
+      figure.append(block,caption);main.append(figure)
+    }else{
+      const details=element('details','','tr-journal-transcript tr-journal-document')
+      const summary=element('summary',label.trim())
+      const content=type==='commentary'?commentaryDocument(text):text.startsWith('Last login:')?terminalDocument(text):element('pre',text,'tr-journal-document-text')
+      details.append(summary,content);main.append(details)
+    }
     offset=match.index+match[0].length
   }
   prose(input.slice(offset))
