@@ -425,3 +425,13 @@ export async function reviseEntry005(store){
  for(const {prefix,post} of records)if(post.body!==voiceEntry005Revised)await store.setJSON(prefix+id,{...post,body:voiceEntry005Revised,updatedAt:new Date().toISOString()});
  await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true;
 }
+
+const voiceEntry005Measured=voiceEntry005Revised.replace('The current pipeline diagram represents the order of operations, not a measured latency comparison.','Two mobile voice exchanges over 5G on 21 December 2026 produced replies of 107 and 160 characters, each in a single speech synthesis request. Speech began after 5.37 and 5.81 seconds of combined processing; playback finished after 13.67 and 15.64 seconds respectively. The unmeasured interval between transcription and manually sending the question is excluded. These are individual browser observations, not a controlled comparison with the local benchmark.');
+export async function measureEntry005(store){
+ const key='journal-migrations/voice-measured-entry005-v3',id='20c6f4a8-1493-4f4e-9af0-202612170005';
+ if(await store.get(key,{type:'json'}))return false;
+ const records=await Promise.all(['journal-drafts/','journal-public/'].map(async prefix=>({prefix,post:await store.get(prefix+id,{type:'json'})})));
+ if(records.some(({post})=>!post||post.title!=='Giving a Rock a Voice'||![voiceEntry005Revised,voiceEntry005Measured].includes(post.body)))return false;
+ for(const {prefix,post} of records)if(post.body!==voiceEntry005Measured)await store.setJSON(prefix+id,{...post,body:voiceEntry005Measured,updatedAt:new Date().toISOString()});
+ await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true;
+}

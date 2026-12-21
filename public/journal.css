@@ -259,3 +259,18 @@ tr-voice-studies figcaption{font-size:.76rem;line-height:1.45;color:var(--muted,
 
 tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-voice-label{padding-right:5px;box-sizing:border-box}
+/* Measured voice study: stage names first, model and duration second. */
+.tr-voice-timeline{--label:142px}
+.tr-voice-lane{background:repeating-linear-gradient(to right,#ffffff16 0 1px,transparent 1px var(--tick-gap,25%))}
+.tr-voice-marker{position:absolute;width:2px;height:29px;top:0;background:#eee;opacity:.38;transform:translateX(-1px);z-index:2}
+.tr-voice-marker.reached{opacity:1}
+.tr-voice-tests{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 8px}
+.tr-voice-tests .tr-voice-button{font-size:.78rem;padding:8px 10px;min-height:36px}
+.tr-voice-tests button[aria-pressed=true]{background:#c8a9f3;color:#151019;border-color:#c8a9f3}
+.tr-voice-test-meta,.tr-voice-detail{font-size:.72rem;color:var(--muted,#aaa);line-height:1.5;margin:0 0 10px}
+.tr-voice-detail{margin:8px 0 0}
+.tr-voice-totals{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #39333e;padding-top:12px;margin-top:12px}
+.tr-voice-totals div{display:grid;gap:4px}
+.tr-voice-totals span{font-size:.73rem;color:var(--muted,#aaa)}
+.tr-voice-totals strong{font:500 1.18rem/1.2 monospace;color:#c8a9f3}
+@media(max-width:680px){.tr-voice-timeline{--label:105px}.tr-voice-label strong{font-size:.74rem;line-height:1.15}.tr-voice-label span{font-size:.65rem}.tr-voice-tests .tr-voice-button{font-size:.72rem}.tr-voice-totals strong{font-size:1.05rem}}

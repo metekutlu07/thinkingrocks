@@ -126,14 +126,14 @@ async function showScene(next,push=true,destination){
   if(next==='studio'){
    document.body.className='studio-page studio-locked';
    $('entry-gate').hidden=true;$('archive-scene').hidden=true;$('studio-scene').hidden=false;
-   if(!studioModule)studioModule=import('/studio.js?v=studio60stream');
+   if(!studioModule)studioModule=import('/studio.js?v=studio61measured');
    await studioModule;
    document.dispatchEvent(new Event('studio-access'));
   }else if(next==='archive'){
    if(['/', '/archive', '/archive/'].includes(location.pathname))window.TRPageTransition?.prepareHome();
    document.body.className='archive-page';
    $('entry-gate').hidden=true;$('studio-scene').hidden=true;$('archive-scene').hidden=false;
-   if(!archiveModule)archiveModule=import('/archive.js?v=116stream');
+   if(!archiveModule)archiveModule=import('/archive.js?v=117measured');
    let timer;const loaded=await Promise.race([archiveModule.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),3500)})]);clearTimeout(timer);
    if(!loaded){fallbackArchive();archiveModule.then(()=>{const menu=$('tr-menu-toggle');if(menu)menu.onclick=null;document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape()}).catch(e=>console.warn('Archive module unavailable',e));return}
    document.dispatchEvent(new Event('public-access'));void soundscape?.startSoundscape();

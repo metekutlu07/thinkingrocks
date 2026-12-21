@@ -1,5 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
-import {journalVoiceStudies} from './journal-voice-studies.js?v=2'
+import {journalVoiceStudies} from './journal-voice-studies.js?v=3'
 import {journalInferenceSpeed} from './journal-inference-speed.js?v=1'
 import {journalLithicLife} from './journal-lithic-life.js?v=2'
 import {journalGallery} from './journal-gallery.js?v=10shortlabel'
