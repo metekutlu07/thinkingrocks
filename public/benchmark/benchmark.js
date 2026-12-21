@@ -1,5 +1,8 @@
 const $=id=>document.getElementById(id)
-const experiment=new URLSearchParams(location.search).get('experiment')==='02'?'02':'01'
+const requestedExperiment=new URLSearchParams(location.search).get('experiment')
+const experiment=['01','02','03'].includes(requestedExperiment)?requestedExperiment:'01'
+const experimentTitles={'01':'Model benchmark','02':'Material Self-Perception','03':'Material Embodiment and Artificial Cognition'}
+const experimentLinks={'01':'one','02':'two','03':'three'}
 const criteria=['Accuracy','Depth','Originality','Clarity','Research value']
 let config, order=[], results={}, image='', imageName='', revealed=false, running=false, loadingImage=false, controller, runMode=null, createdAt
 const cells=new Map()
@@ -10,7 +13,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 function name(model){return revealed?model:'Model '+String.fromCharCode(65+order.indexOf(model))}
 function setError(text=''){$('error').textContent=text}
 async function request(path,body,signal){const res=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal}:{signal});if(!res.ok){const err=await res.json().catch(()=>({}));throw new Error(err.error||'HTTP '+res.status)}return res}
-async function open(){try{config=await (await request('benchmark?experiment='+experiment)).json();if((config.experiment??'01')!==experiment)throw new Error('Experiment 02 is not deployed yet. Please reload shortly.');$('login').hidden=true;$('lab').hidden=false;order=shuffle([...config.models]);$('experiment-title').textContent=experiment==='02'?'Experiment 02 · Material Self-Perception':'Experiment 01 · Model benchmark';$('image-setup').hidden=!needsImage();$('experiment-'+(experiment==='02'?'two':'one')).setAttribute('aria-current','page');$('run').textContent='Run all '+config.questions.length+' questions ('+config.questions.length*config.models.length+' requests)';render();}catch(e){$('login').hidden=false;setError(e.message)}}
+async function open(){try{config=await (await request('benchmark?experiment='+experiment)).json();if((config.experiment??'01')!==experiment)throw new Error('Experiment '+experiment+' is not deployed yet. Please reload shortly.');$('login').hidden=true;$('lab').hidden=false;order=shuffle([...config.models]);$('experiment-title').textContent='Experiment '+experiment+' · '+experimentTitles[experiment];$('image-setup').hidden=!needsImage();$('experiment-'+experimentLinks[experiment]).setAttribute('aria-current','page');$('run').textContent='Run all '+config.questions.length+' questions ('+config.questions.length*config.models.length+' requests)';render();}catch(e){$('login').hidden=false;setError(e.message)}}
 $('login-form').onsubmit=async e=>{e.preventDefault();setError();try{await request('login',{password:$('password').value});$('password').value='';await open()}catch(e){setError(e.message)}}
 function render(){
  $('results').replaceChildren();cells.clear()
