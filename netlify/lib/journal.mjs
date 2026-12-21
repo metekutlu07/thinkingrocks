@@ -384,15 +384,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
 export async function publishEntry005(store){
  const key='journal-migrations/voice-studies-entry005-v1',id='20c6f4a8-1493-4f4e-9af0-202612170005';
  if(await store.get(key,{type:'json'}))return false;
- const title='Giving a Rock a Voice',body=`[gallery:voice-studies]
-
-The first voice experiments combined Whisper for speech recognition, Qwen for text generation and Kokoro for speech synthesis. I tested different synthetic voices, including Michael and Bella. Each sentence could be synthesized as soon as it was generated, without waiting for the entire answer. The first attempts produced audible interruptions when speech synthesis could not supply the next fragment in time. An adaptive buffer was introduced to regulate the flow of audio. Across the final two builds, all twelve completed responses recorded a longest playback interruption of approximately 0.01 seconds. A longer initial wait was observed in the final build.
-
-Speech introduces another dimension of the virtual body. Text, voice and facial animation are produced by independent computational processes operating at different speeds. Their synchronization creates the perception of a single speaking being. A disruption in this synchronization exposes the composite structure of that body.
-
-**Experimental setup**
-
-Local macOS application running on the Intel MacBook Pro described in Entry 004. Whisper base.en, Qwen, Kokoro ONNX and pre-rendered character animations. Source: *Ulu / Experiment 01*, technical report, 17 December 2026, pp. 1–3. Observations from 35 screenshots across six test batches; prompts, cache conditions and animation settings varied. Playback interruptions are software measurements, not measurements of natural pauses in speech.`;
+ const title='Giving a Rock a Voice',body=voiceEntry005Revised;
  const [draft,pub,posts]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/')]);
  if(posts.some(p=>p.id!==id&&p.title===title))return false;
  if((draft&&(draft.title!==title||draft.body!==body))||(pub&&(pub.title!==title||pub.body!==body)))return false;
@@ -401,4 +393,35 @@ Local macOS application running on the Intel MacBook Pro described in Entry 004.
  if(!draft)await store.setJSON('journal-drafts/'+id,entry);
  if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
  await store.setJSON(key,{id,completedAt:now});return true;
+}
+
+const voiceEntry005Original=`[gallery:voice-studies]
+
+The first voice experiments combined Whisper for speech recognition, Qwen for text generation and Kokoro for speech synthesis. I tested different synthetic voices, including Michael and Bella. Each sentence could be synthesized as soon as it was generated, without waiting for the entire answer. The first attempts produced audible interruptions when speech synthesis could not supply the next fragment in time. An adaptive buffer was introduced to regulate the flow of audio. Across the final two builds, all twelve completed responses recorded a longest playback interruption of approximately 0.01 seconds. A longer initial wait was observed in the final build.
+
+Speech introduces another dimension of the virtual body. Text, voice and facial animation are produced by independent computational processes operating at different speeds. Their synchronization creates the perception of a single speaking being. A disruption in this synchronization exposes the composite structure of that body.
+
+**Experimental setup**
+
+Local macOS application running on the Intel MacBook Pro described in Entry 004. Whisper base.en, Qwen, Kokoro ONNX and pre-rendered character animations. Source: *Ulu / Experiment 01*, technical report, 17 December 2026, pp. 1–3. Observations from 35 screenshots across six test batches; prompts, cache conditions and animation settings varied. Playback interruptions are software measurements, not measurements of natural pauses in speech.`;
+const voiceEntry005Revised=`[gallery:voice-studies]
+
+The first local voice experiments combined Whisper for speech recognition, Qwen for text generation and Kokoro for speech synthesis. Different voices, including Michael and Bella, were tested. To reduce the time before Ulu began speaking, replies were divided into sentences and synthesized separately. The resulting audio fragments had to be assembled during playback. When a fragment arrived late, speech was interrupted. Adaptive buffering reduced these interruptions, but required a longer initial wait. The final two local builds recorded a longest interruption of approximately 0.01 seconds in all twelve completed responses.
+
+The move from local inference to Ulu Studio introduced a different voice architecture. Alibaba's Qwen now handles speech recognition (Qwen3-ASR-Flash), language generation and speech synthesis (Qwen3-TTS-Flash). Rather than synthesizing each sentence independently, the completed reply is submitted in a single request, provided it fits the 600-character limit. The speech model generates the passage with continuous prosody. Instead of waiting for a complete audio file, the browser receives a stream of PCM audio samples and begins playback before synthesis is finished. Longer replies are divided only when required by the service limit. The selected voice is Ethan (Chenxu).
+
+Giving a rock a voice involves more than selecting its vocal timbre. The virtual body acquires a temporal organization through the synchronization of language, sound and movement. Interruptions reveal the independent processes composing that body. Continuous speech allows those processes to be perceived as the activity of a single being.
+
+**Experimental setup**
+
+Local prototype: MacBook Pro, Whisper base.en, Qwen and Kokoro ONNX. The measurements come from *Ulu / Experiment 01*, 17 December 2026, pp. 1–3 (35 screenshots, six test batches, varying prompts and cache conditions). They describe software playback gaps, not natural pauses in speech. Current architecture: Ulu Studio, 21 December 2026. Cloud-based Qwen transcription and language generation; Qwen3-TTS-Flash, streaming PCM at 24 kHz. The current pipeline diagram represents the order of operations, not a measured latency comparison.`;
+
+// Revise the published experiment and its editable counterpart without overwriting independent edits.
+export async function reviseEntry005(store){
+ const key='journal-migrations/voice-streaming-entry005-v2',id='20c6f4a8-1493-4f4e-9af0-202612170005';
+ if(await store.get(key,{type:'json'}))return false;
+ const records=await Promise.all(['journal-drafts/','journal-public/'].map(async prefix=>({prefix,post:await store.get(prefix+id,{type:'json'})})));
+ if(records.some(({post})=>!post||post.title!=='Giving a Rock a Voice'||![voiceEntry005Original,voiceEntry005Revised].includes(post.body)))return false;
+ for(const {prefix,post} of records)if(post.body!==voiceEntry005Revised)await store.setJSON(prefix+id,{...post,body:voiceEntry005Revised,updatedAt:new Date().toISOString()});
+ await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true;
 }

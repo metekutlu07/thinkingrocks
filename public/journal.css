@@ -256,3 +256,6 @@ tr-voice-studies figcaption{font-size:.76rem;line-height:1.45;color:var(--muted,
 .tr-voice-gap-bar{margin:9px 0 7px;background:#19171d;height:13px;width:100%;border:1px solid #39333e;box-sizing:border-box}
 .tr-voice-gap{height:100%;background:#c8a9f3;min-width:1px}
 @media(max-width:680px){.tr-voice-timeline{--label:77px}.tr-voice-label span{font-size:.60rem}.tr-voice-axis{font-size:.65rem}.tr-voice-row{min-height:48px}}
+
+tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
+.tr-voice-label{padding-right:5px;box-sizing:border-box}
