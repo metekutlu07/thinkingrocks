@@ -3,12 +3,12 @@ import {renderJournalPost} from './journal-render.js?v=2'
 
 export function createJournalEditor(panel,{studyImage,onPublished}){
   panel.innerHTML=`
-    <div class="tr-journal-editor-head"><h2>Journal editor</h2><button type="button" data-j="new">+ New post</button></div>
-    <div class="tr-journal-editor-layout"><details class="tr-journal-drafts" data-j="postList" open><summary>Posts <span data-j="postCount"></span></summary><div data-j="list"></div></details>
+    <div class="tr-journal-editor-head"><h2>Journal editor</h2><button type="button" data-j="new">+ New draft</button></div>
+    <div class="tr-journal-editor-layout"><aside class="tr-journal-drafts"><details data-j="postList" open><summary>Drafts</summary><div data-j="list"></div></details><details data-j="publishedList" hidden><summary>Edit published posts</summary><div data-j="publishedItems"></div></details></aside>
     <div class="tr-journal-editor-main"><form data-j="form">
-      <label class="tr-journal-title-field"><span class="sr-only">Title</span><textarea data-j="title" rows="2" maxlength="160" required placeholder="Untitled post"></textarea></label>
-      <div class="tr-journal-metadata"><label>Date<input data-j="date" type="date" required></label><label>Time (optional)<input data-j="time" type="time"></label><label>Location<input data-j="location" maxlength="160" placeholder="Paris"></label></div>
-      <label class="tr-journal-writing">Journal text<textarea data-j="body" rows="9" maxlength="20000" placeholder="Write an observation or a synthesis…"></textarea></label>
+      <label class="tr-journal-title-field"><span class="sr-only">Title</span><textarea data-j="title" rows="1" maxlength="160" required placeholder="Untitled post"></textarea></label>
+      <div class="tr-journal-metadata"><label>Date<input data-j="date" type="date" required></label><label>Location<input data-j="location" maxlength="160" placeholder="Paris"></label></div>
+      <label class="tr-journal-writing"><span class="sr-only">Journal text</span><textarea data-j="body" rows="5" maxlength="20000" placeholder="Write an observation or a synthesis…"></textarea></label>
       <div class="tr-journal-actions tr-journal-compose-actions"><button type="button" data-j="compose">Compose with Ulu</button><button type="button" data-j="undo" hidden>Undo composition</button></div>
       <div class="tr-journal-attachments"><label class="tr-journal-add-image">Images<input data-j="files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div data-j="images" class="tr-journal-editor-images"></div></div>
       <details class="tr-journal-sources"><summary>Research &amp; selected exchanges</summary><p class="meta">Select up to three saved conversations for Ulu to consult.</p><input data-j="search" type="search" placeholder="Find a conversation" aria-label="Find a conversation"><div data-j="sources"></div><button type="button" data-j="sourceImages">Choose images from selected conversations</button><div data-j="sourceImageChoices" class="tr-journal-editor-images"></div>
@@ -16,8 +16,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
         <label class="tr-journal-excerpts">Selected exchanges<textarea data-j="highlights" rows="5" maxlength="12000" placeholder="Memorable questions, quotations and attributions…"></textarea></label>
         <div class="tr-journal-actions"><button type="button" data-j="extract">Extract highlights with Ulu</button></div>
       </details>
-      <label class="tr-journal-memory"><input data-j="remember" type="checkbox"> Include this reviewed private draft in Ulu’s research memory</label>
-      <div class="tr-journal-actions tr-journal-publish-actions"><button type="button" data-j="preview">Preview</button><button type="submit" class="tr-journal-save">Save draft</button><button type="button" data-j="publish" class="primary">Publish</button><button type="button" data-j="unpublish" hidden>Unpublish</button><button type="button" data-j="delete" hidden>Delete draft</button></div>
+      <div class="tr-journal-actions tr-journal-publish-actions"><button type="button" data-j="preview">Preview</button><button type="submit" class="tr-journal-save">Save draft</button><button type="button" data-j="publish" class="primary">Publish</button></div><div class="tr-journal-secondary-actions"><button type="button" data-j="unpublish" hidden>Unpublish</button><button type="button" data-j="delete" hidden>Delete draft</button></div>
       <p data-j="status" role="status" class="meta"></p>
     </form><div data-j="previewPanel" hidden class="tr-journal-preview"><div class="tr-journal-editor-head"><h3>Public preview</h3><button data-j="closePreview" type="button">Close</button></div><div data-j="previewContent"></div></div></div></div>`
   const $=key=>panel.querySelector('[data-j="'+key+'"]'), status=t=>{$('status').textContent=t}
@@ -25,9 +24,34 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   const mobileEditor=matchMedia('(max-width:1000px)')
   $('postList').open=!mobileEditor.matches
   mobileEditor.addEventListener('change',()=>{$('postList').open=!mobileEditor.matches})
-  function updateSelectedPost(){for(const b of $('list').querySelectorAll('button[data-post-id]'))b.setAttribute('aria-pressed',String(b.dataset.postId===draft.id))}
+  // Fit using an offscreen measuring copy so the visible textarea does not
+  // collapse and jump the scroll position while editing a long entry.
+  let fitFrame=0
+  function fitWriting(){
+    fitFrame=0
+    if(!panel.getClientRects().length)return
+    for(const key of ['title','body']){
+      const field=$(key),width=field.getBoundingClientRect().width
+      if(!width)continue
+      const copy=field.cloneNode(false)
+      copy.removeAttribute('required');copy.removeAttribute('id');copy.setAttribute('aria-hidden','true');copy.tabIndex=-1
+      copy.value=field.value
+      copy.style.cssText='position:fixed!important;left:-10000px!important;top:0!important;visibility:hidden!important;pointer-events:none!important;height:0!important;min-height:0!important;max-height:none!important;overflow:hidden!important;width:'+width+'px!important;'
+      field.parentElement.append(copy)
+      const computed=getComputedStyle(copy),height=copy.scrollHeight+parseFloat(computed.borderTopWidth||0)+parseFloat(computed.borderBottomWidth||0)
+      copy.remove()
+      field.style.height=Math.ceil(height)+'px';field.style.overflowY='hidden'
+    }
+  }
+  function scheduleFit(){if(!fitFrame)fitFrame=requestAnimationFrame(fitWriting)}
+  if(typeof ResizeObserver==='function'){
+    let lastWidth=0
+    new ResizeObserver(list=>{const width=list[0].contentRect.width;if(width!==lastWidth){lastWidth=width;scheduleFit()}}).observe(panel.querySelector('.tr-journal-editor-main'))
+  }else window.addEventListener('resize',scheduleFit)
+  document.fonts?.ready.then(scheduleFit)
+  function updateSelectedPost(){for(const b of panel.querySelectorAll('button[data-post-id]'))b.setAttribute('aria-pressed',String(b.dataset.postId===draft.id))}
   const localDate=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-  function payload(){return {...(draft.id?{id:draft.id}:{}),title:$('title').value.replace(/\s*\n\s*/g,' ').trim(),body:$('body').value,highlights:$('highlights').value,remember:$('remember').checked,date:$('date').value,time:$('time').value,location:$('location').value,images,sourceIds,includeTranscripts:$('include').checked}}
+  function payload(){return {...(draft.id?{id:draft.id}:{}),title:$('title').value.replace(/\s*\n\s*/g,' ').trim(),body:$('body').value,highlights:$('highlights').value,remember:Boolean(draft.remember),date:$('date').value,time:draft.time||'',location:$('location').value,images,sourceIds,includeTranscripts:$('include').checked}}
   function controls(){
     for(const n of panel.querySelectorAll('button,input,textarea'))n.disabled=busy
     $('files').disabled=busy||images.length>=3
@@ -35,7 +59,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
     $('publish').textContent=published?'Update public post':'Publish'
     $('undo').hidden=undo===null
   }
-  function mark(){dirty=true;$('previewPanel').hidden=true;status(published?'Unpublished edits':'Unsaved draft');controls()}
+  function mark(){dirty=true;$('previewPanel').hidden=true;status(published?'Unpublished edits':'Unsaved draft');controls();scheduleFit()}
   function allowDiscard(){return !dirty||confirm('Discard unsaved journal changes?')}
   function renderImages(){
     $('images').replaceChildren()
@@ -63,22 +87,22 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   }
   function load(post={}){
     draft=post;published=Boolean(post.published);dirty=false;undo=null
-    for(const key of ['title','body','highlights','location','time'])$(key).value=post[key]||''
-    $('date').value=post.date||localDate();$('include').checked=Boolean(post.includeTranscripts);$('remember').checked=Boolean(post.remember)
+    for(const key of ['title','body','highlights','location'])$(key).value=post[key]||''
+    $('date').value=post.date||localDate();$('include').checked=Boolean(post.includeTranscripts)
     images=(post.images||[]).map(x=>({...x}));sourceIds=[...(post.sourceIds||[])]
-    $('previewPanel').hidden=true;$('sourceImageChoices').replaceChildren();$('search').value='';renderImages();renderSources();status(published?'Published':post.id?'Private draft':'New post');updateSelectedPost();controls()
+    $('previewPanel').hidden=true;$('sourceImageChoices').replaceChildren();$('search').value='';renderImages();renderSources();status('');updateSelectedPost();controls();scheduleFit()
   }
   async function refresh(){
     const rev=revision
     const [posts,nextEntries]=await Promise.all([api('journal'),api('entries')])
     if(rev!==revision)return
-    entries=nextEntries;renderSources();$('list').replaceChildren();$('postCount').textContent=String(posts.length)
+    entries=nextEntries;renderSources();$('list').replaceChildren();$('publishedItems').replaceChildren();$('publishedList').hidden=!posts.some(post=>post.published)
     for(const post of posts){
-      const b=element('button','','tr-journal-draft');b.type='button';b.dataset.postId=post.id;b.append(element('strong',post.title),element('span',post.date+' · '+(post.published?'Published':'Draft'),'meta'))
-      b.onclick=()=>{if(!allowDiscard())return;run(async()=>{load(await api('journal?id='+encodeURIComponent(post.id)));if(mobileEditor.matches)$('postList').open=false})}
-      $('list').append(b)
+      const b=element('button','','tr-journal-draft');b.type='button';b.dataset.postId=post.id;b.append(element('strong',post.title),element('span',post.date,'meta'))
+      b.onclick=()=>{if(!allowDiscard())return;run(async()=>{load(await api('journal?id='+encodeURIComponent(post.id)));if(mobileEditor.matches){$('postList').open=false;$('publishedList').open=false}scheduleFit()})}
+      $(post.published?'publishedItems':'list').append(b)
     }
-    if(!posts.length)$('list').append(element('p','No posts yet.','meta'))
+    if(!posts.some(post=>!post.published))$('list').append(element('p','No saved drafts.','meta'))
     updateSelectedPost();controls()
   }
   async function run(fn){
@@ -92,8 +116,8 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
     const saved=await api('journal',payload());draft=saved;published=Boolean(saved.published);dirty=false;status(published?'Draft saved. Public version unchanged.':'Private draft saved.')
     await refresh();return true
   }
-  $('new').onclick=()=>{if(allowDiscard()){load();if(mobileEditor.matches)$('postList').open=false;$('title').focus()}}
-  for(const k of ['title','body','highlights','date','time','location','include','remember'])$(k).addEventListener('input',mark)
+  $('new').onclick=()=>{if(allowDiscard()){load();if(mobileEditor.matches){$('postList').open=false;$('publishedList').open=false}$('title').focus()}}
+  for(const k of ['title','body','highlights','date','location','include'])$(k).addEventListener('input',mark)
   $('search').oninput=renderSources
   $('files').onchange=event=>{
     const files=[...event.target.files];event.target.value=''
@@ -150,5 +174,5 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   $('unpublish').onclick=()=>run(async()=>{if(!confirm('Remove this post from the public journal?'))return;await api('journal-publication',{id:draft.id,publish:false});published=false;status('Unpublished. Private draft retained.');await refresh()})
   $('delete').onclick=()=>run(async()=>{if(!confirm('Permanently delete this private journal draft?'))return;await api('journal-delete',{id:draft.id});load();await refresh()})
   load()
-  return {open:()=>run(refresh),reset:()=>{revision++;entries=[];load();$('list').replaceChildren();$('postCount').textContent=''},get dirty(){return dirty},get busy(){return busy}}
+  return {open:()=>{scheduleFit();return run(refresh)},reset:()=>{revision++;entries=[];load();$('list').replaceChildren();$('publishedItems').replaceChildren();$('publishedList').hidden=true},get dirty(){return dirty},get busy(){return busy}}
 }
