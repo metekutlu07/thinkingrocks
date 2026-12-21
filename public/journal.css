@@ -56,3 +56,18 @@ html body :is(#archive,#studio-diary-feed).tr-journal-feed{display:block;width:1
 @media(max-width:680px){.tr-journal-date{gap:0;align-items:baseline}.tr-journal-date span::before{content:'·';margin:0 .55em;color:inherit}}
 .tr-journal-content .tr-journal-paragraph em{font-style:italic}
 .tr-journal-content .tr-journal-paragraph strong{font-weight:600}
+
+/* Research image archive: large selected study, compact contact sheet. */
+.tr-study-gallery{margin:0 0 24px;min-width:0}
+.tr-study-stage{display:grid;place-items:center;background:#090909;overflow:hidden;border:1px solid #ffffff18}
+.tr-study-gallery .tr-study-open{display:block;width:100%;height:auto;min-height:0;border:0;border-radius:0;padding:0;background:transparent;cursor:zoom-in}
+.tr-study-gallery .tr-study-open img{display:block;width:100%;height:clamp(280px,58vw,530px);object-fit:contain;object-position:center;background:#090909}
+.tr-study-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin:6px 0}
+.tr-study-caption{font-size:.77rem;line-height:1.35;color:var(--muted,#aaa);text-align:center}
+.tr-study-gallery .tr-study-controls button{min-width:0;min-height:44px;padding:0;border:0;background:transparent;color:inherit;font:400 1.65rem/1 system-ui;cursor:pointer}
+.tr-study-thumbs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.tr-study-gallery .tr-study-thumbs button{display:block;min-width:0;width:100%;height:auto;aspect-ratio:1;padding:2px;border-radius:3px;border:1px solid #ffffff25;background:#090909;overflow:hidden;cursor:pointer}
+.tr-study-gallery .tr-study-thumbs button[aria-pressed=true]{border-color:#d5b9ff;outline:1px solid #d5b9ff;outline-offset:-1px}
+.tr-study-thumbs img{display:block;width:100%;height:100%;object-fit:contain}
+.tr-study-gallery figcaption{color:var(--muted,#aaa);font-size:.76rem;line-height:1.4;margin-top:8px}
+@media(max-width:680px){.tr-study-thumbs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.tr-study-gallery .tr-study-open img{height:clamp(240px,78vw,420px)}}
