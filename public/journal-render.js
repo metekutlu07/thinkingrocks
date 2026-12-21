@@ -27,11 +27,22 @@ function journalCaption(value){
   return caption
 }
 export function journalMedia(main,images,imageLayout='stacked'){
-  const gallery=element('div','','tr-journal-media'+(imageLayout==='paired'&&images?.length===2?' tr-journal-pair':''))
-  for(const image of images||[]){
-    const figure=element('figure'),pic=element('img')
+  const paired=imageLayout==='paired'&&images?.length===2
+  const gallery=element('div','','tr-journal-media'+(paired?' tr-journal-pair':''))
+  const picture=image=>{
+    const pic=element('img')
     pic.src=image.url;pic.alt=(image.caption||'Research image').replace(/\[([^\]]+)\]\(https:\/\/[^)]+\)/g,'$1');pic.loading='lazy'
-    figure.append(pic)
+    return pic
+  }
+  if(paired){
+    const figure=element('figure','','tr-journal-diptych'),panels=element('div','','tr-journal-panels')
+    for(const image of images)panels.append(picture(image))
+    figure.append(panels)
+    const caption=images.map(i=>i.caption?.trim()).filter(Boolean).join(' · ')
+    if(caption)figure.append(journalCaption(caption))
+    gallery.append(figure)
+  }else for(const image of images||[]){
+    const figure=element('figure');figure.append(picture(image))
     if(image.caption)figure.append(journalCaption(image.caption))
     gallery.append(figure)
   }

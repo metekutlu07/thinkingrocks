@@ -1,6 +1,6 @@
 import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
-import { createJournalEditor } from './journal-editor.js?v=9references'
-import { renderJournalFeed } from './journal-feed.js?v=3captions'
+import { createJournalEditor } from './journal-editor.js?v=10diptych'
+import { renderJournalFeed } from './journal-feed.js?v=4diptych'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
@@ -593,8 +593,10 @@ async function navigateWorkspace(target,focusId){
     if(!focusId&&mobileStudio.matches)window.scrollTo(0,0)
     for(const animation of outgoing)animation.cancel()
     if(animated){
-      const incoming=workspaceSurfaces(target).map(node=>node.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'}))
+      const incoming=workspaceSurfaces(target).map(node=>node.animate([{opacity:0},{opacity:1}],{duration:360,fill:'both',easing:'cubic-bezier(.42,0,.25,1)'}))
       await Promise.all(incoming.map(a=>a.finished.catch(()=>{})))
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      for(const animation of incoming)animation.cancel()
     }
   }finally{for(const animation of outgoing)animation.cancel();workspaceChanging=false}
 }

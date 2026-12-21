@@ -1,5 +1,5 @@
 import {api,element} from './transcript.js?v=messageimages1'
-import {renderJournalPost} from './journal-render.js?v=4captions'
+import {renderJournalPost} from './journal-render.js?v=5diptych'
 
 export function createJournalEditor(panel,{studyImage,onPublished}){
   panel.innerHTML=`
@@ -10,7 +10,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
       <div class="tr-journal-metadata"><label class="tr-journal-date-field">Date<input data-j="date" type="date" required></label><label>Location<input data-j="location" maxlength="160" placeholder="Paris"></label></div>
       <label class="tr-journal-writing">Text<textarea data-j="body" rows="5" maxlength="20000" placeholder="Write an observation or a synthesis…"></textarea></label>
       <div class="tr-journal-actions tr-journal-compose-actions"><button type="button" data-j="compose">Compose with Ulu</button><button type="button" data-j="undo" hidden>Undo composition</button></div>
-      <div class="tr-journal-attachments"><label class="tr-journal-add-image">Images<input data-j="files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><details class="tr-journal-reference-import"><summary>Reference images</summary><div class="tr-journal-reference-options"><button type="button" data-j="addChip">Signetics NE558N</button><button type="button" data-j="addOlivine">Olivine micrograph</button></div></details><div data-j="images" class="tr-journal-editor-images"></div><div class="tr-journal-image-layout" data-j="imageLayoutControl" hidden><span>Image layout</span><div role="group" aria-label="Image layout"><button type="button" data-j="stacked" aria-pressed="true">Stacked</button><button type="button" data-j="paired" aria-pressed="false">Side by side</button></div></div></div>
+      <div class="tr-journal-attachments"><label class="tr-journal-add-image">Images<input data-j="files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><details class="tr-journal-reference-import"><summary>Reference images</summary><div class="tr-journal-reference-options"><button type="button" data-j="addChip">Signetics NE558N</button><button type="button" data-j="addMuscovite">Folded muscovite micrograph</button></div></details><div data-j="images" class="tr-journal-editor-images"></div><div class="tr-journal-image-layout" data-j="imageLayoutControl" hidden><span>Image layout</span><div role="group" aria-label="Image layout"><button type="button" data-j="stacked" aria-pressed="true">Stacked</button><button type="button" data-j="paired" aria-pressed="false">Side by side</button></div></div></div>
       <details class="tr-journal-sources"><summary>Research &amp; selected exchanges</summary><p class="meta">Select up to three saved conversations for Ulu to consult.</p><input data-j="search" type="search" placeholder="Find a conversation" aria-label="Find a conversation"><div data-j="sources"></div><button type="button" data-j="sourceImages">Choose images from selected conversations</button><div data-j="sourceImageChoices" class="tr-journal-editor-images"></div>
         <label><input data-j="include" type="checkbox"> Include complete selected questions and answers in the public post, without private notes, attached conversation images or model reasoning.</label>
         <label class="tr-journal-excerpts">Selected exchanges<textarea data-j="highlights" rows="5" maxlength="12000" placeholder="Memorable questions, quotations and attributions…"></textarea></label>
@@ -41,7 +41,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   }
   // Fit using an offscreen measuring copy so the visible textarea does not
   // collapse and jump the scroll position while editing a long entry.
-  let fitFrame=0
+  let fitFrame=0,refreshSequence=0
   function fitWriting(){
     fitFrame=0
     if(!panel.getClientRects().length)return
@@ -70,7 +70,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   function controls(){
     for(const n of panel.querySelectorAll('button,input,textarea'))n.disabled=busy
     $('files').disabled=busy||images.length>=3
-    for(const key of ['addChip','addOlivine'])$(key).disabled=busy||images.length>=3
+    for(const key of ['addChip','addMuscovite'])$(key).disabled=busy||images.length>=3
     $('unpublish').hidden=!published;$('delete').hidden=!draft.id||published
     $('publish').textContent=published?'Update public post':'Publish'
     $('undo').hidden=undo===null
@@ -114,9 +114,9 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
     $('previewPanel').hidden=true;$('sourceImageChoices').replaceChildren();$('search').value='';renderImages();renderSources();status('');updateSelectedPost();controls();scheduleFit()
   }
   async function refresh(){
-    const rev=revision
+    const rev=revision,sequence=++refreshSequence
     const [posts,nextEntries]=await Promise.all([api('journal'),api('entries')])
-    if(rev!==revision)return
+    if(rev!==revision||sequence!==refreshSequence)return
     entries=nextEntries;renderSources();$('list').replaceChildren();$('publishedItems').replaceChildren()
     for(const post of posts){
       const b=element('button','','tr-journal-draft');b.type='button';b.dataset.postId=post.id;b.append(element('strong',post.title),element('span',post.date,'meta'))
@@ -160,8 +160,8 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
     if(images.some(i=>i.url===attachment.url)){status('Image already added.');return}
     attachment.caption=caption;images.push(attachment);renderImages();mark()
   }
-  $('addChip').onclick=()=>run(()=>addReferenceImage('/api/journal-reference-image?id=signetics-ne558n',"Signetics NE558N, quad timer IC, die micrograph. [ZeptoBars](https://zeptobars.com/en/read/Segnetics-NE558N-quad-core-555), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Resized."))
-  $('addOlivine').onclick=()=>run(()=>addReferenceImage('/reference/olivine.jpg',"Olivine under crossed polars. [Islam90](https://commons.wikimedia.org/wiki/File:Olivine_in_polarizing_light.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Resized."))
+  $('addChip').onclick=()=>run(()=>addReferenceImage('/api/journal-reference-image?id=signetics-ne558n',"Signetics NE558N die. [ZeptoBars](https://zeptobars.com/en/read/Segnetics-NE558N-quad-core-555), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)"))
+  $('addMuscovite').onclick=()=>run(()=>addReferenceImage('/assets/bg/03.jpeg',"Kink-folded muscovite, polarized light. [Alex Strekeisen](https://www.alexstrekeisen.it/english/meta/muscovite.php)"))
   $('sourceImages').onclick=()=>run(async()=>{
     const choices=$('sourceImageChoices');choices.replaceChildren()
     if(!sourceIds.length){status('Select a conversation first.');return}
@@ -212,5 +212,5 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   $('unpublish').onclick=()=>run(async()=>{if(!confirm('Remove this post from the public journal?'))return;await api('journal-publication',{id:draft.id,publish:false});published=false;status('Unpublished. Private draft retained.');await refresh()})
   $('delete').onclick=()=>run(async()=>{if(!confirm('Permanently delete this private journal draft?'))return;await api('journal-delete',{id:draft.id});load();await refresh()})
   load()
-  return {open:()=>{scheduleFit();return run(refresh)},reset:()=>{revision++;entries=[];load();$('list').replaceChildren();$('publishedItems').replaceChildren();showEditorMode('compose')},get dirty(){return dirty},get busy(){return busy}}
+  return {open:()=>{if(fitFrame)cancelAnimationFrame(fitFrame);fitWriting();return refresh().catch(error=>{if(!busy)status(error.message||'Could not load journal list.')})},reset:()=>{revision++;entries=[];load();$('list').replaceChildren();$('publishedItems').replaceChildren();showEditorMode('compose')},get dirty(){return dirty},get busy(){return busy}}
 }
