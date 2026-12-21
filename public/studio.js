@@ -1,3 +1,4 @@
+import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
 import { createJournalEditor } from './journal-editor.js?v=3'
 import { renderJournalFeed } from './journal-feed.js?v=1'
 import { createUlu } from './ulu.js?v=11'
@@ -5,7 +6,7 @@ import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
 import { createVoiceControls } from './voice.js?v=qwen13pron'
 import { referenceGallery } from './collection.js'
-import { api, element, renderTurn } from './transcript.js?v=messageimages1'
+import { api, element, renderTurn } from './transcript.js?v=attachments3'
 import { detectLocale, browserLocale } from './studio-language.js?v=1'
 import { playMessageSound } from './studio-sound.js?v=1'
 import { createBenchmark } from './studio-benchmark.js?v=4'
@@ -24,6 +25,7 @@ let active = blankEntry()
 let dirty = false
 let busy = false
 let pendingImages = []
+let pendingDocument=null, recentDocument=null
 let researchMode = false
 
 const mobileStudio = matchMedia('(max-width:820px)');
@@ -91,7 +93,7 @@ questionInput.addEventListener('input',resizeQuestion);
 questionInput.addEventListener('keydown',event=>{
   if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
   event.preventDefault();
-  if(!busy&&!voice.recording&&(questionInput.value.trim()||pendingImages.length))get('chat').requestSubmit();
+  if(!busy&&!voice.recording&&(questionInput.value.trim()||pendingImages.length||pendingDocument))get('chat').requestSubmit();
 });
 window.addEventListener('resize',resizeQuestion,{passive:true});
 const workspaceHeader=document.querySelector('.tr-workspace-header'), studioMain=workspaceHeader.parentElement, entrySidebar=document.querySelector('.entry-index'), uluPresence=document.querySelector('.ulu-presence'), dialoguePanel=document.querySelector('.dialogue-panel');
@@ -194,10 +196,11 @@ autoVoice.addEventListener('change',()=>{
 })
 function addPlayback(article, turn) {
   if (!turn.answer) return
+  const speech=turn.diagram?spokenText(turn.answer):turn.answer
   const button = element('button', 'Read reply aloud', 'read-answer')
   button.type = 'button'
-  button.dataset.answer=turn.answer
-  button.onclick = () => toggleReply(turn.answer)
+  button.dataset.answer=speech
+  button.onclick = () => toggleReply(speech)
   article.append(button)
 }
 
@@ -219,16 +222,16 @@ function inlineMarkdown(parent,value){
   }
   if(start<value.length)parent.append(document.createTextNode(value.slice(start)));
 }
-function renderMarkdown(target,value){
+function renderMarkdown(target,value,allowDiagram=false){
   const out=document.createDocumentFragment(),lines=String(value||'').replace(/\r\n?/g,'\n').split('\n');
-  let para=[],list=null,listType='',code=null;
+  let para=[],list=null,listType='',code=null,codeKind='';
   function flush(){if(!para.length)return;const p=element('p');inlineMarkdown(p,para.join('\n'));out.append(p);para=[];}
   function endList(){list=null;listType='';}
   for(const line of lines){
     if(/^\s*```/.test(line)){
       flush();endList();
-      if(code){out.append(code.parentElement);code=null;}
-      else {const pre=element('pre');code=element('code');pre.append(code);}
+      if(code){const visual=allowDiagram&&codeKind==='ulu-diagram'?renderDiagram(code.textContent):null;out.append(visual||code.parentElement);code=null;codeKind='';}
+      else {const pre=element('pre');code=element('code');pre.append(code);codeKind=line.trim().slice(3).trim();}
       continue;
     }
     if(code){code.textContent+=(code.textContent?'\n':'')+line;continue;}
@@ -246,7 +249,7 @@ function renderMarkdown(target,value){
 function makeStudioTurn(turn){
   const row=renderTurn(turn);
   const answer=element('div','','transcript tr-ulu-answer');
-  row.answer.replaceWith(answer);row.answer=answer;renderMarkdown(answer,turn.answer);
+  row.answer.replaceWith(answer);row.answer=answer;renderMarkdown(answer,turn.answer,turn.diagram===true);
   const thinking=element('div','','transcript thinking tr-studio-thinking');
   row.thinking.replaceWith(thinking);row.thinking=thinking;renderMarkdown(thinking,turn.thinking);
   return row;
@@ -305,8 +308,8 @@ function updateControls() {
   for (const input of document.querySelectorAll('#chat button, #chat input, #chat textarea, #import button, #images input, #images button, #entries button')) {
     input.disabled = busy
   }
-  get('chat-image-files').disabled=busy||pendingImages.length>=3;
-  get('attach-study').disabled=busy||pendingImages.length>=3;
+  get('chat-image-files').disabled=busy||(pendingImages.length>=3&&Boolean(pendingDocument));
+  get('attach-study').disabled=busy||(pendingImages.length>=3&&Boolean(pendingDocument));
   get('title').readOnly = busy
   if(get('entry-date'))get('entry-date').readOnly=busy
   if(get('entry-location'))get('entry-location').readOnly=busy
@@ -360,6 +363,7 @@ function renderPendingImages(){
   get('chat-images').replaceChildren(...pendingImages.map((image,index)=>{
     const item=element('div','','chat-image'); const img=element('img'); img.src=image.url; img.alt=image.caption || 'Study image'; const remove=element('button','×'); remove.type='button'; remove.setAttribute('aria-label','Remove image '+(index+1)); remove.disabled=busy; remove.onclick=()=>{if(busy)return;pendingImages.splice(index,1);renderPendingImages();updateControls()}; item.append(img,remove); return item
   }))
+  if(pendingDocument){const chip=element('div','','ulu-document-chip');chip.append(element('span',pendingDocument.name+(pendingDocument.truncated?' (partial text)':'')));const remove=element('button','×');remove.type='button';remove.disabled=busy;remove.setAttribute('aria-label','Remove document');remove.onclick=()=>{pendingDocument=null;renderPendingImages();updateControls()};chip.append(remove);get('chat-images').append(chip)}
 }
 
 function openEntry(entry) {
@@ -368,12 +372,12 @@ function openEntry(entry) {
   benchmark.clear();replyTiming=null;speechTiming=null
   playbackAnswer=''
   active = { ...blankEntry(), ...entry }
-  pendingImages=[]
+  pendingImages=[];pendingDocument=null;recentDocument=null
   rememberEntry()
   const previousTurn=active.turns.at(-1)
   if(previousTurn)get('voice-locale').value=detectLocale(previousTurn.answer,detectLocale(previousTurn.question,get('voice-locale').value))
-  voice.setLatest(active.turns.at(-1)?.answer)
-  narration.setLatest(active.turns.at(-1)?.answer)
+  voice.setLatest(previousTurn?.diagram?spokenText(previousTurn.answer):previousTurn?.answer)
+  narration.setLatest(previousTurn?.diagram?spokenText(previousTurn.answer):previousTurn?.answer)
   narration.clearReply()
   refreshReplay()
   dirty = false
@@ -554,11 +558,11 @@ get('suggest').onclick = () => {
 }
 
 function canLeave() {
-  return (!dirty&&!pendingImages.length) || confirm('Leave this entry? Unsaved changes and unsent images will be cleared.')
+  return (!dirty&&!pendingImages.length&&!pendingDocument) || confirm('Leave this entry? Unsaved changes and unsent attachments will be cleared.')
 }
 
 window.addEventListener('beforeunload', event => {
-  if (!dirty&&!pendingImages.length&&!journalEditor.dirty) return
+  if (!dirty&&!pendingImages.length&&!pendingDocument&&!journalEditor.dirty) return
   event.preventDefault()
   event.returnValue = true
 })
@@ -606,10 +610,22 @@ get('attach-study').onclick = () => get('chat-image-files').click()
 get('chat-image-files').onchange=async event=>{
   const files=Array.from(event.target.files);event.target.value='';
   if(!files.length)return;
-  if(files.length>3-pendingImages.length){chatStatus('Attach up to three images per message.');return;}
+  const docs=files.filter(f=>/\.(pdf|docx)$/i.test(f.name)),images=files.filter(f=>!docs.includes(f));
+  if(docs.length>1||(docs.length&&pendingDocument)){chatStatus('Attach one PDF or Word document per message.');return;}
+  if(images.length>3-pendingImages.length){chatStatus('Attach up to three images per message.');return;}
   setBusy(true);
-  try{for(const file of files)pendingImages.push(await studyImage(file));chatStatus('');}
-  catch(error){chatStatus(error.message||'This image could not be opened.');}
+  try{
+    for(const file of images)pendingImages.push(await studyImage(file));
+    if(docs.length){
+      const file=docs[0];if(file.size>3000000)throw new Error('Choose a PDF or DOCX up to 3 MB.');
+      chatStatus('Extracting document text…');
+      const response=await fetch('/api/document-read?name='+encodeURIComponent(file.name.slice(0,180)),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||'Document could not be opened.');
+      pendingDocument=result;
+    }
+    chatStatus(pendingDocument?.truncated?'Document partially extracted. Ulu will receive the available text.':'');
+  }
+  catch(error){chatStatus(error.message||'This attachment could not be opened.');}
   finally{renderPendingImages();setBusy(false);resizeQuestion();}
 }
 get('new-dialogue').onclick = () => { if(busy||journalEditor.busy)return;  get('new-entry').click(); switchView(false) }
@@ -683,7 +699,7 @@ get('reset').onclick = () => {
   if (active.turns.length) change()
   voice.close()
   active.turns = []
-  pendingImages=[];renderPendingImages();updateControls()
+  pendingImages=[];pendingDocument=null;recentDocument=null;renderPendingImages();updateControls()
   voice.setLatest('')
   voice.clearSpoken()
   narration.setLatest('')
@@ -699,8 +715,9 @@ get('chat').onsubmit = async event => {
   if (busy || voice.recording) return
   if (active.turns.length >= 80) { chatStatus('This dialogue is full. Start a new dialogue.'); return }
   const draftQuestion = get('question').value.trim()
-  const sentImages=pendingImages.slice()
-  const question=draftQuestion||(sentImages.length?'What do you see in this image?':'')
+  const sentImages=pendingImages.slice(), sentDocument=pendingDocument
+  const documents=sentDocument?[sentDocument]:recentDocument&&active.turns.length-recentDocument.turn<8?[recentDocument.document]:[]
+  const question=draftQuestion||(sentDocument?'What is this document about?':sentImages.length?'What do you see in this image?':'')
   if (!question) return
   // Bound the saved entry payload before making a model request.
   if(JSON.stringify(active).length+JSON.stringify(sentImages).length+75000>4000000){chatStatus('This dialogue has reached its storage limit. Start a new dialogue to send more images.');return}
@@ -718,7 +735,7 @@ get('chat').onsubmit = async event => {
   const visualIndex=materialImages.length?-1:history.reduce((last,t,i)=>t.images?.length?i:last,-1)
   const previous=history.map(({images,...t},i)=>i===visualIndex?{...t,images}:t)
   const cleanChatText=text=>text.replace(/\s*—\s*/g, ', ').replace(/;\s*/g, '. ').replace(/,\s*,/g, ',')
-  const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material), ...(sentImages.length?{images:sentImages}:{}) }
+  const turn = { question, thinking: '', answer: '', model, usedMaterials: Boolean(material||documents.length), ...(sentDocument?{documentNames:[sentDocument.name]}:{}), ...(sentImages.length?{images:sentImages}:{}) }
   const row = makeStudioTurn(turn)
   voice.stopSpeaking()
   narration.pause()
@@ -731,7 +748,7 @@ get('chat').onsubmit = async event => {
 
   setBusy(true)
   row.article.querySelector('.question').classList.add('tr-question-arriving')
-  get('question').value = ''; pendingImages=[];renderPendingImages();resizeQuestion(false)
+  get('question').value = ''; pendingImages=[];pendingDocument=null;renderPendingImages();resizeQuestion(false)
   get('conversation').append(row.article)
   playMessageSound('outgoing')
   
@@ -750,7 +767,7 @@ get('chat').onsubmit = async event => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        question, previous, material, sourceIds: [...sourceShelf.keys()],
+        question, previous, material, documents, sourceIds: [...sourceShelf.keys()],
         findRelated: get('find-related').checked, excludeId: active.id,
         researchMode: !chatMode
       })
@@ -762,7 +779,8 @@ get('chat').onsubmit = async event => {
         if(turn.answer.trim())timing.mark('first text')
       }
     })
-    if(chatMode)turn.answer=cleanChatText(turn.answer)
+    turn.diagram=response.headers.get('X-Ulu-Diagram')==='true'
+    if(chatMode&&!turn.diagram)turn.answer=cleanChatText(turn.answer)
     timing.mark('complete text');timing.setChars(turn.answer.length)
     const follow=nearConversationBottom()
     typing.remove()
@@ -770,7 +788,7 @@ get('chat').onsubmit = async event => {
     row.details.hidden=!turn.thinking
     row.details.open=Boolean(turn.thinking)&&!isChatView()
     renderMarkdown(row.thinking,turn.thinking)
-    renderMarkdown(row.answer,turn.answer)
+    renderMarkdown(row.answer,turn.answer,turn.diagram)
     row.answer.classList.add('tr-answer-arriving')
     if (!turn.answer.trim()) throw new Error('Ulu returned an empty answer. Try a shorter prompt.')
     turn.model = response.headers.get('X-Qwen-Model') || model
@@ -781,6 +799,7 @@ get('chat').onsubmit = async event => {
       row.article.append(element('p', turn.consulted.map((title, index) => '[S' + (index + 1) + '] ' + title).join(' · '), 'meta consulted'))
     }
     if (!active.model) active.model = turn.model
+    if(sentDocument)recentDocument={document:sentDocument,turn:active.turns.length}
     active.turns.push(turn)
     const answerLocale=detectLocale(turn.answer,questionLocale)
     get('voice-locale').value=answerLocale
@@ -788,16 +807,17 @@ get('chat').onsubmit = async event => {
     voice.clearSpoken()
     change()
     addPlayback(row.article, turn)
-    voice.setLatest(turn.answer)
-    narration.setLatest(turn.answer)
+    const speech=turn.diagram?spokenText(turn.answer):turn.answer
+    voice.setLatest(speech)
+    narration.setLatest(speech)
     if(follow)scrollNewMessage()
     playMessageSound('incoming')
     chatStatus('')
-    if(autoVoice.checked){playbackAnswer=turn.answer;speechTiming=timing}
+    if(autoVoice.checked){playbackAnswer=speech;speechTiming=timing}
     
     if (!get('notebook-view').hidden && autoVoice.checked && (preferDevicePlayback || !narration.speakLatest(answerLocale,timing))) {
       
-      if(voice.canSpeak)voice.speakReply(turn.answer,timing)
+      if(voice.canSpeak)voice.speakReply(speech,timing)
       else {timing.setStatus('voice unavailable');get('spoken-reply-status').textContent='Spoken reply unavailable. Try Read reply aloud.'}
     }
     refreshReplay()
@@ -805,7 +825,7 @@ get('chat').onsubmit = async event => {
   } catch (error) {
     timing.setStatus('reply failed')
     row.article.remove()
-    get('question').value = draftQuestion; pendingImages=sentImages;renderPendingImages();resizeQuestion()
+    get('question').value = draftQuestion; pendingImages=sentImages;pendingDocument=sentDocument;renderPendingImages();resizeQuestion()
     chatStatus(error.message)
   } finally { setBusy(false) }
 }

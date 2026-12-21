@@ -1,0 +1,8 @@
+// Only the current user request may activate a diagram, never a document or archive.
+export function diagramRequested(question){
+  const q=String(question||'').trim()
+  if(/\b(?:do not|don't|no need to|without)\s+(?:draw|make|create|generate|show|use)\b/i.test(q))return false
+  if(/\b(?:how to|how do I|how can I|explain how to|what is|define)\s+(?:draw|make|create|generate|render|design|a diagram)\b/i.test(q))return false
+  return /(?:\b(?:draw|make|create|generate|render|show|produce|build|design|give|provide|sketch|visuali[sz]e)\b[^.!?\n]{0,100}\b(?:diagram|flowchart|concept map|mind map|schema)\b|\b(?:diagram|flowchart|concept map|mind map)\s+(?:of|for|showing|please)\b|\b(?:dessine|fais|crée|génère|montre)\b[^.!?\n]{0,100}\b(?:schéma|diagramme)\b|\b(?:şema|diyagram)\b[^.!?\n]{0,50}\b(?:çiz|yap|oluştur|göster)\b|(?:画|生成|制作|绘制).{0,30}(?:图表|流程图|示意图|关系图))/iu.test(q)
+}
+export const diagramPrompt='DIAGRAM REQUEST: The user explicitly requested a diagram. Return a short natural explanation followed by exactly one fenced ulu-diagram block containing valid JSON with this shape: {"title":"Short title","layers":[[{"id":"a","label":"First concept"}],[{"id":"b","label":"Second concept"}]],"edges":[{"from":"a","to":"b"}]}. Use 2–5 layers, 1–3 nodes per layer and at most 12 nodes total; use short labels (up to 60 characters), unique ASCII letter/digit ids, and edges from earlier to later layers only. Do not output HTML or SVG. Use the user’s language. The diagram is rendered by the interface. Do not read JSON aloud. This explicit request is an exception to the conversational length and formatting rules.'

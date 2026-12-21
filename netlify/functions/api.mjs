@@ -1,3 +1,5 @@
+import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
+import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
 import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, composeEvidence, highlightEvidence, checkedHighlights } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
@@ -60,12 +62,12 @@ function cleanMaterial(notes = '', images = []) {
 }
 
 function cleanTurn(value) {
-  const { question, thinking = '', answer, model, usedMaterials, consulted, images = [] } = value || {}
+  const { question, thinking = '', answer, model, usedMaterials, consulted, images = [], documentNames = [], diagram = false } = value || {}
   if (typeof question !== 'string' || typeof thinking !== 'string' || typeof answer !== 'string' ||
       !question.trim() || !answer.trim() || question.length > 4000 || thinking.length > 32000 ||
       answer.length > 20000) throw new RangeError('Invalid question or transcript length.')
   const attachments=cleanMaterial('',images).images
-  return { question, thinking, answer, ...(attachments.length?{images:attachments}:{}), ...(typeof model === 'string' && model.length <= 120 ? { model } : {}), ...(usedMaterials === true ? { usedMaterials: true } : {}), ...(Array.isArray(consulted) ? { consulted: consulted.filter(title => typeof title === 'string').slice(0, 3).map(title => title.slice(0, 100)) } : {}) }
+  return { question, thinking, answer, ...(diagram===true?{diagram:true}:{}), ...(Array.isArray(documentNames)&&documentNames.length?{documentNames:documentNames.filter(n=>typeof n==='string').slice(0,1).map(n=>n.slice(0,180))}:{}), ...(attachments.length?{images:attachments}:{}), ...(typeof model === 'string' && model.length <= 120 ? { model } : {}), ...(usedMaterials === true ? { usedMaterials: true } : {}), ...(Array.isArray(consulted) ? { consulted: consulted.filter(title => typeof title === 'string').slice(0, 3).map(title => title.slice(0, 100)) } : {}) }
 }
 
 async function readEntries(store, prefix) {
@@ -204,9 +206,16 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         if (stream) return new Response(stream, {headers: {...privateHeaders, 'Content-Type': 'application/octet-stream', 'X-Audio-Format': 'pcm-s16le-24000-mono'}})
         return json(result, status)
       }
+      if (path === '/api/document-read' && method === 'POST') {
+        const name=url.searchParams.get('name')||''
+        if(!name||name.length>180||Number(request.headers.get('content-length'))>documentLimit)return json({error:'Choose a PDF or DOCX up to 3 MB.'},400)
+        const bytes=new Uint8Array(await request.arrayBuffer())
+        try{return json(await readDocument(bytes,name))}
+        catch(error){return json({error:error.message?.startsWith('No readable')||error.message?.startsWith('Choose')||error.message?.startsWith('This')?error.message:'Could not extract text. Check that the document is not encrypted or damaged.'},422)}
+      }
       if (path === '/api/chat' && method === 'POST') {
         if (!env.QWEN_API_KEY || !env.QWEN_BASE_URL) return json({ error: 'Add the Qwen credentials before starting a conversation.' }, 503)
-        const { question, previous = [], material, sourceIds = [], findRelated = true, excludeId, researchMode = false } = await body(request)
+        const { question, previous = [], material, sourceIds = [], findRelated = true, excludeId, researchMode = false, documents = [] } = await body(request)
         if (typeof question !== 'string' || !question.trim() || question.length > 4000 || !Array.isArray(previous) || previous.length > 8 || !Array.isArray(sourceIds) || sourceIds.length > 3) {
           return json({ error: 'Enter a question of up to 4,000 characters.' }, 400)
         }
@@ -216,13 +225,14 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         ])]
         const current = material ? cleanMaterial(material.notes, material.images) : { notes: '', images: [] }
         const consulted = await archiveContext(openStore, { sourceIds, findRelated, excludeId }, question.trim() + ' ' + current.notes.slice(0, 12000))
-        const {content,guidance} = buildUluContext({question:question.trim(),current,consulted,researchMode})
-        messages[0].content += '\n\n'+guidance
+        const docs=cleanDocuments(documents), diagram=diagramRequested(question)
+        const {content,guidance} = buildUluContext({question:question.trim(),current,consulted,researchMode,documents:docs})
+        messages[0].content += '\n\n'+guidance+'\n\n'+(diagram?diagramPrompt:'Do not generate diagrams or diagram code unless the current user explicitly requests one. Answer normally.')
         messages.push({ role: 'user', content })
         const result = await upstreamFetch(env.QWEN_BASE_URL.replace(/\/$/, '') + '/chat/completions', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + env.QWEN_API_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model, messages, stream: true, enable_thinking: researchMode === true, ...(researchMode === true ? { thinking_budget: 512 } : {}), max_tokens: researchMode === true ? 1200 : 128, temperature: researchMode === true ? 0.6 : 0.35 }),
+          body: JSON.stringify({ model, messages, stream: true, enable_thinking: researchMode === true, ...(researchMode === true ? { thinking_budget: 512 } : {}), max_tokens: researchMode === true || diagram ? 1200 : 128, temperature: researchMode === true ? 0.6 : 0.35 }),
           signal: AbortSignal.any([request.signal, AbortSignal.timeout(54000)])
         })
         if (!result.ok) {
@@ -247,7 +257,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           return json({ error: 'Qwen returned HTTP ' + result.status + explanation + trace }, 502)
         }
         if (!result.body) return json({ error: 'Qwen returned an empty reply stream.' }, 502)
-        return new Response(result.body, { headers: { ...privateHeaders, 'Content-Type': 'text/event-stream; charset=utf-8', 'X-Qwen-Model': model, 'X-Archive-Context': encodeURIComponent(JSON.stringify(consulted.map(entry => entry.title.slice(0, 100)))) } })
+        return new Response(result.body, { headers: { ...privateHeaders, 'Content-Type': 'text/event-stream; charset=utf-8', 'X-Qwen-Model': model, 'X-Ulu-Diagram':String(diagram), 'X-Archive-Context': encodeURIComponent(JSON.stringify(consulted.map(entry => entry.title.slice(0, 100)))) } })
       }
       if(path==='/api/memory-sync'&&method==='POST'){
         await syncResearchMemory(await openStore());return json({ready:true})

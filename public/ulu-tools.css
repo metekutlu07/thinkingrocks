@@ -1,0 +1,7 @@
+.ulu-diagram{margin:12px 0 4px;max-width:100%;padding:12px 6px;border:1px solid #625174;border-radius:12px;background:#17141d;color:#e8ddfa}
+.ulu-diagram figcaption{font-size:.92em;font-weight:600;text-align:center;padding:0 6px 8px}
+.ulu-diagram-scroll{max-width:100%;overflow-x:auto;text-align:center}
+.ulu-diagram svg{display:block;margin:auto;max-width:none;height:auto}
+.ulu-document-chip{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 10px;background:#282234;border:1px solid #6b5b80;border-radius:9px;color:#e4d3ff;font-size:.8em;overflow-wrap:anywhere}
+.ulu-document-chip button{background:transparent;color:inherit;border:0;font-size:1.2em;cursor:pointer}
+.ulu-message-documents{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}

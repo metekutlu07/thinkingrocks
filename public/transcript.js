@@ -19,6 +19,7 @@ export function renderTurn(turn) {
     }
     question.append(attachments)
   }
+  if(turn.documentNames?.length){const list=element('span','','ulu-message-documents');for(const name of turn.documentNames)list.append(element('span',name,'ulu-document-chip'));question.append(list)}
   question.append(document.createTextNode(turn.question))
   article.append(question)
   const details = element('details')
