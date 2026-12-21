@@ -485,3 +485,34 @@ html body.archive-page #research:not(.tr-diary-detail) .tr-research-intro{
 }
 
 @font-face{font-family:DiaryPixel;src:url(data:font/woff;base64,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) format("woff");font-weight:400;font-display:swap}
+
+/* The title, not its organism, carries the strongest hierarchy. */
+html body.archive-page #research:not(.tr-diary-detail) #archive.tr-journal-feed:has(.tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"])){max-width:1180px}
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #research:not(.tr-diary-detail):has(.tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"])){--diary-grid:7px}
+.tr-diary-mosaic[data-layout="original"] .tr-diary-tile-number{justify-content:center;text-align:center}
+.tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]){row-gap:56px;column-gap:44px}
+.tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]) .tr-diary-tile h3{
+  max-width:none;width:100%;min-height:0;margin:6px auto 9px;white-space:nowrap;
+  font-size:clamp(.88rem,1.48vw,1.3rem);line-height:1.28;text-wrap:nowrap
+}
+.tr-diary-mosaic[data-layout="editorial"] .tr-diary-tile-number{
+  border:0;padding:0;justify-content:center;max-width:none;gap:6px
+}
+.tr-diary-mosaic[data-layout="editorial"] .tr-diary-tile-number time::before{content:'·';margin-right:6px}
+.tr-diary-mosaic[data-layout="arcade"]{row-gap:60px}
+.tr-diary-mosaic[data-layout="arcade"] .tr-diary-tile h3{
+  font-size:clamp(.63rem,1.02vw,.87rem);max-width:320px;min-height:0;height:auto;
+  padding:7px 8px;line-height:1.2;margin-bottom:7px;letter-spacing:0;text-wrap:nowrap
+}
+.tr-diary-mosaic[data-layout="arcade"] .tr-diary-tile-number{max-width:320px;padding:0}
+@media(min-width:1060px){
+ .tr-diary-mosaic[data-layout="editorial"] .tr-diary-tile h3{font-size:clamp(1.13rem,1.55vw,1.35rem)}
+}
+@media(max-width:680px){
+ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #research:not(.tr-diary-detail):has(.tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"])){--diary-grid:5px}
+ .tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]){row-gap:34px;column-gap:18px}
+ .tr-diary-mosaic:is([data-layout="editorial"],[data-layout="arcade"]) .tr-diary-tile h3{white-space:normal;text-wrap:balance;font-size:clamp(.91rem,3.8vw,1.05rem);min-height:2.6em;margin-top:3px}
+ .tr-diary-mosaic[data-layout="arcade"] .tr-diary-tile h3{font-size:clamp(.65rem,2.7vw,.80rem);min-height:2.5em;padding:4px 5px}
+ .tr-diary-mosaic[data-layout="editorial"] .tr-diary-tile-number{gap:4px}
+ .tr-diary-mosaic[data-layout="editorial"] .tr-diary-tile-number time::before{margin-right:4px}
+}

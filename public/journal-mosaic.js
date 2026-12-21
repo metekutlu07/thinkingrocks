@@ -53,7 +53,7 @@ export function diaryMosaic(posts){
  const controls=element('div','','tr-diary-layout-switch');controls.setAttribute('role','group');controls.setAttribute('aria-label','Diary layout');
  let selected='editorial';try{const saved=localStorage.getItem('tr-diary-layout');if(modes.some(([id])=>id===saved))selected=saved}catch{}
  const buttons=[];
- function select(mode){grid.dataset.layout=mode;for(const [id,b] of buttons)b.setAttribute('aria-pressed',String(id===mode));for(const label of grid.querySelectorAll('.tr-diary-id'))label.textContent=(mode==='original'?'Entry ':'')+label.dataset.number;try{localStorage.setItem('tr-diary-layout',mode)}catch{};window.dispatchEvent(new Event('diarylayoutchange'))}
+ function select(mode){grid.dataset.layout=mode;for(const [id,b] of buttons)b.setAttribute('aria-pressed',String(id===mode));for(const label of grid.querySelectorAll('.tr-diary-id'))label.textContent=label.dataset.number;try{localStorage.setItem('tr-diary-layout',mode)}catch{};window.dispatchEvent(new Event('diarylayoutchange'))}
  for(const [id,label] of modes){const b=element('button',label);b.type='button';b.addEventListener('click',()=>select(id));buttons.push([id,b]);controls.append(b)}
  shell.append(controls,grid);
  const field=element('div','','tr-diary-field');field.setAttribute('aria-hidden','true');
