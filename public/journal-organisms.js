@@ -1,6 +1,6 @@
 // Compact, original cellular glyphs for the Appalachian Diaries.
 // The shared Lithic Life engine evolves each glyph under B3/S23, with
-// temporary local support and restrained rendering of surrounding growth.
+// brief local support, followed by freely evolving, equally opaque live cells.
 import {LithicLife} from './lithic-life/engine.js?v=3'
 const SIZE=21,CENTER=10
 const schemes={
@@ -67,21 +67,34 @@ export function createDiaryOrganism(n,canvas){
  const colors=schemes[n]||schemes[n%11+1],seed=compose(n),ctx=canvas.getContext('2d',{alpha:true})
  canvas.width=canvas.height=SIZE
  const world=new LithicLife(SIZE,SIZE,{mode:n===4?'conway':'weave',regenerate:false,symmetry:false}).reset({empty:true})
- const core=new Set(seed.map(([x,y])=>(y+CENTER)*SIZE+x+CENTER))
- const fringe=new Set()
- for(const [x,y] of seed)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)fringe.add((y+CENTER+dy)*SIZE+x+CENTER+dx)
- // Each entry has its own generation cycle, keeping the mosaic asynchronous.
- const cycle=21+n%5,hold=cycle-4
- const sow=()=>{for(const [x,y,c] of seed)world.put(x+CENTER,y+CENTER,c,n===4?0:world.generation+hold)}
- const reset=()=>{world.reset({empty:true});sow()}
- const paint=()=>{ctx.clearRect(0,0,SIZE,SIZE);for(let i=0;i<world.cells.length;i++){const v=world.cells[i];if(v&&(n===4||fringe.has(i))){ctx.globalAlpha=n===4?.82:core.has(i)?(world.hold[i]>world.generation?.86:.60):.14;ctx.fillStyle=colors[(v-1)%colors.length];ctx.fillRect(i%SIZE,Math.floor(i/SIZE),1,1)}}ctx.globalAlpha=1}
+ // Reintroduce the seed locally, then release it to the full Conway field.
+ // No dim cells or clipped growth: every live cell is visible at equal opacity.
+ const cycle=19+(n*3)%7,hold=4;
+ let nextSow=cycle;
+ const sow=(initial=false)=>{
+   const gen=world.generation;
+   for(const [x,y,c] of seed){
+     const delay=initial?0:Math.floor(Math.max(Math.abs(x),Math.abs(y))/4);
+     const until=n===4?0:gen+delay+hold;
+     if(delay)world.pending.push({at:gen+delay,x:x+CENTER,y:y+CENTER,v:c,until});
+     else world.put(x+CENTER,y+CENTER,c,until);
+   }
+ };
+ const reset=()=>{world.reset({empty:true});nextSow=cycle;sow(true)};
+ const paint=()=>{ctx.clearRect(0,0,SIZE,SIZE);ctx.globalAlpha=1;
+   for(let i=0;i<world.cells.length;i++){const v=world.cells[i];if(v){ctx.fillStyle=colors[(v-1)%colors.length];ctx.fillRect(i%SIZE,Math.floor(i/SIZE),1,1)}}
+ };
  reset();paint();return {tick(){
    world.step({seed:false});
-   if(n!==4&&world.generation%cycle===0)sow();
-   if(n===4&&!world.live)sow();
+   if(n!==4&&world.generation>=nextSow){
+     // Allow dense generations to settle before adding a new seed.
+     if(world.live<=100||world.generation>=nextSow+7){sow();nextSow=world.generation+cycle}
+   }
+   if(n===4&&!world.live)sow(true);
    paint();
  },reset(){reset();paint()}}
 }
+
 // Real, small Conway organisms on the same lattice as the diary glyphs.
 export function createDiaryAmbient(n,canvas){
  const size=9,ctx=canvas.getContext('2d');canvas.width=canvas.height=size;

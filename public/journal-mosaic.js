@@ -1,5 +1,5 @@
 import {element} from './transcript.js?v=messageimages1'
-import {createDiaryOrganism,createDiaryAmbient} from './journal-organisms.js?v=4'
+import {createDiaryOrganism,createDiaryAmbient} from './journal-organisms.js?v=5'
 const num=p=>String(p.entryNumber||0).padStart(3,'0')
 const title=p=>p.title.replace(/^Entry \d+\s*[·:–-]\s*/i,'')
 export const diaryURL=p=>'/appalachian-diaries'+(p?'?entry='+num(p):'')
@@ -26,7 +26,7 @@ class DiaryLife extends HTMLElement{
   })};
   const resize=new ResizeObserver(snap);resize.observe(this);if(root)resize.observe(root);
   snap();document.fonts?.ready.then(()=>{if(this.isConnected)snap()});
-  const cadence=ambient?360+Number(this.dataset.ambient)*37:210+(number%7)*19;
+  const cadence=ambient?360+Number(this.dataset.ambient)*37:132+(number%7)*7;
   const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden)timer=setInterval(()=>organism.tick(),cadence);else if(motion.matches)organism.reset()};
   const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});io.observe(this);
   motion.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
