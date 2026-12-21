@@ -351,7 +351,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
  export async function publishEntry004(store){
   const key='journal-migrations/inference-speed-entry004-v1',id='20c6f4a8-1493-4f4e-9af0-202612170004';
   if(await store.get(key,{type:'json'}))return false;
-  const title='The Speed of Thought',body="[gallery:inference-speed]\n\nAfter the first local experiments with Ollama, I moved to llama.cpp and tested GPU acceleration through Vulkan and MoltenVK on my MacBook Pro. Earlier CPU tests reported a generation rate of 8.14 tokens per second. During interactive dialogue using Vulkan, the rate reached approximately 39 tokens per second, with benchmark results ranging from 40 to 55. These observations were made across different test configurations rather than through a controlled comparison of identical models and prompts.\n\nThe same excerpt from Qwen's generated reasoning in Entry 001 is presented at the two observed speeds. The text remains identical; only its rhythm changes. What we perceive as the speed of artificial thought depends in part on the physical organization of computation. The emergence of a sentence and the fluidity of a dialogue are conditioned by the architecture of processors and memory. The mineral body of artificial intelligence manifests itself through time.\n\n**Experimental setup**\n\nMacBook Pro, Intel Core i9 (eight cores), 64 GB RAM, AMD GPU. Local inference using llama.cpp and Vulkan through MoltenVK. The throughput measurements refer to earlier local tests, before the final Qwen3-VL 4B configuration. Source: *Ulu / Experiment 01*, technical report, 17 December 2026, p. 2.";
+  const title='The Speed of Thought',body="[gallery:inference-speed]\n\nAfter the first local experiments with Ollama, I moved to llama.cpp and tested GPU acceleration through Vulkan and MoltenVK on my MacBook Pro. Earlier CPU tests reported a generation rate of 8.14 tokens per second. During interactive dialogue using Vulkan, the rate reached approximately 39 tokens per second, with benchmark results ranging from 40 to 55. These observations were made across different test configurations rather than through a controlled comparison of identical models and prompts.\n\nThe same excerpt from Qwen's generated reasoning in Entry 001 is presented at the two observed speeds. The text remains identical; only its rhythm changes. What we perceive as the speed of artificial thought depends on the physical organization of computation. The emergence of a sentence and the fluidity of a dialogue are conditioned by the architecture of processors and memory. The mineral body of artificial intelligence manifests itself through time.\n\n**Experimental setup**\n\nMacBook Pro, Intel Core i9 (eight cores), 64 GB RAM, AMD GPU. Local inference using llama.cpp and Vulkan through MoltenVK. The throughput measurements refer to earlier local tests, before the final Qwen3-VL 4B configuration. Source: *Ulu / Experiment 01*, technical report, 17 December 2026, p. 2.";
   const [draft,pub,posts]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/')]);
   if(posts.some(p=>p.id!==id&&p.title===title))return false;
   if((draft&&(draft.title!==title||draft.body!==body))||(pub&&(pub.title!==title||pub.body!==body)))return false;
@@ -360,4 +360,21 @@ export async function journalEntryNumbers(store,editorial,legacy){
   if(!draft)await store.setJSON('journal-drafts/'+id,entry);
   if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
   await store.setJSON(key,{id,completedAt:now});return true;
+ }
+
+ // Authorial wording: preserve all other text, including independently edited drafts.
+ export async function refineEntry004(store){
+  const key='journal-migrations/inference-speed-wording-v1';
+  if(await store.get(key,{type:'json'}))return false;
+  const prior=await store.get('journal-migrations/inference-speed-entry004-v1',{type:'json'});
+  if(!prior?.id)return false;
+  const id=prior.id;
+  const publication=await store.get('journal-public/'+id,{type:'json'});
+  if(publication?.title!=='The Speed of Thought')return false;
+  const old="What we perceive as the speed of artificial thought depends in part on the physical organization of computation.",revised="What we perceive as the speed of artificial thought depends on the physical organization of computation.";
+  for(const prefix of ['journal-drafts/','journal-public/']){
+   const p=await store.get(prefix+id,{type:'json'});
+   if(p?.title==='The Speed of Thought'&&p.body.includes(old))await store.setJSON(prefix+id,{...p,body:p.body.replace(old,revised),updatedAt:new Date().toISOString()});
+  }
+  await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true;
  }
