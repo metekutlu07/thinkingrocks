@@ -6,7 +6,7 @@ const publicRoutes={'public-home':'/','about':'/project','research':'/appalachia
 const publicViews=Object.keys(publicRoutes);
 const viewForPath=path=>publicViews.find(id=>publicRoutes[id]===(path.replace(/\/$/,'')||'/'));
 function routeView(){return (publicViews.includes(location.hash.slice(1))?location.hash.slice(1):viewForPath(location.pathname))||'public-home'}
-function publicView(id){if(!publicViews.includes(id))id='public-home';if(id==='public-home'&&document.body.dataset.publicView!==id)window.TRPageTransition?.prepareHome();closePublicMenu();document.querySelector('.tr-wordmark').hidden=id==='public-home';document.body.dataset.publicView=id;for(const name of publicViews){const el=document.getElementById(name);if(!el)continue;el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a').forEach(a=>{if(viewForPath(new URL(a.href,location.href).pathname)===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});void window.TRPageTransition?.reveal(id)}
+function publicView(id){if(!publicViews.includes(id))id='public-home';if(id==='public-home'&&document.body.dataset.publicView!==id)window.TRPageTransition?.prepareHome();closePublicMenu();document.querySelector('.tr-wordmark').hidden=id==='public-home';document.body.dataset.publicView=id;for(const name of publicViews){const el=document.getElementById(name);if(!el)continue;el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a').forEach(a=>{if(viewForPath(new URL(a.href,location.href).pathname)===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});void window.TRPageTransition?.reveal(id);if(id==='research')document.dispatchEvent(new Event('tr-diary-route'))}
 function syncPublicRoute(){if(!document.body.classList.contains('archive-page'))return;const id=routeView(),url=new URL(location.href);url.pathname=publicRoutes[id];url.searchParams.delete('scene');url.hash='';if(id==='minerals'){location.replace(url.pathname+url.search);return;}if(url.href!==location.href)history.replaceState(null,'',url.pathname+url.search);publicView(id)}
 document.querySelectorAll('.tr-public-header a,.tr-action,.tr-journal-link,.tr-atlas-link').forEach(a=>{const id=viewForPath(new URL(a.href,location.href).pathname);if(!id||id==='minerals')return;a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();if(location.pathname!==publicRoutes[id]||location.hash||location.search)history.pushState(null,'',publicRoutes[id]);publicView(id)})});
 window.addEventListener('popstate',syncPublicRoute);document.addEventListener('public-access',syncPublicRoute);const menu=document.getElementById('tr-public-menu'),langButton=document.getElementById('tr-menu-language'),soundButton=document.getElementById('tr-menu-sound'),langOptions=document.getElementById('tr-menu-languages');
@@ -80,7 +80,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicMenu()});
 document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu();syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { renderJournalFeed } from './journal-feed.js?v=25eyes1'
+import { renderJournalFeed } from './journal-feed.js?v=mosaic1'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";
@@ -272,6 +272,7 @@ previewBackground(bgIndex);
 const legacyAtlas=document.getElementById('minerals');if(legacyAtlas&&!legacyAtlas.hidden){referenceGallery(document.querySelector('#reference-gallery'));void import('/mineral-atlas.js?v=5').then(m=>m.installMineralAtlas(legacyAtlas))}
 
 
-const refreshJournalFeed=()=>renderJournalFeed(document.querySelector('#archive'));
-void refreshJournalFeed();document.addEventListener('public-access',()=>void refreshJournalFeed());
+const refreshJournalFeed=()=>{if(routeView()==='research')return renderJournalFeed(document.querySelector('#archive'),{publicArchive:true})};
+void refreshJournalFeed();document.addEventListener('tr-diary-route',()=>void refreshJournalFeed());
+document.querySelector('#archive')?.addEventListener('click',e=>{const a=e.target.closest('a[data-diary-route]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();history.pushState(null,'',a.href);publicView('research');window.scrollTo(0,0)});
 

@@ -1,8 +1,11 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
 import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=26eyes1'
 
+import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=1'
+import {journalReferences} from './journal-references.js?v=1'
+
 const revisions=new WeakMap();
-export async function renderJournalFeed(archive,{focusId}={}){
+export async function renderJournalFeed(archive,{focusId,publicArchive=false}={}){
   if(!archive)return;
   const rev=(revisions.get(archive)||0)+1;revisions.set(archive,rev);
   archive.classList.add('tr-journal-feed')
@@ -17,7 +20,15 @@ export async function renderJournalFeed(archive,{focusId}={}){
     const legacy=legacyResult.status==='fulfilled'?legacyResult.value:[]
     const posts=[...journal.map(p=>({...p,editorial:true})),...legacy.filter(p=>!journal.some(j=>j.id===p.id)).map(p=>({...p,date:p.entryDate||p.createdAt.slice(0,10),time:'',editorial:false}))]
     posts.sort((a,b)=>(Number(b.entryNumber)||0)-(Number(a.entryNumber)||0)||(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
-    for(const [index,post] of posts.entries()){
+    const entry=publicArchive?new URLSearchParams(location.search).get('entry'):null;
+    const selected=entry?posts.find(p=>String(p.entryNumber).padStart(3,'0')===entry):null;
+    if(publicArchive){
+      archive.closest('#research')?.classList.toggle('tr-diary-detail',!!entry);
+      if(!entry){archive.replaceChildren(diaryMosaic(posts));if(!posts.length)archive.append(element('p','No entries available.','tr-diary-empty'));revealJournal(archive);return}
+      fragment.append(diaryReturn());
+      if(!selected){fragment.append(element('p','Entry unavailable.','tr-diary-empty'));archive.replaceChildren(fragment);return}
+    }
+    for(const [index,post] of (publicArchive?[selected]:posts).entries()){
       const {article,main}=journalArticle(post)
       article.dataset.postId=post.id
       const media=element('div','','tr-journal-hydrate')
@@ -47,8 +58,10 @@ export async function renderJournalFeed(archive,{focusId}={}){
         observe(article,async()=>{try{const data=await fetchPost();journalMedia(media,data.images);journalText(media,data.notes);revealJournal(media);if(!data.turns?.length)details.hidden=true}catch{media.textContent='Entry unavailable. Refresh to retry.'}})
         details.addEventListener('toggle',async()=>{if(!details.open||content.dataset.loaded)return;content.textContent='Loading…';try{const rendered=renderEntry(await fetchPost());rendered.querySelector('h2')?.remove();content.replaceChildren(rendered);content.dataset.loaded='true'}catch{content.textContent='Could not load entry. Close and reopen to retry.'}})
       }
+      if(publicArchive)journalReferences(main,post);
       fragment.append(article)
     }
+    if(publicArchive)fragment.append(diaryNavigation(posts,selected));
     await Promise.all(firstMedia)
     if(rev!==revisions.get(archive))return
     archive.replaceChildren(fragment)
