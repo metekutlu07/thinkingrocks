@@ -1,5 +1,5 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=20speed'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=21voice'
 
 const revisions=new WeakMap();
 export async function renderJournalFeed(archive,{focusId}={}){
@@ -58,3 +58,4 @@ export async function renderJournalFeed(archive,{focusId}={}){
     else if(journalResult.status==='rejected'||legacyResult.status==='rejected')archive.append(element('p','Some entries are temporarily unavailable.','tr-diary-empty'))
   }catch{if(rev===revisions.get(archive))archive.replaceChildren(element('p','The journal is temporarily unavailable.','tr-diary-empty'))}
 }
+

@@ -197,7 +197,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -378,3 +378,27 @@ export async function journalEntryNumbers(store,editorial,legacy){
   }
   await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true;
  }
+
+
+// Author-approved Entry 005, preserved as a public snapshot and editable post.
+export async function publishEntry005(store){
+ const key='journal-migrations/voice-studies-entry005-v1',id='20c6f4a8-1493-4f4e-9af0-202612170005';
+ if(await store.get(key,{type:'json'}))return false;
+ const title='Giving a Rock a Voice',body=`[gallery:voice-studies]
+
+The first voice experiments combined Whisper for speech recognition, Qwen for text generation and Kokoro for speech synthesis. I tested different synthetic voices, including Michael and Bella. Each sentence could be synthesized as soon as it was generated, without waiting for the entire answer. The first attempts produced audible interruptions when speech synthesis could not supply the next fragment in time. An adaptive buffer was introduced to regulate the flow of audio. Across the final two builds, all twelve completed responses recorded a longest playback interruption of approximately 0.01 seconds. A longer initial wait was observed in the final build.
+
+Speech introduces another dimension of the virtual body. Text, voice and facial animation are produced by independent computational processes operating at different speeds. Their synchronization creates the perception of a single speaking being. A disruption in this synchronization exposes the composite structure of that body.
+
+**Experimental setup**
+
+Local macOS application running on the Intel MacBook Pro described in Entry 004. Whisper base.en, Qwen, Kokoro ONNX and pre-rendered character animations. Source: *Ulu / Experiment 01*, technical report, 17 December 2026, pp. 1–3. Observations from 35 screenshots across six test batches; prompts, cache conditions and animation settings varied. Playback interruptions are software measurements, not measurements of natural pauses in speech.`;
+ const [draft,pub,posts]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/')]);
+ if(posts.some(p=>p.id!==id&&p.title===title))return false;
+ if((draft&&(draft.title!==title||draft.body!==body))||(pub&&(pub.title!==title||pub.body!==body)))return false;
+ const now=new Date().toISOString();
+ const entry=draft||{id,title,body,highlights:'',date:'2026-12-17',time:'',location:'Paris',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
+ if(!draft)await store.setJSON('journal-drafts/'+id,entry);
+ if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
+ await store.setJSON(key,{id,completedAt:now});return true;
+}

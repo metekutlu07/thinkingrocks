@@ -1,6 +1,6 @@
 import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
 import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
-import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, publishEntry003, publishEntry004, refineEntry004, retireLegacyBodyEntry, journalEntryNumbers } from '../lib/journal.mjs'
+import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, publishEntry003, publishEntry004, refineEntry004, publishEntry005, retireLegacyBodyEntry, journalEntryNumbers } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
 import { buildUluContext } from '../lib/ulu-context.mjs'
@@ -147,6 +147,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           await retireLegacyBodyEntry(store).catch(error=>console.error('Retire old body entry:',error.message))
           await publishEntry004(store).catch(error=>console.error('Entry 004 publication:',error.message))
           await refineEntry004(store).catch(error=>console.error('Entry 004 wording:',error.message))
+          await publishEntry005(store).catch(error=>console.error('Entry 005 publication:',error.message))
           const [posts,legacy]=await Promise.all([listJournal(store,'journal-public/',true),readEntries(store,'published/')])
           const numbers=await journalEntryNumbers(store,posts,legacy)
           return json(posts.map(p=>({...p,entryNumber:numbers[p.id]})))
@@ -440,3 +441,4 @@ export default createHandler({
     return getStore({ name: 'thinking-rocks', consistency: 'strong' })
   }
 })
+

@@ -80,7 +80,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicMenu()});
 document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu();syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { renderJournalFeed } from './journal-feed.js?v=19speed'
+import { renderJournalFeed } from './journal-feed.js?v=20voice'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";
@@ -274,3 +274,4 @@ const legacyAtlas=document.getElementById('minerals');if(legacyAtlas&&!legacyAtl
 
 const refreshJournalFeed=()=>renderJournalFeed(document.querySelector('#archive'));
 void refreshJournalFeed();document.addEventListener('public-access',()=>void refreshJournalFeed());
+

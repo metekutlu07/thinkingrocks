@@ -225,3 +225,34 @@ tr-inference-exhibit .tr-inference-time{display:block;color:#a8a0b0;font:400 .72
 tr-inference-exhibit figcaption{font:400 .76rem/1.5 var(--face,system-ui);color:var(--muted,#aaa);margin-top:8px}
 tr-inference-exhibit .tr-inference-control{display:block;background:transparent;border:1px solid #82738f;color:inherit;min-height:36px;font:400 .8rem/1.4 var(--face,system-ui);padding:5px 15px;margin-top:10px;border-radius:0;cursor:pointer}
 @media(max-width:680px){tr-inference-exhibit .tr-inference-grid{gap:8px}tr-inference-exhibit .tr-inference-panel{padding:10px 9px}tr-inference-exhibit .tr-inference-header{margin-bottom:13px}tr-inference-exhibit .tr-inference-header h4{font-size:.77rem}tr-inference-exhibit .tr-inference-text{font-size:.75rem;line-height:1.55}tr-inference-exhibit .tr-inference-speed{font-size:.68rem}tr-inference-exhibit .tr-inference-time{font-size:.68rem}}
+
+
+/* Entry 005: voice as a temporal assembly */
+tr-voice-studies{display:block;min-width:0;margin:0 0 24px}
+tr-voice-studies .tr-voice-figure{margin:0 0 26px;min-width:0}
+tr-voice-studies figcaption{font-size:.76rem;line-height:1.45;color:var(--muted,#aaa);margin-top:10px}
+.tr-voice-timeline{--label:100px;border-top:1px solid #39333e;border-bottom:1px solid #39333e;padding:12px 0}
+.tr-voice-kicker,.tr-voice-axis,.tr-voice-case-meta{font-size:.72rem;color:var(--muted,#aaa)}
+.tr-voice-axis{position:relative;margin:12px 12px 5px var(--label);height:18px;font-variant-numeric:tabular-nums}
+.tr-voice-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tr-voice-axis span:first-child{transform:none}
+.tr-voice-axis span:last-child{transform:translateX(-100%)}
+.tr-voice-surface{position:relative;margin-right:12px}
+.tr-voice-row{display:flex;align-items:center;min-height:54px}
+.tr-voice-label{flex:0 0 var(--label);min-width:0;display:grid;gap:2px;line-height:1.2}
+.tr-voice-label strong{font-size:.88rem;font-weight:500}
+.tr-voice-label span{font-size:.64rem;color:var(--muted,#aaa)}
+.tr-voice-lane{position:relative;flex:1;height:30px;background:repeating-linear-gradient(to right,#ffffff16 0 1px,transparent 1px 16.6667%);border-right:1px solid #ffffff16}
+.tr-voice-block{position:absolute;height:23px;top:3px;box-sizing:border-box;border:1px solid var(--tone);overflow:hidden;background:#151317}
+.tr-voice-fill{height:100%;background:var(--tone);width:0}
+.tr-voice-cursor{pointer-events:none;position:absolute;top:0;bottom:0;left:calc(var(--label) + (100% - var(--label))*var(--progress));width:1px;background:#fff;box-shadow:0 0 6px #fff8}
+.tr-voice-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.tr-voice-clock{font:400 .8rem/1.3 monospace;color:#c8a9f3}
+.tr-voice-button{background:transparent;color:inherit;border:1px solid #8a759c;border-radius:0;padding:6px 12px;font:inherit;cursor:pointer}
+.tr-voice-comparison h4{font-size:1rem;font-weight:500;margin:0 0 12px}
+.tr-voice-case{border-top:1px solid #39333e;padding:12px 0}
+.tr-voice-case-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:.86rem}
+.tr-voice-case-head strong{font:500 1.18rem/1.2 monospace;color:#c8a9f3;white-space:nowrap}
+.tr-voice-gap-bar{margin:9px 0 7px;background:#19171d;height:13px;width:100%;border:1px solid #39333e;box-sizing:border-box}
+.tr-voice-gap{height:100%;background:#c8a9f3;min-width:1px}
+@media(max-width:680px){.tr-voice-timeline{--label:77px}.tr-voice-label span{font-size:.60rem}.tr-voice-axis{font-size:.65rem}.tr-voice-row{min-height:48px}}
