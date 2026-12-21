@@ -1,3 +1,5 @@
+import { correctSpeechPronunciation } from '../../public/ulu-pronunciation.js'
+
 const langs = new Map([
   ['en-US', 'English'],
   ['fr-FR', 'French'],
@@ -80,7 +82,7 @@ async function makeAudioStream({ body, url, key, fetcher, signal }) {
   const response = await fetcher(url.origin + '/api/v1/services/aigc/multimodal-generation/generation', {
     method: 'POST', redirect: 'error', signal,
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-DashScope-SSE': 'enable' },
-    body: JSON.stringify({ model: 'qwen3-tts-flash', input: { text: script, voice: body.voice, language_type: langs.get(body.locale) } })
+    body: JSON.stringify({ model: 'qwen3-tts-flash', input: { text: correctSpeechPronunciation(script,body.locale), voice: body.voice, language_type: langs.get(body.locale) } })
   })
   if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
     await response.body?.cancel()
@@ -144,7 +146,7 @@ async function makeAudio({ body, url, key, fetcher, signal }) {
     signal,
     body: JSON.stringify({
       model: 'qwen3-tts-flash',
-      input: { text: script, voice: body.voice, language_type: langs.get(body.locale) }
+      input: { text: correctSpeechPronunciation(script,body.locale), voice: body.voice, language_type: langs.get(body.locale) }
     })
   })
   const payload = await response.json().catch(() => null)
