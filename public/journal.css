@@ -206,3 +206,22 @@ tr-lithic-exhibit .tr-life-rules figcaption{text-align:center;color:inherit}
 tr-lithic-exhibit .tr-life-rule-description{font-size:.76rem;line-height:1.45;color:var(--muted,#aaa);margin:5px 0 0;text-align:center}
 tr-lithic-exhibit h4{font:500 1rem/1.4 var(--face,system-ui);margin:0 0 12px}
 @media(max-width:680px){tr-lithic-exhibit .tr-life-rules{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}tr-lithic-exhibit .tr-life-grid{grid-template-columns:minmax(0,1fr);gap:22px;justify-items:center}tr-lithic-exhibit .tr-life-grid figure{width:min(100%,320px)}tr-lithic-exhibit .tr-life-grid figcaption{font-size:.82rem}}
+
+/* Entry 004. Synchronous reconstructions of the measured inference rates. */
+tr-inference-exhibit{display:block;min-width:0;margin:0 0 24px}
+tr-inference-exhibit .tr-inference-figure{margin:0;min-width:0}
+tr-inference-exhibit .tr-inference-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+tr-inference-exhibit .tr-inference-panel{background:#09090b;border:1px solid #343039;min-width:0;padding:16px;box-sizing:border-box;display:flex;flex-direction:column}
+tr-inference-exhibit .tr-inference-header{margin-bottom:18px}
+tr-inference-exhibit .tr-inference-header h4{font:400 .83rem/1.35 var(--face,system-ui);margin:0 0 8px;color:#b9b2c1}
+tr-inference-exhibit .tr-inference-speed{font:400 .8rem/1.15 var(--face,system-ui);color:#b9b2c1;display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}
+tr-inference-exhibit .tr-inference-speed strong{font:500 clamp(1.7rem,5vw,2.5rem)/1.07 var(--face,system-ui);color:#d9c0ff;white-space:nowrap;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+tr-inference-exhibit .tr-inference-text{display:grid;grid-template-columns:minmax(0,1fr);font:400 .84rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#e5e3eb;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;flex:1}
+tr-inference-exhibit .tr-inference-reserve,tr-inference-exhibit .tr-inference-output{grid-area:1/1;min-width:0}
+tr-inference-exhibit .tr-inference-reserve{visibility:hidden;padding-bottom:1.6em}
+tr-inference-exhibit .tr-inference-cursor{color:#c6a9ec}
+tr-inference-exhibit .tr-inference-cursor[hidden]{display:none}
+tr-inference-exhibit .tr-inference-time{display:block;color:#a8a0b0;font:400 .72rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;margin-top:8px}
+tr-inference-exhibit figcaption{font:400 .76rem/1.5 var(--face,system-ui);color:var(--muted,#aaa);margin-top:8px}
+tr-inference-exhibit .tr-inference-control{display:block;background:transparent;border:1px solid #82738f;color:inherit;min-height:36px;font:400 .8rem/1.4 var(--face,system-ui);padding:5px 15px;margin-top:10px;border-radius:0;cursor:pointer}
+@media(max-width:680px){tr-inference-exhibit .tr-inference-grid{gap:8px}tr-inference-exhibit .tr-inference-panel{padding:10px 9px}tr-inference-exhibit .tr-inference-header{margin-bottom:13px}tr-inference-exhibit .tr-inference-header h4{font-size:.77rem}tr-inference-exhibit .tr-inference-text{font-size:.75rem;line-height:1.55}tr-inference-exhibit .tr-inference-speed{font-size:.68rem}tr-inference-exhibit .tr-inference-time{font-size:.68rem}}

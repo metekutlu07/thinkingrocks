@@ -1,4 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
+import {journalInferenceSpeed} from './journal-inference-speed.js?v=1'
 import {journalLithicLife} from './journal-lithic-life.js?v=2'
 import {journalGallery} from './journal-gallery.js?v=10shortlabel'
 import {element} from './transcript.js?v=messageimages1'
@@ -108,6 +109,7 @@ function commentaryDocument(text){
 export function journalText(main,body){
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
+      if(part.trim()==='[gallery:inference-speed]'){journalInferenceSpeed(main);continue}
       if(part.trim()==='[gallery:lithic-life]'){journalLithicLife(main);continue}
       if(part.trim()==='[gallery:ulu-character-studies]'){journalGallery(main);continue}
       const p=element('p','','tr-journal-paragraph');journalInline(p,part);main.append(p)

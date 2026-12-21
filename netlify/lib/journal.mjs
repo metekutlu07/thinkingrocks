@@ -197,7 +197,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -345,4 +345,19 @@ export async function journalEntryNumbers(store,editorial,legacy){
   await store.delete('published/'+id);
   await store.setJSON(key,{id,completedAt:new Date().toISOString()});
   return true;
+ }
+
+ // Author-approved Entry 004, created once with its public snapshot.
+ export async function publishEntry004(store){
+  const key='journal-migrations/inference-speed-entry004-v1',id='20c6f4a8-1493-4f4e-9af0-202612170004';
+  if(await store.get(key,{type:'json'}))return false;
+  const title='The Speed of Thought',body="[gallery:inference-speed]\n\nAfter the first local experiments with Ollama, I moved to llama.cpp and tested GPU acceleration through Vulkan and MoltenVK on my MacBook Pro. Earlier CPU tests reported a generation rate of 8.14 tokens per second. During interactive dialogue using Vulkan, the rate reached approximately 39 tokens per second, with benchmark results ranging from 40 to 55. These observations were made across different test configurations rather than through a controlled comparison of identical models and prompts.\n\nThe same excerpt from Qwen's generated reasoning in Entry 001 is presented at the two observed speeds. The text remains identical; only its rhythm changes. What we perceive as the speed of artificial thought depends in part on the physical organization of computation. The emergence of a sentence and the fluidity of a dialogue are conditioned by the architecture of processors and memory. The mineral body of artificial intelligence manifests itself through time.\n\n**Experimental setup**\n\nMacBook Pro, Intel Core i9 (eight cores), 64 GB RAM, AMD GPU. Local inference using llama.cpp and Vulkan through MoltenVK. The throughput measurements refer to earlier local tests, before the final Qwen3-VL 4B configuration. Source: *Ulu / Experiment 01*, technical report, 17 December 2026, p. 2.";
+  const [draft,pub,posts]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/')]);
+  if(posts.some(p=>p.id!==id&&p.title===title))return false;
+  if((draft&&(draft.title!==title||draft.body!==body))||(pub&&(pub.title!==title||pub.body!==body)))return false;
+  const now=new Date().toISOString();
+  const entry=draft||{id,title,body,highlights:'',date:'2026-12-17',time:'',location:'Paris',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
+  if(!draft)await store.setJSON('journal-drafts/'+id,entry);
+  if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
+  await store.setJSON(key,{id,completedAt:now});return true;
  }
