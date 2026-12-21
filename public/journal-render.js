@@ -1,3 +1,4 @@
+import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
 import {journalIdentityExchanges,journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=2'
 import {journalVoiceStudies} from './journal-voice-studies.js?v=6'
@@ -161,6 +162,10 @@ function benchmarkTranscripts(main){
 export function journalText(main,body){
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
+      if(part.trim()==='[gallery:ulu-memory-layers]'){journalMemoryLayers(main);continue}
+      if(part.trim()==='[gallery:ulu-memory-table]'){journalMemoryTable(main);continue}
+      if(part.trim()==='[gallery:ulu-memory-operation]'){journalMemoryOperation(main);continue}
+      if(part.trim()==='[gallery:ulu-memory-retrieval]'){journalMemoryRetrieval(main);continue}
       if(part.trim()==='[gallery:ulu-four-bodies]'){journalFourBodies(main);continue}
       if(part.trim()==='[gallery:ulu-body-correspondences]'){journalBodyCorrespondences(main);continue}
       if(part.trim()==='[gallery:ulu-personality-profile]'){journalPersonalityProfile(main);continue}

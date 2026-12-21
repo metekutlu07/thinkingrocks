@@ -341,3 +341,17 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-identity-layer strong{letter-spacing:0;font-weight:600}
 .tr-identity-body-title{font-weight:600}
 .tr-identity-arrow{padding:10px 0}
+
+/* Entry 008: parallel memory layers, context assembly and compact retrieval tables. */
+.tr-memory-layers{display:grid;gap:12px}
+.tr-memory-box strong{letter-spacing:0;margin:0;font-size:1.04rem;line-height:1.35}
+.tr-memory-box .tr-identity-description{margin-top:7px}
+.tr-memory-operation .tr-memory-box strong{color:inherit}
+.tr-memory-operation .tr-memory-box{padding:14px 10px}
+.tr-memory-context{margin:13px 0 0;padding-top:12px;border-top:1px solid #ffffff25;display:grid;gap:7px;font-size:.83rem;line-height:1.5}
+.tr-memory-table table th:first-child{width:26%}
+.tr-memory-table table td,.tr-memory-table table th{overflow-wrap:normal;word-break:normal;hyphens:auto}
+.tr-memory-table.tr-memory-retrieval table th:first-child{width:43%}
+.tr-memory-retrieval table th:last-child{width:15%}
+.tr-memory-retrieval table td:last-child,.tr-memory-retrieval table th:last-child{text-align:center}
+@media(max-width:680px){.tr-memory-table table{font-size:.72rem}.tr-memory-table table th:first-child{width:28%;overflow-wrap:anywhere}.tr-memory-retrieval table th:first-child{width:40%}.tr-memory-retrieval table th:last-child{width:17%;overflow-wrap:anywhere}}

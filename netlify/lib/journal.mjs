@@ -1,3 +1,4 @@
+import {entry008Body} from './entry008.mjs'
 import {entry007Body,entry007RevisedBody} from './entry007.mjs'
 import {entry006Body,entry006RevisedBody,entry006FinalBody} from './entry006.mjs'
 import {entry000Body,entry001Body,entry001FinalBody,entry001PolishedBody} from './entry000-revision.mjs'
@@ -199,7 +200,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -490,4 +491,19 @@ export async function reviseEntry007(store){
  if(records.every(({post})=>!post)||records.some(({post})=>post&&(post.title!=='Programming a Personality'||![entry007Body,entry007RevisedBody].includes(post.body))))return false;
  for(const {prefix,post} of records)if(post&&post.body!==entry007RevisedBody)await store.setJSON(prefix+id,{...post,body:entry007RevisedBody,updatedAt:new Date().toISOString()});
  await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true;
+}
+
+// Publish once without overwriting subsequent editorial changes.
+export async function publishEntry008(store){
+ const key='journal-migrations/memory-entry008-v1',id='20c6f4a8-1493-4f4e-9af0-202612210008';
+ if(await store.get(key,{type:'json'}))return false;
+ const title='Giving a Rock a Memory',body=entry008Body;
+ const [draft,pub,posts]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/')]);
+ if(posts.some(p=>p.id!==id&&p.title===title))return false;
+ if((draft&&(draft.title!==title||draft.body!==body))||(pub&&(pub.title!==title||pub.body!==body)))return false;
+ const now=new Date().toISOString();
+ const entry=draft||{id,title,body,highlights:'',date:'2026-12-21',time:'',location:'Paris',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
+ if(!draft)await store.setJSON('journal-drafts/'+id,entry);
+ if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
+ await store.setJSON(key,{id,completedAt:now});return true;
 }
