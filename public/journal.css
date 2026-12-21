@@ -359,10 +359,10 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 /* The public diary archive: a collection of living mineral glyphs. */
 .tr-diary-mosaic{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:38px 26px;margin:26px 0 42px}
 .tr-diary-tile{display:flex;flex-direction:column;color:inherit;text-decoration:none!important;min-width:0}
-.tr-diary-thumb{aspect-ratio:4/3;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000;box-sizing:border-box}
-.tr-diary-thumb tr-diary-life{display:flex;align-items:center;justify-content:center;width:100%;height:100%;transition:opacity .25s,transform .25s}
+.tr-diary-thumb{aspect-ratio:4/3;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:transparent;box-sizing:border-box}
+.tr-diary-thumb tr-diary-life{display:flex;align-items:center;justify-content:center;width:100%;height:100%;transition:none}
 .tr-diary-thumb canvas{display:block;width:auto;height:100%;max-width:100%;aspect-ratio:1;image-rendering:pixelated}
-.tr-diary-tile:hover .tr-diary-thumb tr-diary-life,.tr-diary-tile:focus-visible .tr-diary-thumb tr-diary-life{transform:scale(1.035);opacity:.85}
+
 .tr-diary-tile h3{font-size:clamp(.97rem,1.5vw,1.13rem);line-height:1.35;font-weight:500;margin:5px 0 8px;color:#eee}
 .tr-diary-tile:hover h3,.tr-diary-tile:focus-visible h3{color:#c5a5ef}
 .tr-diary-tile-number{color:#aaa4af;font-size:.73rem;line-height:1.5;display:flex;gap:4px 8px;align-items:baseline;flex-wrap:wrap;margin-top:auto}
@@ -388,4 +388,37 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-diary-tile-number{justify-content:center;text-align:center}
 @media(min-width:681px){
   #research .tr-diary-heading,#research .tr-research-intro{text-align:center;margin-left:auto!important;margin-right:auto!important}
+}
+
+/* The archive is one shared cellular lattice, rather than a set of cards. */
+html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #research:not(.tr-diary-detail){
+  --diary-grid:12px;
+  background-color:#000!important;
+  background-image:linear-gradient(to right,#ffffff09 1px,transparent 1px),linear-gradient(to bottom,#ffffff09 1px,transparent 1px)!important;
+  background-size:var(--diary-grid) var(--diary-grid)!important;
+  background-attachment:local!important;
+  padding-top:clamp(44px,6.6dvh,72px)!important;
+}
+html body.archive-page #research:not(.tr-diary-detail) .tr-research-intro{
+  width:100%;max-width:none!important;margin:0 auto 32px!important;text-align:center!important
+}
+html body.archive-page #research:not(.tr-diary-detail) .tr-diary-heading{text-align:center!important}
+.tr-diary-field{position:fixed;inset:56px 0 0;pointer-events:none;z-index:0;overflow:hidden}
+.tr-diary-field tr-diary-life{position:absolute;width:60px;height:60px;opacity:.29}
+.tr-diary-field canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.tr-diary-field tr-diary-life:nth-child(1){left:2vw;top:15%}
+.tr-diary-field tr-diary-life:nth-child(2){right:2vw;top:29%}
+.tr-diary-field tr-diary-life:nth-child(3){left:3vw;top:49%}
+.tr-diary-field tr-diary-life:nth-child(4){right:3vw;top:72%}
+.tr-diary-field tr-diary-life:nth-child(5){left:2vw;top:85%}
+.tr-diary-field tr-diary-life:nth-child(6){right:5vw;top:6%}
+.tr-diary-tile{position:relative;z-index:1}
+@media(max-width:680px){
+ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #research:not(.tr-diary-detail){
+  --diary-grid:10px;padding-top:30px!important
+ }
+ .tr-diary-field{inset:calc(58px + env(safe-area-inset-top)) 0 0}
+ .tr-diary-field tr-diary-life{width:24px;height:24px;opacity:.2}
+ .tr-diary-field tr-diary-life:nth-child(odd){left:0}
+ .tr-diary-field tr-diary-life:nth-child(even){right:0}
 }

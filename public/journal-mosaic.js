@@ -1,5 +1,5 @@
 import {element} from './transcript.js?v=messageimages1'
-import {createDiaryOrganism} from './journal-organisms.js?v=2'
+import {createDiaryOrganism,createDiaryAmbient} from './journal-organisms.js?v=3'
 const num=p=>String(p.entryNumber||0).padStart(3,'0')
 const title=p=>p.title.replace(/^Entry \d+\s*[·:–-]\s*/i,'')
 export const diaryURL=p=>'/appalachian-diaries'+(p?'?entry='+num(p):'')
@@ -10,9 +10,9 @@ class DiaryLife extends HTMLElement{
  connectedCallback(){
   if(this.cleanup)return;
   const canvas=element('canvas');this.append(canvas);
-  const number=Number(this.dataset.entry)||1,organism=createDiaryOrganism(number,canvas);
+  const number=Number(this.dataset.entry)||1,ambient=this.hasAttribute('data-ambient'),organism=ambient?createDiaryAmbient(Number(this.dataset.ambient),canvas):createDiaryOrganism(number,canvas);
   const motion=matchMedia('(prefers-reduced-motion: reduce)');let timer,visible=false;
-  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden)timer=setInterval(()=>organism.tick(),125);else if(motion.matches)organism.reset()};
+  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden)timer=setInterval(()=>organism.tick(),ambient?250:125);else if(motion.matches)organism.reset()};
   const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});io.observe(this);
   motion.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
   this.cleanup=()=>{clearInterval(timer);io.disconnect();motion.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync);this.replaceChildren();this.cleanup=null}
@@ -33,6 +33,9 @@ function dateLabel(post){
 }
 export function diaryMosaic(posts){
  const grid=element('div','','tr-diary-mosaic');
+ const field=element('div','','tr-diary-field');field.setAttribute('aria-hidden','true');
+ for(let i=0;i<6;i++){const life=document.createElement('tr-diary-life');life.dataset.ambient=i;field.append(life)}
+ grid.append(field);
  for(const p of posts){
   const a=link('',p,'tr-diary-tile'),meta=element('div','','tr-diary-tile-number');
   meta.append(element('span','Entry '+num(p)),dateLabel(p));
