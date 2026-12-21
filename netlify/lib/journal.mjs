@@ -37,7 +37,7 @@ export async function publicJournalSnapshot(store,draft,now){
   return snapshot
 }
 export function composeEvidence(records,body){
-  const source=records.map(r=>({title:r.title,notes:r.notes,turns:r.turns.map(({question,answer})=>({question,answer}))}))
+  const source=records.map(r=>({title:r.title,source:r.source,model:r.model,notes:r.notes,turns:r.turns.map(({question,answer,model})=>({question,answer,model}))}))
   const result=JSON.stringify({editorNotes:body,sourceDialogues:source})
   if(result.length>100000)throw new RangeError('Select fewer or shorter dialogues for composition.')
   return result
