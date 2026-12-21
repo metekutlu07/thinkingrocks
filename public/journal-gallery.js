@@ -55,10 +55,10 @@ const file=(n,thumb=false)=>root+String(n).padStart(2,'0')+(thumb?'-thumb':'')+'
 const sheets=new Set([4,10,12,13,17,20,48])
 const byId=new Map(studies.map(study=>[study[0],study]))
 // Original animation reference first, then the colour variations, then the purple series and remaining studies.
-const studyNames=Object.freeze({"1":"Selected form","2":"Rutilated quartz","4":"Speaking sprites","7":"Human form","8":"Compact crystal","9":"Early mineral-world concept","10":"Expression studies","11":"Facial features","12":"Violet expressions","13":"Character design","14":"Needle inclusions","15":"Mineral forms","16":"App icon","17":"Expression sheet","18":"Cheerful expression","23":"Open gesture","25":"Curiosity","27":"Surprise","28":"Greeting","29":"Faceted body","31":"Frontal pose","32":"Frosted quartz","34":"Upward gaze","35":"Champagne quartz","36":"Playful expression","37":"Blue topaz","38":"Amazonite","39":"Citrine","40":"Rose quartz","41":"Rhodochrosite","42":"Malachite","44":"Tall crystals","45":"Pink quartz cluster","46":"Fluorite","47":"Amethyst","48":"Blue-green expressions","49":"Turquoise","50":"Peridot","51":"Orange calcite"})
+const studyNames=Object.freeze({"1":"Selected form","2":"Rutilated quartz","4":"Speaking sprites","7":"Human form","8":"Compact crystal","9":"Early mineral-world concept","10":"Expression studies","11":"Facial features","12":"Violet expressions","13":"Character design","14":"Needle inclusions","15":"Mineral forms","16":"App icon","17":"Expression sheet","18":"Cheerful expression","23":"Open gesture","25":"Curiosity","27":"Surprise","28":"Cheering","29":"Soft violet","31":"Vivid violet","32":"Frosted quartz","34":"Radial crystals","35":"Champagne quartz","36":"Mischievous expression","37":"Blue topaz","38":"Amazonite","39":"Citrine","40":"Rose quartz","41":"Rhodochrosite","42":"Malachite","44":"Fewer, larger crystals","45":"Pink quartz cluster","46":"Fluorite","47":"Amethyst","48":"Blue-green expressions","49":"Turquoise","50":"Peridot","51":"Orange calcite"})
 const mineralOrder=[47,32,35,39,37,38,40,41,42,46,49,50,51,2,45]
 const amethystOrder=[1,29,31,34,36,44,16,23,25,27,28]
-const rutileOrder=[7,8,18,11,15,14]
+const rutileOrder=[7,8,18,11,14,15]
 const sheetOrder=[4,13,17,10,12,48]
 const animations=[['idle','When Ulu waits'],['thinking','When Ulu thinks'],['speaking','When Ulu speaks'],['wave','When Ulu says hello'],['bored','When Ulu is bored'],['emergence','When Ulu emerges']]
 export function journalGallery(main){
@@ -76,40 +76,41 @@ export function journalGallery(main){
   bar.append(full,close);controls.append(prev,caption,next);dialog.append(bar,pic,controls)
   dialog.setAttribute('aria-label','Character study image viewer')
   const all=[...mineralOrder,...amethystOrder,9,...rutileOrder,...sheetOrder]
-  let selected=0
+  let selected=0, imageRequest=0
   function select(index){
     selected=(index+all.length)%all.length
     const n=all[selected],label=studyNames[n]||byId.get(n)[1]
-    pic.src=file(n);pic.alt=label;caption.textContent=label;full.href=file(n)
+    const request=++imageRequest
+    pic.classList.remove('tr-study-image-ready');pic.src=file(n);pic.alt=label;caption.textContent=label;full.href=file(n)
+    const ready=()=>{if(request===imageRequest)pic.classList.add('tr-study-image-ready')}
+    if(pic.decode)pic.decode().then(ready,ready);else if(pic.complete)ready();else pic.addEventListener('load',ready,{once:true})
   }
   const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
   let closing=false
   function openViewer(){
     if(dialog.open)return
-    closing=false;dialog.showModal()
-    if(reduceMotion)dialog.classList.add('tr-study-visible')
-    else requestAnimationFrame(()=>requestAnimationFrame(()=>{if(dialog.open&&!closing)dialog.classList.add('tr-study-visible')}))
+    closing=false;dialog.classList.remove('tr-study-closing');dialog.showModal()
   }
   function closeViewer(){
     if(!dialog.open||closing)return
-    closing=true;dialog.classList.remove('tr-study-visible')
+    closing=true;dialog.classList.add('tr-study-closing')
     if(reduceMotion){dialog.close();return}
-    setTimeout(()=>{if(dialog.open&&closing)dialog.close()},240)
+    setTimeout(()=>{if(dialog.open&&closing)dialog.close()},300)
   }
-  dialog.addEventListener('close',()=>{closing=false;dialog.classList.remove('tr-study-visible')})
+  dialog.addEventListener('close',()=>{closing=false;dialog.classList.remove('tr-study-closing')})
   dialog.addEventListener('cancel',e=>{e.preventDefault();closeViewer()})
   close.onclick=closeViewer
   prev.onclick=()=>select(selected-1);next.onclick=()=>select(selected+1)
   dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowLeft'?-1:1))}})
-  dialog.addEventListener('click',e=>{if(e.target===dialog)closeViewer()})
-  function group(label,ids,{caption:description=label,single=false}={}){
+  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeViewer()}})
+  function group(label,ids,{caption:description=label,single=false,stacked=false}={}){
     const fig=element('figure','','tr-study-group')
-    const grid=element('div','','tr-study-thumbs');grid.setAttribute('aria-label',label)
+    const grid=element('div','','tr-study-thumbs');grid.setAttribute('aria-label',label);if(stacked)grid.classList.add('tr-study-stacked')
     for(const n of ids){
       const name=studyNames[n]||byId.get(n)[1],b=element('button','','tr-study-tile');b.type='button';b.setAttribute('aria-label',name)
-      const img=element('img');img.src=file(n,n!==9);img.alt=name;img.loading='lazy';img.decoding='async'
+      const img=element('img');img.src=file(n,!(stacked||n===9||n===15));img.alt=name;img.loading='lazy';img.decoding='async'
       b.append(img);if(!single){b.append(element('span',name,'tr-study-name'));b.classList.add('tr-study-named')}
-      if(n===9)b.classList.add('tr-study-landscape')
+      if(n===9||n===15)b.classList.add('tr-study-landscape');if(n===15)b.classList.add('tr-study-mineral-forms')
       b.onclick=()=>{select(all.indexOf(n));openViewer()};grid.append(b)
     }
     fig.append(grid,element('figcaption',description,'tr-study-group-caption'));section.append(fig)
@@ -118,7 +119,7 @@ export function journalGallery(main){
   group('Amethyst studies',amethystOrder)
   group('Early mineral-world concept',[9],{single:true,caption:'Early mineral-world concept, inspired by Pixar animation.'})
   group('Rutilated quartz studies',rutileOrder)
-  group('Sprite sheets and expressions',sheetOrder,{caption:'Sprite sheets and expressions · ChatGPT'})
+  group('Sprite sheets and expressions',sheetOrder,{stacked:true,caption:'Sprite sheets and expressions · ChatGPT'})
 
   const videoGrid=element('div','','tr-study-videos')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches

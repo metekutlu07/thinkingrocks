@@ -195,6 +195,21 @@ export async function journalEntryNumbers(store,editorial,legacy){
   if(first?.id&&!numbers[first.id]&&!Object.values(numbers).includes(1)){numbers[first.id]=1;changed=true}
   const published=[...editorial,...legacy.filter(p=>!editorial.some(j=>j.id===p.id))]
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
+  // The two authored research entries have explicit numbers; move a displaced legacy
+  // record to the next vacant number without removing its archival content.
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2]]
+  const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
+  const displaced=[]
+  for(const [id,n] of assignments){
+    if(numbers[id]===n)continue
+    for(const [other,value] of Object.entries(numbers))if(other!==id&&value===n){delete numbers[other];displaced.push(other)}
+    numbers[id]=n;changed=true
+  }
+  for(const id of displaced){
+    if(numbers[id])continue
+    let n=3;while(Object.values(numbers).includes(n))n++
+    numbers[id]=n;changed=true
+  }
   let max=Math.max(0,...Object.values(numbers).filter(Number.isInteger))
   for(const p of published)if(!numbers[p.id]){numbers[p.id]=++max;changed=true}
   if(changed)await store.setJSON(key,numbers)
@@ -247,5 +262,24 @@ export async function journalEntryNumbers(store,editorial,legacy){
    }
   }
   await store.setJSON(key,{completedAt:new Date().toISOString()})
+  return true
+ }
+
+ // Join the opening paragraphs using their stable wording rather than the spelling
+ // of the Cherokee term (which can vary in Unicode representation).
+ export async function joinFaceOpening(store){
+  const key='journal-migrations/face-opening-v2'
+  if(await store.get(key,{type:'json'}))return false
+  const post=(await listJournal(store,'journal-public/',true)).find(p=>p.title==='Giving a Rock a Face')
+  if(!post)return false
+  const [draft,pub]=await Promise.all([store.get('journal-drafts/'+post.id,{type:'json'}),store.get('journal-public/'+post.id,{type:'json'})])
+  if(!draft||!pub||draft.title!==pub.title)return false
+  const now=new Date().toISOString()
+  const join=body=>body.replace(/(source of knowledge\.)[ \t]*\r?\n\s*\r?\n[ \t]*(?=One reference is the )/,'$1 ')
+  for(const [prefix,record] of [['journal-drafts/',draft],['journal-public/',pub]]){
+   const body=join(record.body)
+   if(body!==record.body)await store.setJSON(prefix+post.id,{...record,body,updatedAt:now})
+  }
+  await store.setJSON(key,{completedAt:now})
   return true
  }
