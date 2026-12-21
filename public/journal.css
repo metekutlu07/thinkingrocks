@@ -562,3 +562,12 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
  .tr-diary-mosaic[data-layout="chromatic"] .tr-diary-tile-number{font-size:clamp(.58rem,2.5vw,.70rem)}
 }
 @media(max-width:360px){.tr-diary-layout-switch button{padding:9px 6px;font-size:.66rem}}
+
+/* Independent canvas-to-caption spacing, without shrinking the organism. */
+.tr-diary-mosaic[data-tuned-caption] .tr-diary-thumb{height:calc(var(--diary-grid)*21)}
+.tr-diary-mosaic[data-tuned-caption] .tr-diary-tile h3{margin-top:var(--diary-caption-gap)!important}
+.tr-diary-tuning-panel{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tr-diary-tuning-reset{grid-column:auto;align-self:end}
+@media(max-width:680px){
+ .tr-diary-tuning-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

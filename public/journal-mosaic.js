@@ -1,5 +1,5 @@
 import {element} from './transcript.js?v=messageimages1'
-import {createDiaryOrganism,createDiaryAmbient} from './journal-organisms.js?v=5'
+import {createDiaryOrganism,createDiaryAmbient} from './journal-organisms.js?v=6'
 const num=p=>String(p.entryNumber||0).padStart(3,'0')
 const title=p=>p.title.replace(/^Entry \d+\s*[·:–-]\s*/i,'')
 export const diaryURL=p=>'/appalachian-diaries'+(p?'?entry='+num(p):'')
@@ -55,13 +55,13 @@ export function diaryMosaic(posts){
  const grid=element('div','','tr-diary-mosaic');
  const modes=[['original','Original'],['editorial','Editorial'],['arcade','Arcade'],['chromatic','Chromatic']];
  const controls=element('div','','tr-diary-layout-switch');controls.setAttribute('role','group');controls.setAttribute('aria-label','Diary layout');
- let selected='editorial';try{const saved=localStorage.getItem('tr-diary-layout');if(modes.some(([id])=>id===saved))selected=saved}catch{}
+ let selected='original';try{const saved=localStorage.getItem('tr-diary-layout');if(modes.some(([id])=>id===saved))selected=saved}catch{}
  const buttons=[];
  const details=element('details','','tr-diary-tuning');
  details.append(element('summary','Layout controls'));
  const panel=element('div','','tr-diary-tuning-panel');
  const sliders={};
- const fields=[['x','Horizontal gap',12,100,6,36],['y','Vertical gap',16,110,12,76],['title','Title size',12,30,10,22],['cell','Thumbnail size',4,10,3,7]];
+ const fields=[['x','Horizontal gap',0,100,0,36],['y','Vertical gap',16,110,12,76],['title','Title size',12,30,10,22],['cell','Thumbnail size',4,10,3,7],['caption','Animation–title gap',0,64,0,40]];
  let preferences={};try{preferences=JSON.parse(localStorage.getItem('tr-diary-tuning-v1')||'{}')||{}}catch{}
  const mobile=matchMedia('(max-width:680px)');
  const profile=()=>selected+'-'+(mobile.matches?'mobile':'desktop');
@@ -72,14 +72,31 @@ export function diaryMosaic(posts){
   root=shell.closest('#research');
   grid.style.removeProperty('column-gap');grid.style.removeProperty('row-gap');
   grid.style.removeProperty('--diary-title-size');grid.style.removeProperty('--diary-grid');
+  grid.style.removeProperty('--diary-caption-gap');grid.style.removeProperty('width');grid.style.removeProperty('margin-inline');
+  delete grid.dataset.tunedCaption;
   delete grid.dataset.tunedTitle;delete grid.dataset.tunedX;
   root?.style.removeProperty('--diary-custom-grid');
   const current=preferences[profile()]||{};
   if(Number.isFinite(current.x)){grid.style.columnGap=current.x+'px';grid.dataset.tunedX=''}
   if(Number.isFinite(current.y))grid.style.rowGap=current.y+'px';
   if(Number.isFinite(current.title)){grid.style.setProperty('--diary-title-size',current.title+'px');grid.dataset.tunedTitle=''}
+  if(Number.isFinite(current.caption)){grid.style.setProperty('--diary-caption-gap',current.caption+'px');grid.dataset.tunedCaption=''}
   const style=getComputedStyle(grid),heading=grid.querySelector('h3');
   const normalStep=parseFloat(getComputedStyle(root||grid).getPropertyValue('--diary-grid'))||7;
+  // Once horizontal separation is customized, use content-sized tracks instead
+  // of stretching across the full archive: zero gap really brings tiles together.
+  if(Number.isFinite(current.x)&&heading){
+   const ctx=document.createElement('canvas').getContext('2d');
+   let widest=Math.max(112,21*(Number.isFinite(current.cell)?current.cell:normalStep));
+   for(const h of grid.querySelectorAll('h3')){
+    const hs=getComputedStyle(h);ctx.font=hs.fontWeight+' '+hs.fontSize+' '+hs.fontFamily;
+    const label=hs.textTransform==='uppercase'?h.textContent.toUpperCase():h.textContent;
+    widest=Math.max(widest,ctx.measureText(label).width+parseFloat(hs.paddingLeft)+parseFloat(hs.paddingRight)+12);
+   }
+   const columns=mobile.matches?2:3;
+   grid.style.width='min(100%,'+Math.ceil(widest*columns+current.x*(columns-1))+'px)';
+   grid.style.marginInline='auto';
+  }
   const tile=grid.querySelector('.tr-diary-tile');
   const maxStep=Math.max(3,Math.floor((tile?.clientWidth||220)/21));
   const step=Math.min(Number.isFinite(current.cell)?current.cell:normalStep,maxStep);
@@ -87,7 +104,9 @@ export function diaryMosaic(posts){
    if(root)root.style.setProperty('--diary-custom-grid',step+'px');
    else grid.style.setProperty('--diary-grid',step+'px')
   }
-  const values={x:Math.round(parseFloat(style.columnGap)||26),y:Math.round(parseFloat(style.rowGap)||32),title:Math.round(heading?parseFloat(getComputedStyle(heading).fontSize):18),cell:step};
+  const thumb=grid.querySelector('.tr-diary-thumb'),canvas=thumb?.querySelector('canvas');
+  const gap=heading&&thumb&&canvas?Math.max(0,Math.round((thumb.clientHeight-canvas.clientHeight)/2+parseFloat(getComputedStyle(heading).marginTop))):11;
+  const values={x:Math.round(parseFloat(style.columnGap)||0),y:Math.round(parseFloat(style.rowGap)||0),title:Math.round(heading?parseFloat(getComputedStyle(heading).fontSize):18),cell:step,caption:gap};
   for(const [key,,min,max,mMin,mMax] of fields){
    const {input,output}=sliders[key];
    input.min=mobile.matches?mMin:min;input.max=key==='cell'?Math.max(Number(input.min),Math.min(mobile.matches?mMax:max,maxStep)):(mobile.matches?mMax:max);

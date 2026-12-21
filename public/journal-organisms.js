@@ -23,43 +23,36 @@ function compose(n){
  const diamond=(cx,cy,r,c)=>{for(let y=-r;y<=r;y++){const x=r-Math.abs(y);put(cx-x,cy+y,c);put(cx+x,cy+y,c)}}
  const cross=(x,y,r,c)=>{line(x-r,y,1,0,2*r+1,c);line(x,y-r,0,1,2*r+1,c)}
  const rot=(x,y,t)=>{for(let i=0;i<t;i++)[x,y]=[-y,x];return[x,y]}
+ const beacon=(x,y,c,t=0)=>{for(const [a,b] of [[0,0],[0,1],[1,0],[1,1],[2,2],[2,3],[3,2],[3,3]]){const [u,v]=rot(a,b,t);put(x+u,y+v,c)}}
+ const toad=(x,y,c,t=0)=>{for(const [a,b] of [[0,0],[1,0],[2,0],[-1,1],[0,1],[1,1]]){const [u,v]=rot(a,b,t);put(x+u,y+v,c)}}
  const stroke=(points,c,turn=0)=>{for(let i=1;i<points.length;i++){const [x0,y0]=points[i-1],[x1,y1]=points[i];const steps=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let j=0;j<=steps;j++){const [x,y]=rot(Math.round(x0+(x1-x0)*j/Math.max(1,steps)),Math.round(y0+(y1-y0)*j/Math.max(1,steps)),turn);put(x,y,c)}}}
  switch(n){
- case 1: // A broken mineral outline with stepping fragments.
-  for(let t=0;t<4;t++)stroke([[0,-7],[-4,-3],[-4,-1]],1+(t%2),t)
-  cross(0,0,1,3);break
- case 2: // Crystal with a small central facet and extended points.
-  diamond(0,0,6,1);diamond(0,0,3,2)
-  for(let t of [0,2])stroke([[0,-6],[0,-8]],2,t)
-  cross(0,0,1,2);break
- case 3: // Eight-point woven rosette, with angular arms.
-  diamond(0,0,4,2);cross(0,0,2,3)
-  for(let t=0;t<4;t++)stroke([[0,-4],[-3,-7],[-3,-4],[-7,-4],[-4,-1]],1,t)
+ case 1: // Four short strokes, with a quiet central void.
+  for(let t=0;t<4;t++)stroke([[-1,-5],[1,-5]],1+(t%2),t)
   break
- case 4: // Three freely travelling Conway gliders.
+ case 2: // A single crystalline facet with axial tips.
+  diamond(0,0,4,1);put(0,-5,2);put(0,5,2);put(0,0,3);break
+ case 3: // Small angular rosette, open between its four arms.
+  for(const [x,y,t] of [[0,-5,0],[5,0,1],[0,5,2],[-5,0,3]])toad(x,y,1+(t%3),t);break
+ case 4: // Three freely travelling Conway gliders, unchanged.
   for(const [cx,cy,c] of [[-6,-6,3],[0,0,1],[6,6,2]])for(const [x,y] of [[0,-1],[1,0],[-1,1],[0,1],[1,1]])put(cx+x,cy+y,c)
   break
- case 5: // Voice, two stepped waves.
-  stroke([[-8,1],[-5,1],[-2,-3],[0,3],[3,-4],[6,1],[8,1]],1)
-  stroke([[-6,4],[-3,4],[-1,1],[1,5],[4,2],[6,4]],2)
+ case 5: // Three oscillating pairs forming a small waveform.
+  beacon(-6,-6,1);beacon(0,0,2,1);beacon(6,6,3,2)
   break
- case 6: // A mineral nucleus with a cross and four squared terminals.
-  diamond(0,0,6,1);cross(0,0,3,2)
-  for(let t=0;t<4;t++)stroke([[0,-6],[0,-8],[-1,-8]],3,t)
+ case 6: // A diamond and a small interior cross.
+  diamond(0,0,3,1);for(let t=0;t<4;t++){const [x,y]=rot(0,-6,t);const [dx,dy]=rot(1,0,t);line(x-dx,y-dy,dx,dy,3,3)}
   break
- case 7: // Four bodies arranged around a common centre.
-  for(let t=0;t<4;t++){const [x,y]=rot(0,-5,t);diamond(x,y,3,1+(t%3));stroke([[0,-2],[0,-1]],2,t)}
-  cross(0,0,1,2);break
- case 8: // Memory as an interlinked matrix of four records.
-  for(const y of [-4,4])for(const x of [-4,4]){diamond(x,y,3,1);put(x,y,3)}
-  cross(0,0,4,2);break
- case 9: // Optical glyph with a stepped outline and iris.
-  stroke([[-8,0],[-4,-4],[4,-4],[8,0],[4,4],[-4,4],[-8,0]],1)
-  diamond(0,0,3,2);cross(0,0,1,3);break
+ case 7: // Four small oscillating facets.
+  for(const [x,y,t] of [[-5,-5,0],[5,-5,1],[-5,5,2],[5,5,3]])beacon(x,y,1+(t%3),t);break
+ case 8: // Two linked pairs of oscillating memory cells.
+  beacon(-4,-3,1);beacon(4,3,2,1);break
+ case 9: // A compact optical outline, containing a single pixel iris.
+  stroke([[-5,0],[-2,-2],[2,-2],[5,0],[2,2],[-2,2],[-5,0]],1)
+  diamond(0,0,1,2);put(0,0,3);break
  default:
-  diamond(0,0,7,1);diamond(0,0,3,2)
-  for(let t=0;t<4;t++){stroke([[0,-7],[0,-8],[-2,-8]],1+(n+t)%3,t)}
-  cross(0,0,1,3)
+  diamond(0,0,4,1);cross(0,0,1,2)
+  for(let t=0;t<4;t++){const [x,y]=rot(0,-5,t);put(x,y,1+(n+t)%3)}
  }
  return [...cells.values()]
 }
