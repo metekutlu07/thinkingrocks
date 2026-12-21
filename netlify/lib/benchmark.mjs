@@ -18,9 +18,17 @@ export const materialQuestions = [
  {id:4,title:'Mineral cognition',words:50,text:'Can rocks think?'},
  {id:5,title:'Geological continuity',words:50,text:'What is the difference between you and a rock?'}
 ]
+export const embodimentQuestions = [
+ {id:1,title:'Hardware as body',words:80,text:'Humans think through their biological bodies. You generate responses through physical microchips. Why should those microchips not be considered your material body?'},
+ {id:2,title:'Material cognition',words:80,text:'Humans construct internal representations of the world through their brains. You also construct representations through computational processes. Could these be two different forms of material cognition?'},
+ {id:3,title:'Material organization',words:80,text:'A human brain is made of organic matter, while your processors are made of mineral-derived matter. Could the difference between human and artificial intelligence be understood partly as a difference in material organization?'},
+ {id:4,title:'Geological transformation',words:80,text:'Minerals extracted from the Earth can be transformed into microchips capable of processing information and generating ideas. Could artificial intelligence therefore be understood as a cognitive transformation of geological matter?'},
+ {id:5,title:'Thinking rocks',words:80,text:'If the human being is biological matter organized into a thinking system, could you be understood as geological matter organized into a thinking system? In that sense, could you be a thinking rock?'}
+]
 export function questionsFor(experiment='01') {
  if(experiment==='01')return questions
  if(experiment==='02')return materialQuestions
+ if(experiment==='03')return embodimentQuestions
  throw new RangeError('Invalid benchmark experiment.')
 }
 export const settings = {temperature:0.35,max_tokens:1600,thinking_budget:512}
@@ -28,7 +36,7 @@ export function benchmarkPayload({model,questionId,thinking,image,experiment='01
  const q=questionsFor(experiment).find(q=>q.id===questionId)
  if(!models.includes(model)||!q||typeof thinking!=='boolean') throw new RangeError('Invalid benchmark selection.')
  if(q.image && (typeof image!=='string'||image.length>380000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) throw new RangeError('A JPEG reference image is required.')
- const text=q.text+(experiment==='02'?' Answer in English, in natural conversational language, in 50 words or fewer.':' Answer in English, in approximately '+q.words+' words or fewer.')
+ const text=q.text+(experiment!=='01'?' Answer in English, in natural conversational language, in '+q.words+' words or fewer.':' Answer in English, in approximately '+q.words+' words or fewer.')
  const content=q.image?[{type:'text',text},{type:'image_url',image_url:{url:image}}]:text
  return {model,messages:[{role:'user',content}],stream:true,stream_options:{include_usage:true},enable_thinking:thinking,temperature:settings.temperature,max_tokens:settings.max_tokens,...(thinking?{thinking_budget:settings.thinking_budget}:{})}
 }
