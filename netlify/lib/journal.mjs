@@ -1,4 +1,4 @@
-import {entry009Body} from './entry009.mjs'
+import {entry009Body,entry009RevisedBody} from './entry009.mjs'
 import {refreshJournalMemory} from './research-memory.mjs'
 import {entry008Body,entry008RevisedBody} from './entry008.mjs'
 import {entry007Body,entry007RevisedBody} from './entry007.mjs'
@@ -524,7 +524,7 @@ export async function reviseEntry008(store){
 export async function publishEntry009(store){
  const key='journal-migrations/vision-entry009-v1',id='20c6f4a8-1493-4f4e-9af0-202612210009';
  if(await store.get(key,{type:'json'}))return false;
- const title='Giving a Rock Eyes',body=entry009Body;
+ const title='Giving a Rock Eyes',body=entry009RevisedBody;
  const [draft,pub,posts]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/')]);
  if(posts.some(p=>p.id!==id&&p.title===title))return false;
  if((draft&&(draft.title!==title||draft.body!==body))||(pub&&(pub.title!==title||pub.body!==body)))return false;
@@ -536,3 +536,14 @@ export async function publishEntry009(store){
  await store.setJSON(key,{id,completedAt:now});return true;
 }
 
+
+export async function reviseEntry009(store){
+ const key='journal-migrations/vision-entry009-v2',id='20c6f4a8-1493-4f4e-9af0-202612210009';
+ if(await store.get(key,{type:'json'}))return false;
+ const records=await Promise.all(['journal-drafts/','journal-public/'].map(async prefix=>({prefix,post:await store.get(prefix+id,{type:'json'})})));
+ if(records.every(({post})=>!post)||records.some(({post})=>post&&(post.title!=='Giving a Rock Eyes'||![entry009Body,entry009RevisedBody].includes(post.body))))return false;
+ const now=new Date().toISOString();
+ for(const {prefix,post} of records)if(post&&post.body!==entry009RevisedBody)await store.setJSON(prefix+id,{...post,body:entry009RevisedBody,updatedAt:now});
+ await refreshJournalMemory(store,id);
+ await store.setJSON(key,{id,completedAt:now});return true;
+}
