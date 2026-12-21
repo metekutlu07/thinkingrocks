@@ -1,5 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
-import {journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=1'
+import {journalIdentityExchanges,journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=2'
 import {journalVoiceStudies} from './journal-voice-studies.js?v=6'
 import {journalInferenceSpeed} from './journal-inference-speed.js?v=1'
 import {journalLithicLife} from './journal-lithic-life.js?v=2'
@@ -183,6 +183,7 @@ export function journalText(main,body){
     if(type==='terminal'){
       const figure=element('figure','','tr-journal-code-figure')
       const caption=label.trim()==='Local terminal exchange'?'Local terminal exchange with Qwen3-VL 4B via Ollama.':label.trim()==='ChatGPT commentary excerpt'?'Excerpt from ChatGPT’s analysis of the exchange.':label.trim()
+      if(label.trim()==='Identity exchanges · 13 and 21 December 2026'){journalIdentityExchanges(main,text);offset=match.index+match[0].length;continue}
       figure.append(terminalDocument(text,/^(?:Experiment 0[123] · Question|Selected exchanges with Qwen|Identity exchanges)/.test(caption)),journalCaption(caption));main.append(figure)
     }else if(type==='quote'){
       const figure=element('figure','','tr-journal-cited-quote')

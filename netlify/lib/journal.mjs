@@ -1,4 +1,4 @@
-import {entry007Body} from './entry007.mjs'
+import {entry007Body,entry007RevisedBody} from './entry007.mjs'
 import {entry006Body,entry006RevisedBody,entry006FinalBody} from './entry006.mjs'
 import {entry000Body,entry001Body,entry001FinalBody,entry001PolishedBody} from './entry000-revision.mjs'
 // Editorial drafts are independent of research records. Public snapshots never contain private notes or model reasoning.
@@ -481,4 +481,13 @@ export async function publishEntry007(store){
  if(!draft)await store.setJSON('journal-drafts/'+id,entry);
  if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
  await store.setJSON(key,{id,completedAt:now});return true;
+}
+
+export async function reviseEntry007(store){
+ const key='journal-migrations/identity-entry007-v2',id='20c6f4a8-1493-4f4e-9af0-202612210007';
+ if(await store.get(key,{type:'json'}))return false;
+ const records=await Promise.all(['journal-drafts/','journal-public/'].map(async prefix=>({prefix,post:await store.get(prefix+id,{type:'json'})})));
+ if(records.every(({post})=>!post)||records.some(({post})=>post&&(post.title!=='Programming a Personality'||![entry007Body,entry007RevisedBody].includes(post.body))))return false;
+ for(const {prefix,post} of records)if(post&&post.body!==entry007RevisedBody)await store.setJSON(prefix+id,{...post,body:entry007RevisedBody,updatedAt:new Date().toISOString()});
+ await store.setJSON(key,{id,completedAt:new Date().toISOString()});return true;
 }

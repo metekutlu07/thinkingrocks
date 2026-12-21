@@ -331,3 +331,13 @@ tr-voice-studies .tr-voice-title{font-size:1rem;font-weight:500;margin:0 0 12px}
 .tr-identity-score span:last-child{font-family:monospace;color:#c5a5ed;font-variant-numeric:tabular-nums}
 .tr-identity-track{height:6px;background:#28242e}
 .tr-identity-bar{height:100%;background:#c5a5ed}
+
+/* Compact identity exchanges, with date, question and response as separate registers. */
+.tr-identity-exchange-panel{padding:16px;background:#121116;border-radius:4px}
+.tr-identity-exchange+.tr-identity-exchange{border-top:1px solid #ffffff36;margin-top:18px;padding-top:18px}
+.tr-identity-exchange-date{font-size:.77rem;line-height:1.5;color:var(--muted,#aaa);margin-bottom:10px}
+.tr-identity-exchange-question{font:400 .82rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;background:#ffffff0b;white-space:pre-wrap;overflow-wrap:anywhere;color:#f1eef5;box-decoration-break:clone}
+.tr-identity-exchange-answer{color:#c6a9ec;line-height:1.65;margin-top:10px;overflow-wrap:anywhere}
+.tr-identity-layer strong{letter-spacing:0;font-weight:600}
+.tr-identity-body-title{font-weight:600}
+.tr-identity-arrow{padding:10px 0}
