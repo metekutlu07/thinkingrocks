@@ -1,5 +1,5 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=18lithic'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=19lithicmobile'
 
 const revisions=new WeakMap();
 export async function renderJournalFeed(archive,{focusId}={}){
@@ -16,7 +16,7 @@ export async function renderJournalFeed(archive,{focusId}={}){
     const journal=journalResult.status==='fulfilled'?journalResult.value:[]
     const legacy=legacyResult.status==='fulfilled'?legacyResult.value:[]
     const posts=[...journal.map(p=>({...p,editorial:true})),...legacy.filter(p=>!journal.some(j=>j.id===p.id)).map(p=>({...p,date:p.entryDate||p.createdAt.slice(0,10),time:'',editorial:false}))]
-    posts.sort((a,b)=>(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
+    posts.sort((a,b)=>(Number(b.entryNumber)||0)-(Number(a.entryNumber)||0)||(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
     for(const [index,post] of posts.entries()){
       const {article,main}=journalArticle(post)
       article.dataset.postId=post.id

@@ -205,4 +205,4 @@ tr-lithic-exhibit .tr-life-rule-stage{display:block;color:var(--muted,#aaa);font
 tr-lithic-exhibit .tr-life-rules figcaption{text-align:center;color:inherit}
 tr-lithic-exhibit .tr-life-rule-description{font-size:.76rem;line-height:1.45;color:var(--muted,#aaa);margin:5px 0 0;text-align:center}
 tr-lithic-exhibit h4{font:500 1rem/1.4 var(--face,system-ui);margin:0 0 12px}
-@media(max-width:680px){tr-lithic-exhibit .tr-life-rules{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}tr-lithic-exhibit .tr-life-grid{gap:13px 8px}tr-lithic-exhibit .tr-life-grid figcaption{font-size:.70rem}}
+@media(max-width:680px){tr-lithic-exhibit .tr-life-rules{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}tr-lithic-exhibit .tr-life-grid{grid-template-columns:minmax(0,1fr);gap:22px;justify-items:center}tr-lithic-exhibit .tr-life-grid figure{width:min(100%,320px)}tr-lithic-exhibit .tr-life-grid figcaption{font-size:.82rem}}

@@ -1,5 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
-import {journalLithicLife} from './journal-lithic-life.js?v=1'
+import {journalLithicLife} from './journal-lithic-life.js?v=2'
 import {journalGallery} from './journal-gallery.js?v=10shortlabel'
 import {element} from './transcript.js?v=messageimages1'
 export function journalDate(date,time){

@@ -316,3 +316,33 @@ export async function journalEntryNumbers(store,editorial,legacy){
   if(!pub)await store.setJSON('journal-public/'+id,await publicJournalSnapshot(store,entry,now));
   await store.setJSON(key,{id,completedAt:now});return true;
  }
+
+ // Retire the duplicate public legacy exchange without deleting the original research record.
+ export async function retireLegacyBodyEntry(store){
+  const key='journal-migrations/retire-legacy-body-v1';
+  if(await store.get(key,{type:'json'}))return false;
+  const editorial=await listJournal(store,'journal-public/',true);
+  if(!editorial.some(p=>p.title==='The Denial of the Body'&&p.date==='2026-12-13'))return false;
+  const matches=[];
+  for await(const page of store.list({prefix:'published/',paginate:true})){
+   for(const {key:recordKey} of page.blobs){
+    const p=await store.get(recordKey,{type:'json'});
+    if(p?.title==='What is your body made of?'&&(p.entryDate||p.createdAt?.slice(0,10))==='2026-12-13')matches.push(p);
+   }
+  }
+  if(matches.length!==1)return false;
+  const old=matches[0],id=old.id;
+  if(editorial.some(p=>p.id===id))return false;
+  const backupKey='journal-editorial-backup/'+id;
+  if(!await store.get(backupKey,{type:'json'}))await store.setJSON(backupKey,old);
+  const registryKey='journal-settings/entry-numbers-v1',numbers=await store.get(registryKey,{type:'json'})||{};
+  delete numbers[id];
+  // The retired introductory post is also outside the numbered research sequence.
+  for(const p of await listJournal(store,'journal-drafts/')){
+   if(p.title==='Beneath Every Algorithm, a Crystal'&&!p.published)delete numbers[p.id];
+  }
+  await store.setJSON(registryKey,numbers);
+  await store.delete('published/'+id);
+  await store.setJSON(key,{id,completedAt:new Date().toISOString()});
+  return true;
+ }

@@ -1,6 +1,6 @@
 import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
 import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
-import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, publishEntry003, journalEntryNumbers } from '../lib/journal.mjs'
+import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, publishEntry003, retireLegacyBodyEntry, journalEntryNumbers } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
 import { buildUluContext } from '../lib/ulu-context.mjs'
@@ -144,6 +144,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           await joinFaceOpening(store).catch(error=>console.error('Face opening revision:',error.message))
           await citeFaceReference(store).catch(error=>console.error('Face reference revision:',error.message))
           await publishEntry003(store).catch(error=>console.error('Entry 003 publication:',error.message))
+          await retireLegacyBodyEntry(store).catch(error=>console.error('Retire old body entry:',error.message))
           const [posts,legacy]=await Promise.all([listJournal(store,'journal-public/',true),readEntries(store,'published/')])
           const numbers=await journalEntryNumbers(store,posts,legacy)
           return json(posts.map(p=>({...p,entryNumber:numbers[p.id]})))
@@ -153,7 +154,8 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         return post?json(post):json({error:'Post not found.'},404)
       }
       if (path === '/api/archive' && method === 'GET') {
-        return await readCollection(await openStore(), 'published/', url.searchParams.get('id'))
+        const store=await openStore();await retireLegacyBodyEntry(store).catch(error=>console.error('Retire old body entry:',error.message));
+        return await readCollection(store, 'published/', url.searchParams.get('id'))
       }
       if (path === '/api/login' && method === 'POST') {
         if (!secret || secret.length < 32) return json({ error: 'Studio access has yet to be configured.' }, 503)
@@ -290,6 +292,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
       if(path==='/api/journal'&&method==='GET'){
         const store=await openStore(),id=url.searchParams.get('id')
         if(id===null){
+          await retireLegacyBodyEntry(store).catch(error=>console.error('Retire old body entry:',error.message))
           const [posts,legacy]=await Promise.all([listJournal(store,'journal-drafts/'),readEntries(store,'published/')])
           const ids=new Set(posts.map(p=>p.id))
           for(const record of legacy)if(!ids.has(record.id)){
