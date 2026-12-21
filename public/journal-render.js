@@ -1,5 +1,5 @@
 // Safe rendering for both the public feed and the private preview.
-import {journalGallery} from './journal-gallery.js?v=8studyview'
+import {journalGallery} from './journal-gallery.js?v=9rutile'
 import {element} from './transcript.js?v=messageimages1'
 export function journalDate(date,time){
   const d=new Date(date+'T00:00:00Z')

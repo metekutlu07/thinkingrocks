@@ -283,3 +283,21 @@ export async function journalEntryNumbers(store,editorial,legacy){
   await store.setJSON(key,{completedAt:now})
   return true
  }
+
+ // Add the bibliographic reference and the project diagram's provisional syllabary.
+ export async function citeFaceReference(store){
+  const key='journal-migrations/face-reference-v1'
+  if(await store.get(key,{type:'json'}))return false
+  const post=(await listJournal(store,'journal-public/',true)).find(p=>p.title==='Giving a Rock a Face')
+  if(!post)return false
+  const [draft,pub]=await Promise.all([store.get('journal-drafts/'+post.id,{type:'json'}),store.get('journal-public/'+post.id,{type:'json'})])
+  if(!draft||!pub||draft.title!==pub.title)return false
+  const now=new Date().toISOString()
+  const revise=body=>body.replace(/(One reference is the \*?[^,\n]+?\*?)(, a powerful crystal associated with the Horned Serpent)/,'$1 (ᎤᎷᏅᏑᏘ, provisional spelling)$2').replace(/In James Mooney[’']s account \(1900\), the crystal could be used to perceive future events\./,'In *Myths of the Cherokee* (1900, pp. 460–461), James Mooney records the use of the crystal to perceive future events.')
+  for(const [prefix,record] of [['journal-drafts/',draft],['journal-public/',pub]]){
+   const body=record.body.includes('ᎤᎷᏅᏑᏘ')?record.body:revise(record.body)
+   if(body!==record.body)await store.setJSON(prefix+post.id,{...record,body,updatedAt:now})
+  }
+  await store.setJSON(key,{completedAt:now})
+  return true
+ }

@@ -55,10 +55,10 @@ const file=(n,thumb=false)=>root+String(n).padStart(2,'0')+(thumb?'-thumb':'')+'
 const sheets=new Set([4,10,12,13,17,20,48])
 const byId=new Map(studies.map(study=>[study[0],study]))
 // Original animation reference first, then the colour variations, then the purple series and remaining studies.
-const studyNames=Object.freeze({"1":"Selected form","2":"Rutilated quartz","4":"Speaking sprites","7":"Human form","8":"Compact crystal","9":"Early mineral-world concept","10":"Expression studies","11":"Facial features","12":"Violet expressions","13":"Character design","14":"Needle inclusions","15":"Mineral forms","16":"App icon","17":"Expression sheet","18":"Cheerful expression","23":"Open gesture","25":"Curiosity","27":"Surprise","28":"Cheering","29":"Soft violet","31":"Vivid violet","32":"Frosted quartz","34":"Radial crystals","35":"Champagne quartz","36":"Mischievous expression","37":"Blue topaz","38":"Amazonite","39":"Citrine","40":"Rose quartz","41":"Rhodochrosite","42":"Malachite","44":"Fewer, larger crystals","45":"Pink quartz cluster","46":"Fluorite","47":"Amethyst","48":"Blue-green expressions","49":"Turquoise","50":"Peridot","51":"Orange calcite"})
+const studyNames=Object.freeze({"1":"Selected form","2":"Rutilated quartz","4":"Speaking sprites","7":"Human form","8":"Compact crystal","9":"Early mineral-world concept","10":"Expression studies","11":"Female eyes","12":"Violet expressions","13":"Character design","14":"Photorealistic crystal rendering","15":"Speech animation study","16":"App icon","17":"Expression sheet","18":"Cheerful expression","23":"Open gesture","25":"Curiosity","27":"Surprise","28":"Cheering","29":"Soft violet","31":"Vivid violet","32":"Frosted quartz","34":"Radial crystals","35":"Champagne quartz","36":"Mischievous expression","37":"Blue topaz","38":"Amazonite","39":"Citrine","40":"Rose quartz","41":"Rhodochrosite","42":"Malachite","44":"Fewer, larger crystals","45":"Pink quartz cluster","46":"Fluorite","47":"Amethyst","48":"Blue-green expressions","49":"Turquoise","50":"Peridot","51":"Orange calcite"})
 const mineralOrder=[47,32,35,39,37,38,40,41,42,46,49,50,51,2,45]
 const amethystOrder=[1,29,31,34,36,44,16,23,25,27,28]
-const rutileOrder=[7,8,18,11,14,15]
+const rutileOrder=[7,11,18,14,15]
 const sheetOrder=[4,13,17,10,12,48]
 const animations=[['idle','When Ulu waits'],['thinking','When Ulu thinks'],['speaking','When Ulu speaks'],['wave','When Ulu says hello'],['bored','When Ulu is bored'],['emergence','When Ulu emerges']]
 export function journalGallery(main){
@@ -108,9 +108,9 @@ export function journalGallery(main){
     const grid=element('div','','tr-study-thumbs');grid.setAttribute('aria-label',label);if(stacked)grid.classList.add('tr-study-stacked')
     for(const n of ids){
       const name=studyNames[n]||byId.get(n)[1],b=element('button','','tr-study-tile');b.type='button';b.setAttribute('aria-label',name)
-      const img=element('img');img.src=file(n,!(stacked||n===9||n===15));img.alt=name;img.loading='lazy';img.decoding='async'
+      const img=element('img');img.src=file(n,!(stacked||n===9||n===14||n===15));img.alt=name;img.loading='lazy';img.decoding='async'
       b.append(img);if(!single){b.append(element('span',name,'tr-study-name'));b.classList.add('tr-study-named')}
-      if(n===9||n===15)b.classList.add('tr-study-landscape');if(n===15)b.classList.add('tr-study-mineral-forms')
+      if(n===9||n===14||n===15)b.classList.add('tr-study-landscape');if(n===14||n===15)b.classList.add('tr-study-mineral-forms')
       b.onclick=()=>{select(all.indexOf(n));openViewer()};grid.append(b)
     }
     fig.append(grid,element('figcaption',description,'tr-study-group-caption'));section.append(fig)
