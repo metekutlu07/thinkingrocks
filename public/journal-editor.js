@@ -10,7 +10,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
       <div class="tr-journal-metadata"><label class="tr-journal-date-field">Date<input data-j="date" type="date" required></label><label>Location<input data-j="location" maxlength="160" placeholder="Paris"></label></div>
       <label class="tr-journal-writing">Text<textarea data-j="body" rows="5" maxlength="20000" placeholder="Write an observation or a synthesis… (*italic*, **bold**)"></textarea></label>
       <div class="tr-journal-actions tr-journal-compose-actions"><button type="button" data-j="compose">Compose with Ulu</button><button type="button" data-j="undo" hidden>Undo composition</button></div>
-      <div class="tr-journal-attachments"><label class="tr-journal-add-image">Images<input data-j="files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><details class="tr-journal-reference-import"><summary>Reference images</summary><div class="tr-journal-reference-options"><button type="button" data-j="addChip">Signetics NE558N</button><button type="button" data-j="addMuscovite">Folded muscovite micrograph</button></div></details><div data-j="images" class="tr-journal-editor-images"></div><div class="tr-journal-image-layout" data-j="imageLayoutControl" hidden><span>Image layout</span><div role="group" aria-label="Image layout"><button type="button" data-j="stacked" aria-pressed="true">Stacked</button><button type="button" data-j="paired" aria-pressed="false">Side by side</button></div></div></div>
+      <div class="tr-journal-attachments"><label class="tr-journal-add-image">Images<input data-j="files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><details class="tr-journal-reference-import"><summary>Reference images</summary><div class="tr-journal-reference-options"><button type="button" data-j="addChip">Signetics NE558N</button><button type="button" data-j="addMuscovite">Folded muscovite micrograph</button><button type="button" data-j="addUlu">Ulu character</button></div></details><div data-j="images" class="tr-journal-editor-images"></div><div class="tr-journal-image-layout" data-j="imageLayoutControl" hidden><span>Image layout</span><div role="group" aria-label="Image layout"><button type="button" data-j="stacked" aria-pressed="true">Stacked</button><button type="button" data-j="paired" aria-pressed="false">Side by side</button></div></div></div>
       <details class="tr-journal-sources"><summary>Research &amp; selected exchanges</summary><p class="meta">Select up to three saved conversations for Ulu to consult.</p><input data-j="search" type="search" placeholder="Find a conversation" aria-label="Find a conversation"><div data-j="sources"></div><button type="button" data-j="sourceImages">Choose images from selected conversations</button><div data-j="sourceImageChoices" class="tr-journal-editor-images"></div>
         <label><input data-j="include" type="checkbox"> Include complete selected questions and answers in the public post, without private notes, attached conversation images or model reasoning.</label>
         <label class="tr-journal-excerpts">Selected exchanges<textarea data-j="highlights" rows="5" maxlength="12000" placeholder="Memorable questions, quotations and attributions…"></textarea></label>
@@ -70,7 +70,7 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   function controls(){
     for(const n of panel.querySelectorAll('button,input,textarea'))n.disabled=busy
     $('files').disabled=busy||images.length>=3
-    for(const key of ['addChip','addMuscovite'])$(key).disabled=busy||images.length>=3
+    for(const key of ['addChip','addMuscovite','addUlu'])$(key).disabled=busy||images.length>=3
     $('unpublish').hidden=!published;$('delete').hidden=!draft.id||published
     $('publish').textContent=published?'Update public post':'Publish'
     $('undo').hidden=undo===null
@@ -156,12 +156,13 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
     const response=await fetch(url,{credentials:'same-origin'})
     if(!response.ok)throw new Error('Reference image could not be loaded.')
     const blob=await response.blob()
-    const attachment=await studyImage(new File([blob],'reference.jpg',{type:'image/jpeg'}))
+    const type=blob.type.split(';')[0];const attachment=await studyImage(new File([blob],'reference',{type}))
     if(images.some(i=>i.url===attachment.url)){status('Image already added.');return}
     attachment.caption=caption;images.push(attachment);renderImages();mark()
   }
   $('addChip').onclick=()=>run(()=>addReferenceImage('/api/journal-reference-image?id=signetics-ne558n',"Signetics NE558N die. [ZeptoBars](https://zeptobars.com/en/read/Segnetics-NE558N-quad-core-555), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)"))
   $('addMuscovite').onclick=()=>run(()=>addReferenceImage('/assets/bg/03.jpeg',"Kink-folded muscovite, polarized light. [Alex Strekeisen](https://www.alexstrekeisen.it/english/meta/muscovite.php)"))
+  $('addUlu').onclick=()=>run(()=>addReferenceImage('/voice-preview/ulu.webp',"Ulu, amethyst character study. AI-generated image."))
   $('sourceImages').onclick=()=>run(async()=>{
     const choices=$('sourceImageChoices');choices.replaceChildren()
     if(!sourceIds.length){status('Select a conversation first.');return}
