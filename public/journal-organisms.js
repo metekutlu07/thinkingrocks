@@ -2,6 +2,21 @@
 // The shared Lithic Life engine evolves each glyph under B3/S23, with
 // brief local support, followed by freely evolving, equally opaque live cells.
 import {LithicLife} from './lithic-life/engine.js?v=3'
+import {createDiaryOrganism as historical1} from './history-v1-journal-organisms.js?v=1'
+import {createDiaryOrganism as historical2} from './history-v2-journal-organisms.js?v=1'
+import {createDiaryOrganism as historical3} from './history-v3-journal-organisms.js?v=1'
+import {createDiaryOrganism as historical4} from './history-v4-journal-organisms.js?v=1'
+import {createDiaryOrganism as historical5} from './history-v5-journal-organisms.js?v=1'
+export const diaryOrganismSets=[
+ {id:'alphabet',label:'Mineral alphabet',size:21},
+ {id:'previous',label:'Sparse',size:21},
+ {id:'v5',label:'Full evolution',size:21,create:historical5},
+ {id:'v4',label:'Quiet / luminous',size:21,create:historical4,cadence:n=>210+(n%7)*19},
+ {id:'v3',label:'Woven geometry',size:35,create:historical3,cadence:()=>125},
+ {id:'v2',label:'Continuous evolution',size:35,create:historical2,cadence:()=>125},
+ {id:'v1',label:'First cellular glyphs',size:29,create:historical1,cadence:n=>n===4?330:720}
+];
+export const diaryOrganismSet=id=>diaryOrganismSets.find(s=>s.id===id)||diaryOrganismSets[0];
 const SIZE=21,CENTER=10
 const schemes={
  1:['#b8c5dc','#f0eff7','#776c9b'],
@@ -88,6 +103,7 @@ function composeRefined(n){
  }
 }
 export function createDiaryOrganism(n,canvas,variant="alphabet"){
+ const historical=diaryOrganismSet(variant).create;if(historical)return historical(n,canvas);
  const refined=variant==="alphabet"&&refinedEntries.has(n),pure=n===4||refined;
  const colors=schemes[n]||schemes[n%11+1],seed=refined?composeRefined(n):compose(n),ctx=canvas.getContext('2d',{alpha:true})
  canvas.width=canvas.height=SIZE
