@@ -11,13 +11,13 @@ body.studio-locked main:has(#login:not([hidden])) > :is(#login,.studio-intro){vi
  .tr-threshold-desktop a{color:#bbb;text-decoration:none;white-space:nowrap}
  .tr-threshold-desktop a:is(:hover,:focus-visible),.tr-threshold-desktop a[aria-current=page]{color:#d5b9ff}
 }
-body.studio-locked .tr-threshold-guide{position:relative;width:min(285px,48vh);aspect-ratio:1;margin:0 auto 2px;background:#000;isolation:isolate;overflow:hidden}
+body.studio-locked .tr-threshold-guide{position:relative;width:min(328px,55.2vh,calc(100vw - 32px));aspect-ratio:1;margin:0 0 2px;background:#000;isolation:isolate;overflow:hidden}
 .tr-threshold-guide video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .22s ease;background:#000;pointer-events:none}
 .tr-threshold-guide video.is-current{opacity:1;z-index:1}.tr-threshold-guide video.is-entering{opacity:1;z-index:2}
 body.studio-locked .studio-intro{max-width:660px;width:calc(100vw - 48px);margin-top:24px}
 body.studio-page.studio-locked main:not([hidden]){padding-top:75px!important;padding-bottom:24px!important}
 body.studio-page.studio-locked #status:not(:empty){position:relative;top:auto;left:auto;right:auto;margin:12px auto 0}
-@media(max-height:650px){body.studio-locked .tr-threshold-guide{width:min(202.5px,36vh)}body.studio-locked .studio-intro{margin-top:12px}}
+@media(max-height:650px){body.studio-locked .tr-threshold-guide{width:min(233px,41.4vh)}body.studio-locked .studio-intro{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){.tr-threshold-guide video{transition:none}}
 
 /* Same public header geometry as the editorial Project / Diaries pages. */
@@ -155,7 +155,7 @@ html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-pres
 html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-presence>.panel-heading{display:none}
 html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-intro{display:none}
 html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-stage{
-  width:min(100%,clamp(165px,37.5dvh,345px));height:auto;max-height:none;aspect-ratio:1;margin:0;flex:none;background:transparent;
+  width:min(100%,clamp(190px,43.125dvh,397px));height:auto;max-height:none;aspect-ratio:1;margin:0;flex:none;background:transparent;
 }
 html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) .ulu-stage>:is(canvas,video){transform:none}
 html body.studio-page .ulu-mode>.dialogue{
@@ -256,7 +256,7 @@ html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries{
   html body.studio-page .tr-mobile-studio-head button svg{width:24px;height:24px}
   html body.studio-page .tr-mobile-ulu-slot{width:100%;min-width:0;display:grid;place-items:center}
   html body.studio-page .tr-mobile-ulu-slot .ulu-presence{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;margin:0;padding:0;width:100%;min-height:0;background:transparent;border:0;overflow:visible}
-  html body.studio-page .tr-mobile-ulu-slot .ulu-stage{order:0;width:clamp(112px,35vw,138px);height:auto;max-width:100%;max-height:none;aspect-ratio:1;margin:0;flex:none;background:transparent}
+  html body.studio-page .tr-mobile-ulu-slot .ulu-stage{order:0;width:clamp(129px,40.25vw,159px);height:auto;max-width:100%;max-height:none;aspect-ratio:1;margin:0;flex:none;background:transparent}
   html body.studio-page .tr-mobile-ulu-slot .ulu-presence>.panel-heading{display:flex;order:1;justify-content:center;margin:0;padding:0;border:0}
   html body.studio-page .tr-mobile-ulu-slot :is(.ulu-intro,#model){display:none!important}
   html body.studio-page .tr-mobile-ulu-slot #dialogue-title{font:600 .94rem/1.2 var(--face,system-ui);letter-spacing:0;color:#38234d;background:#e2caff;border:1px solid #e2caff;border-radius:4px;padding:4px 15px;margin:-5px 0 0;position:relative;z-index:1}
@@ -277,14 +277,14 @@ html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries{
   html body.studio-page :is(.ulu-mode .entry-index,.tr-detached-sidebar) #entries-title{font-size:.85rem}
   html body.studio-page :is(.ulu-mode,.tr-detached-sidebar) #entries .entry-link{padding:12px 8px}
   html body.studio-page .ulu-mode #conversation,html body.studio-page .ulu-mode #conversation:not(:empty),html body.studio-page .ulu-mode #conversation:empty{
-    padding:calc(clamp(112px,35vw,138px) + 35px + env(safe-area-inset-top)) 18px 28px;
-    scroll-padding-top:calc(clamp(112px,35vw,138px) + 35px + env(safe-area-inset-top));
-    mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.32) 50px,#000 calc(clamp(112px,35vw,138px) + 25px),#000 calc(100% - 22px),transparent 100%);
+    padding:calc(clamp(129px,40.25vw,159px) + 35px + env(safe-area-inset-top)) 18px 28px;
+    scroll-padding-top:calc(clamp(129px,40.25vw,159px) + 35px + env(safe-area-inset-top));
+    mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.32) 50px,#000 calc(clamp(129px,40.25vw,159px) + 25px),#000 calc(100% - 22px),transparent 100%);
   }
-  html body.studio-page main:has(#studio:not([hidden]) #notebook-view.ulu-mode:not([hidden])) > #status:not(:empty){top:calc(clamp(112px,35vw,138px) + 35px + env(safe-area-inset-top))}
+  html body.studio-page main:has(#studio:not([hidden]) #notebook-view.ulu-mode:not([hidden])) > #status:not(:empty){top:calc(clamp(129px,40.25vw,159px) + 35px + env(safe-area-inset-top))}
   @media(max-height:500px){
-    html body.studio-page .tr-mobile-ulu-slot .ulu-stage{width:88px}
-    html body.studio-page .ulu-mode #conversation,html body.studio-page .ulu-mode #conversation:not(:empty),html body.studio-page .ulu-mode #conversation:empty{padding-top:120px;scroll-padding-top:120px;mask-image:linear-gradient(to bottom,transparent 0,#000 115px,#000 calc(100% - 22px),transparent 100%)}
+    html body.studio-page .tr-mobile-ulu-slot .ulu-stage{width:101px}
+    html body.studio-page .ulu-mode #conversation,html body.studio-page .ulu-mode #conversation:not(:empty),html body.studio-page .ulu-mode #conversation:empty{padding-top:133px;scroll-padding-top:133px;mask-image:linear-gradient(to bottom,transparent 0,#000 128px,#000 calc(100% - 22px),transparent 100%)}
   }
 }
 @media(prefers-reduced-motion:reduce){html body.studio-page :is(.ulu-mode>.entry-index,.tr-detached-sidebar),html body.studio-page .tr-history-backdrop{transition:none!important}}
