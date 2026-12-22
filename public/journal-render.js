@@ -1,4 +1,4 @@
-import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=3'
+import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=4'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
 import {journalDunite} from './journal-dunite.js?v=14'
 import {journalMicrographs,journalContourStills} from './journal-micrographs.js?v=4'

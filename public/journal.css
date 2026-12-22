@@ -695,7 +695,7 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 @media(prefers-reduced-motion:no-preference) {
   .tr-diary-contour-image[data-ready] > canvas[hidden] { display:block; }
 }
-.tr-mineral-map-stage { border:1px solid #b2adb7; padding:4px; background:#000; }
+.tr-mineral-map-frame { border:1px solid #b2adb7; padding:clamp(6px,1.3vw,12px); background:#000; }
 .tr-mineral-map-stage img,.tr-mineral-map-stage canvas {
   display:block; width:100%; height:auto; aspect-ratio:2600 / 1732; object-fit:fill;
 }
@@ -733,6 +733,7 @@ button.tr-study-swatch::before { width:25px; height:16px; }
 .tr-mineral-reference h4 { margin:0 0 .6rem; font-size:1.25rem; }
 .tr-mineral-reference-list { margin-top:.8rem; border:1px solid #564b5d; background:#0b090d; }
 .tr-mineral-specimen { padding:1rem; content-visibility:auto; contain-intrinsic-block-size:auto 770px; }
+.tr-mineral-specimen-comparison { contain-intrinsic-block-size:auto 1250px; }
 .tr-mineral-specimen + .tr-mineral-specimen { border-top:1px solid #564b5d; }
 .tr-mineral-specimen header { display:block; margin:0 0 .8rem; text-align:left; }
 .tr-mineral-specimen h5 { margin:.25rem 0 0; color:#f3f0f5; font-size:1.04rem; }

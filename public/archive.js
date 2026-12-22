@@ -106,7 +106,7 @@ const refreshJournalFeed=async()=>{
 document.addEventListener('tr-diary-route',()=>void refreshJournalFeed());syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { renderJournalFeed } from './journal-feed.js?v=entry010specimens'
+import { renderJournalFeed } from './journal-feed.js?v=entry010finecomparison'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";

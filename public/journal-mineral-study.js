@@ -56,6 +56,25 @@ function groupList(groups, makeSwatch) {
   return list;
 }
 
+const fineComparisons = new Set(['07.jpg', '01.jpg', '11v.jpg']);
+const colourList = new Intl.ListFormat('en');
+
+function layerFigure(file, title, layerMap, fine = false) {
+  const figure = el('figure', '', 'tr-mineral-layer-map');
+  const image = el('img');
+  const colours = colourList.format(layerMap.colours);
+  const view = fine ? 'Atlas High mode, fine-pixel mask' : 'Colour layers with enhanced contours';
+  const directory = fine ? 'fine-maps/' : 'layer-maps/';
+  image.src = assets + directory + file.replace(/\.jpe?g$/, '.webp');
+  image.alt = title + ', ' + view.toLowerCase() + ' in ' + colours + ' over the dimmed micrograph';
+  image.width = layerMap.width;
+  image.height = layerMap.height;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  figure.append(image, el('figcaption', view + ', ' + colours));
+  return figure;
+}
+
 export function journalMineralReference(main) {
   const section = el('section', '', 'tr-mineral-reference');
   section.append(el('h4', 'Mineral Atlas colour reference'));
@@ -79,17 +98,12 @@ export function journalMineralReference(main) {
           el('span', 'Specimen ' + String(index + 1).padStart(2, '0'), 'tr-specimen-number'),
           el('h5', title),
         );
-        const figure = el('figure', '', 'tr-mineral-layer-map');
-        const image = el('img');
-        const colours = new Intl.ListFormat('en').format(layerMap.colours);
-        image.src = assets + 'layer-maps/' + file.replace(/\.jpe?g$/, '.webp');
-        image.alt = title + ', ' + colours + ' colour layers over the dimmed micrograph';
-        image.width = layerMap.width;
-        image.height = layerMap.height;
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        figure.append(image, el('figcaption', 'High-resolution colour layers, ' + colours));
-        panel.append(heading, figure, groupList(specimen.groups, swatch => swatchChip(swatch, false)));
+        panel.append(heading, layerFigure(file, title, layerMap));
+        if (fineComparisons.has(file)) {
+          panel.classList.add('tr-mineral-specimen-comparison');
+          panel.append(layerFigure(file, title, layerMap, true));
+        }
+        panel.append(groupList(specimen.groups, swatch => swatchChip(swatch, false)));
         return [panel];
       });
       list.append(...blocks);
@@ -100,6 +114,7 @@ export function journalMineralReference(main) {
 
 export function journalMineralMap(main) {
   const figure = el('figure', '', 'tr-dunite-embed tr-native-mineral-map');
+  const frame = el('div', '', 'tr-mineral-map-frame');
   const stage = el('div', '', 'tr-mineral-map-stage');
   const photo = el('img');
   photo.alt = 'Dunite, polarised-light micrograph';
@@ -125,7 +140,8 @@ export function journalMineralMap(main) {
   modes.setAttribute('role', 'group');
   modes.setAttribute('aria-label', 'Map display');
   controls.append(resolution,modes);
-  figure.append(stage, guide, palette, controls, status, el('figcaption', 'Dunite, interactive map of possible mineral associations'));
+  frame.append(stage, guide, palette, controls, status);
+  figure.append(frame, el('figcaption', 'Dunite, interactive map of possible mineral associations'));
   main.append(figure);
 
   let level = 'low';
