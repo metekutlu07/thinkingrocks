@@ -1,6 +1,6 @@
-import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=5'
+import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
-import {journalDunite} from './journal-dunite.js?v=16'
+import {journalDunite} from './journal-dunite.js?v=17'
 import {journalMicrographs,journalContourStills} from './journal-micrographs.js?v=4'
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
@@ -48,6 +48,7 @@ export function journalMedia(main,images,imageLayout='stacked',{eager=false}={})
   const picture=image=>{
     const pic=element('img')
     pic.src=image.url;pic.alt=(image.caption||'Research image').replace(/\[([^\]]+)\]\(https:\/\/[^)]+\)/g,'$1');pic.loading=eager?'eager':'lazy';pic.decoding='async'
+    if(image.width&&image.height){pic.width=image.width;pic.height=image.height}
     return pic
   }
   if(paired){
@@ -186,7 +187,7 @@ export function journalText(main,body){
 
 
 
-      if(part.trim()==='[gallery:atlas-interface]'){journalMedia(main,[{url:'/assets/diaries/entry010/dunite-atlas.jpg',caption:'Dunite, [Mineral Atlas](https://thinkingrocks.net/mineral-atlas) interface by Mete Kutlu'}], 'stacked', {eager:true});continue}
+      if(part.trim()==='[gallery:atlas-interface]'){journalMedia(main,[{url:'/assets/diaries/entry010/dunite-atlas.jpg',width:1259,height:828,caption:'Dunite, [Mineral Atlas](https://thinkingrocks.net/mineral-atlas) interface by Mete Kutlu'}], 'stacked', {eager:true});continue}
       if(part.trim()==='[gallery:atlas-contour-study]'){
         journalMicrographs(main)
         main.append(element('p','In the first experiment, I used changes in colour to trace the outlines of different regions in the micrographs. I then compared the outlines and textures with the reference images to suggest which minerals those regions might contain.','tr-journal-paragraph'))

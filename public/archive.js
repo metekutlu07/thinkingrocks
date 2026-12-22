@@ -89,24 +89,35 @@ const refreshJournalFeed=async()=>{
  const internal=lastDiaryRoute!==null&&!document.documentElement.classList.contains('tr-route-boot');
  lastDiaryRoute=key;
  const ticket=++diarySerial;
- const opacity=Number(getComputedStyle(root).opacity);
  diaryAnimation?.cancel();diaryAnimation=null;
  const animate=internal&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof root.animate==='function';
  if(!internal)return renderJournalFeed(archive,{publicArchive:true});
  const current=()=>ticket===diarySerial&&routeView()==='research';
- try{
-  if(animate){diaryMotion(true);diaryAnimation=root.animate([{opacity},{opacity:0}],{duration:140,easing:'ease-in',fill:'both'});await diaryAnimation.finished.catch(()=>{})}
-  if(!current())return;
+ const beforeSwap=async()=>{
+  if(!current())return false;
+  if(animate){
+   diaryMotion(true);
+   diaryAnimation=root.animate([{opacity:1},{opacity:0}],{duration:160,easing:'ease-in',fill:'both'});
+   await diaryAnimation.finished.catch(()=>{});
+  }
+  if(!current())return false;
   root.scrollTop=0;window.scrollTo({top:0,behavior:'instant'});
-  await renderJournalFeed(archive,{publicArchive:true,transitioned:true});
+  return true;
+ };
+ try{
+  await renderJournalFeed(archive,{publicArchive:true,beforeSwap});
   if(!current())return;
-  if(animate){const out=diaryAnimation;diaryAnimation=root.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out',fill:'both'});out?.cancel();await diaryAnimation.finished.catch(()=>{})}
+  if(animate&&diaryAnimation){
+   const out=diaryAnimation;
+   diaryAnimation=root.animate([{opacity:0},{opacity:1}],{duration:380,easing:'cubic-bezier(.22,.61,.36,1)',fill:'both'});
+   out.cancel();await diaryAnimation.finished.catch(()=>{});
+  }
  }finally{if(ticket===diarySerial){diaryAnimation?.cancel();diaryAnimation=null;diaryMotion(false)}}
 };
 document.addEventListener('tr-diary-route',()=>void refreshJournalFeed());syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { renderJournalFeed } from './journal-feed.js?v=entry010finechroma2'
+import { renderJournalFeed } from './journal-feed.js?v=entry010finish'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";

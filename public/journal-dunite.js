@@ -1,4 +1,4 @@
-import { mountChromaticCanvas } from './journal-chromatic-canvas.js?v=2';
+import { mountChromaticCanvas } from './journal-chromatic-canvas.js?v=3';
 import { mountElementGrid } from './journal-element-grid.js?v=1';
 import { mountReconstruction } from './journal-dunite-inline.js?v=2';
 

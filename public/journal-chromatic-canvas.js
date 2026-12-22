@@ -3,7 +3,7 @@ const width = 420, height = 350, rows = 84;
 const weights = [1.35, 1.26, .48, .89, .64, 1.42, 1.19, .47, .8, 1.26, .49, 1.36];
 const gaps = [.06, .43, .19, .57, .08, .13, .61, .29, .12, .48, .06];
 const interval = 125;
-const loopMs = 64000;
+const loopMs = 52000;
 const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 const [redShift, greenShift, blueShift, alphaShift] = littleEndian ? [0,8,16,24] : [24,16,8,0];
 const opaque = 255 << alphaShift;

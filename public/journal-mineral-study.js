@@ -63,7 +63,7 @@ function layerFigure(file, title, layerMap) {
   const image = el('img');
   const colours = colourList.format(layerMap.colours);
   const view = 'Atlas High mode, fine-pixel mask';
-  image.src = assets + 'fine-maps/' + file.replace(/\.jpe?g$/, '.webp');
+  image.src = assets + 'fine-maps/' + file.replace(/\.jpe?g$/, '.webp') + '?v=2';
   image.alt = title + ', ' + view.toLowerCase() + ' in ' + colours + ' over the dimmed micrograph';
   image.width = layerMap.width;
   image.height = layerMap.height;
