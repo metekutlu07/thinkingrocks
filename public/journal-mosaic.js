@@ -69,7 +69,7 @@ export function diaryMosaic(posts){
  details.append(element('summary','Layout controls'));
  const panel=element('div','','tr-diary-tuning-panel');
  const sliders={};
- const fields=[['x','Horizontal gap',0,100,0,36],['y','Vertical gap',16,110,12,76],['title','Title size',12,30,10,22],['cell','Thumbnail size',4,10,3,7],['caption','Animation–title gap',0,64,0,40]];
+ const fields=[['x','Horizontal gap',0,100,0,36],['y','Vertical gap',16,110,12,76],['title','Title size',12,30,10,22],['cell','Thumbnail size',4,10,3,10],['caption','Animation–title gap',0,64,0,40]];
  let preferences={};try{preferences=JSON.parse(localStorage.getItem('tr-diary-tuning-v1')||'{}')||{}}catch{}
  const mobile=matchMedia('(max-width:680px)');
  const profile=()=>(selected==='original'?'original-v2':selected)+'-'+(mobile.matches?'mobile':'desktop');
@@ -84,7 +84,7 @@ export function diaryMosaic(posts){
   delete grid.dataset.tunedCaption;
   delete grid.dataset.tunedTitle;delete grid.dataset.tunedX;
   root?.style.removeProperty('--diary-custom-grid');
-  const defaults=selected==='editorial'?(mobile.matches?{x:14,y:34,title:15,cell:5,caption:10}:{x:44,y:72,title:22,cell:7,caption:17}):selected==='original'?(mobile.matches?{x:14,y:30,title:15,cell:5,caption:6}:{x:30,y:36,title:20,cell:7,caption:6}):{};
+  const defaults=selected==='editorial'?(mobile.matches?{x:0,y:44,title:19,cell:8,caption:13}:{x:44,y:72,title:22,cell:7,caption:17}):selected==='original'?(mobile.matches?{x:0,y:44,title:19,cell:8,caption:10}:{x:30,y:36,title:20,cell:7,caption:6}):{};
   const current={...defaults,...(design?(preferences[profile()]||{}):{})};
   const nativeSize=diaryOrganismSet(variant).size;grid.style.setProperty("--diary-native-size",nativeSize);
   if(Number.isFinite(current.x)){grid.style.columnGap=current.x+'px';grid.dataset.tunedX=''}
@@ -95,7 +95,7 @@ export function diaryMosaic(posts){
   const normalStep=parseFloat(getComputedStyle(root||grid).getPropertyValue('--diary-grid'))||7;
   // Once horizontal separation is customized, use content-sized tracks instead
   // of stretching across the full archive: zero gap really brings tiles together.
-  if(Number.isFinite(current.x)&&heading){
+  if(mobile.matches){grid.style.width='min(100%, 420px)';grid.style.marginInline='auto'}else if(Number.isFinite(current.x)&&heading){
    const ctx=document.createElement('canvas').getContext('2d');
    let widest=Math.max(112,21*(Number.isFinite(current.cell)?current.cell:normalStep));
    for(const h of grid.querySelectorAll('h3')){
@@ -103,7 +103,7 @@ export function diaryMosaic(posts){
     const label=hs.textTransform==='uppercase'?h.textContent.toUpperCase():h.textContent;
     widest=Math.max(widest,ctx.measureText(label).width+parseFloat(hs.paddingLeft)+parseFloat(hs.paddingRight)+12);
    }
-   const columns=mobile.matches?2:3;
+   const columns=3;
    grid.style.width='min(100%,'+Math.ceil(widest*columns+current.x*(columns-1))+'px)';
    grid.style.marginInline='auto';
   }

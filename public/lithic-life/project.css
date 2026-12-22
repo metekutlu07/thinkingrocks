@@ -86,3 +86,8 @@ html body.archive-page #about .tr-project-heading span {
   html body.archive-page #about .tr-project-ambient {display:none!important;}
 }
 
+
+/* Reserve the central scroll cue's footprint across desktop widths. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+ html body.archive-page #about .tr-project-life figcaption{max-width:min(800px,calc(45vw - 120px));}
+}

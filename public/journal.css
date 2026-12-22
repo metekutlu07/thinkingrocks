@@ -612,3 +612,14 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
  .tr-diary-nav .tr-diary-next{grid-row:1;grid-column:2}
  .tr-diary-nav .tr-diary-previous{grid-row:1;grid-column:1}
 }
+
+/* On phones, each organism becomes a full-width, centered specimen. */
+@media(max-width:680px){
+ #research .tr-diary-mosaic{grid-template-columns:minmax(0,1fr);justify-items:center;row-gap:44px;margin-inline:auto;max-width:420px}
+ #research .tr-diary-tile{width:100%;max-width:420px;align-items:center;text-align:center}
+ #research .tr-diary-mosaic:is([data-layout="original"],[data-layout="editorial"]) .tr-diary-tile h3{width:100%;max-width:none;min-height:0;font-size:19px;line-height:1.28;margin-bottom:6px;overflow-wrap:normal}
+ #research .tr-diary-mosaic:is([data-layout="original"],[data-layout="editorial"]) .tr-diary-tile-number{display:flex;justify-content:center;align-items:baseline;font-size:.78rem;gap:4px;margin-top:0;max-width:none;width:auto}
+ #research .tr-diary-tile-number time::before{content:'·';margin-right:5px}
+ #research .tr-diary-mosaic[data-layout="arcade"] .tr-diary-tile h3{font-size:.92rem;min-height:0;padding:6px 10px}
+ #research .tr-diary-mosaic[data-layout="chromatic"] .tr-diary-tile h3{font-size:1.05rem}
+}
