@@ -57,9 +57,10 @@ export function diaryMosaic(posts){
  const grid=element('div','','tr-diary-mosaic');
  const modes=[['original','Original'],['editorial','Editorial'],['arcade','Arcade'],['chromatic','Chromatic']];
  const controls=element('div','','tr-diary-layout-switch');controls.setAttribute('role','group');controls.setAttribute('aria-label','Diary layout');
- let selected='original';try{const saved=localStorage.getItem('tr-diary-layout');if(modes.some(([id])=>id===saved))selected=saved}catch{}
+ const design=new URLSearchParams(location.search).get('design')==='1';
+ let selected='editorial';if(design)try{const saved=localStorage.getItem('tr-diary-layout');if(modes.some(([id])=>id===saved))selected=saved}catch{}
  const buttons=[];
- let variant='alphabet';try{const saved=localStorage.getItem('tr-diary-organisms');if(diaryOrganismSets.some(s=>s.id===saved))variant=saved}catch{}
+ let variant='v3';if(design)try{const saved=localStorage.getItem('tr-diary-organisms');if(diaryOrganismSets.some(s=>s.id===saved))variant=saved}catch{}
  const details=element('details','','tr-diary-tuning');
  details.append(element('summary','Layout controls'));
  const panel=element('div','','tr-diary-tuning-panel');
@@ -79,8 +80,8 @@ export function diaryMosaic(posts){
   delete grid.dataset.tunedCaption;
   delete grid.dataset.tunedTitle;delete grid.dataset.tunedX;
   root?.style.removeProperty('--diary-custom-grid');
-  const defaults=selected==='original'?(mobile.matches?{x:14,y:30,title:15,cell:5,caption:6}:{x:30,y:36,title:20,cell:7,caption:6}):{};
-  const current={...defaults,...(preferences[profile()]||{})};
+  const defaults=selected==='editorial'?(mobile.matches?{x:14,y:34,title:15,cell:5,caption:10}:{x:44,y:72,title:22,cell:7,caption:17}):selected==='original'?(mobile.matches?{x:14,y:30,title:15,cell:5,caption:6}:{x:30,y:36,title:20,cell:7,caption:6}):{};
+  const current={...defaults,...(design?(preferences[profile()]||{}):{})};
   const nativeSize=diaryOrganismSet(variant).size;grid.style.setProperty("--diary-native-size",nativeSize);
   if(Number.isFinite(current.x)){grid.style.columnGap=current.x+'px';grid.dataset.tunedX=''}
   if(Number.isFinite(current.y))grid.style.rowGap=current.y+'px';
@@ -147,11 +148,12 @@ export function diaryMosaic(posts){
  function select(mode){
   selected=mode;grid.dataset.layout=mode;
   for(const [id,b] of buttons)b.setAttribute('aria-pressed',String(id===mode));
-  try{localStorage.setItem('tr-diary-layout',mode)}catch{}
+  if(design)try{localStorage.setItem('tr-diary-layout',mode)}catch{}
   schedule()
  }
  for(const [id,label] of modes){const b=element('button',label);b.type='button';b.addEventListener('click',()=>select(id));buttons.push([id,b]);controls.append(b)}
- shell.append(controls,setLabel,details,grid);
+ if(design)shell.append(controls,setLabel,details);
+ shell.append(grid);
  observer=new ResizeObserver(()=>{if(!shell.isConnected)return;if(breakpoint!==mobile.matches){breakpoint=mobile.matches;schedule()}else if(shell.clientWidth!==shell.lastWidth){shell.lastWidth=shell.clientWidth;schedule()}});
  observer.observe(shell);
  shell.releaseTuning=()=>{cancelAnimationFrame(frame);observer.disconnect();root?.style.removeProperty('--diary-custom-grid')};
