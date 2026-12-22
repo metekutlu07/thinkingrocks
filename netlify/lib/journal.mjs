@@ -1,4 +1,4 @@
-import {entry013Id, entry013Title, entry013Body} from './entry013.mjs'
+import {entry013Id, entry013Title, entry013Body, entry013OriginalBody} from './entry013.mjs'
 import {entry012Id, entry012Title, entry012Body, entry012Images} from './entry012.mjs'
 import {entry011Title,entry011Body,entry011OriginalBody,entry011RevisedBody,entry011ListeningBody,entry011RegionBody,entry011ChoicesBody} from './entry011.mjs'
 import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
@@ -790,5 +790,28 @@ export async function publishEntry013(store) {
   if (!publication) await store.setJSON(publicKey, await publicJournalSnapshot(store, entry, now));
   await refreshJournalMemory(store, entry013Id);
   await store.setJSON(marker, {id:entry013Id, completedAt:now});
+  return true;
+}
+
+export async function reviseEntry013(store) {
+  const marker = 'journal-migrations/cherokee-lands-atlas-v2';
+  if (await store.get(marker, {type:'json'})) return false;
+
+  const draftKey = 'journal-drafts/' + entry013Id;
+  const publicKey = 'journal-public/' + entry013Id;
+  const [draft, publication] = await Promise.all([
+    store.get(draftKey, {type:'json'}), store.get(publicKey, {type:'json'}),
+  ]);
+  if (publication?.title !== entry013Title ||
+      ![entry013OriginalBody, entry013Body].includes(publication.body)) return false;
+
+  const updatedAt = new Date().toISOString();
+  for (const [key, record] of [[draftKey, draft], [publicKey, publication]]) {
+    if (record?.title === entry013Title && record.body === entry013OriginalBody) {
+      await store.setJSON(key, {...record, body:entry013Body, updatedAt});
+    }
+  }
+  await refreshJournalMemory(store, entry013Id);
+  await store.setJSON(marker, {id:entry013Id, completedAt:updatedAt});
   return true;
 }

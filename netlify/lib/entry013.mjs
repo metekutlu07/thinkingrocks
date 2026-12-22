@@ -1,6 +1,6 @@
 export const entry013Id = '20c6f4a8-1493-4f4e-9af0-202612220013';
 export const entry013Title = 'Cherokee Lands';
-export const entry013Body = `In Henry Timberlake’s drawing of the Cherokee Country, a river bends through a sequence of towns. In John Bethune’s survey of northern Georgia, a grid runs over rivers and ridges, numbering districts and locating gold. The two maps make different features of the southern Appalachians visible. Read beside a Cherokee appeal against Georgia’s assertion of jurisdiction, they raise a question that runs through this collection. Who had the authority to describe the land, divide it, and decide who could remain on it?
+export const entry013OriginalBody = `In Henry Timberlake’s drawing of the Cherokee Country, a river bends through a sequence of towns. In John Bethune’s survey of northern Georgia, a grid runs over rivers and ridges, numbering districts and locating gold. The two maps make different features of the southern Appalachians visible. Read beside a Cherokee appeal against Georgia’s assertion of jurisdiction, they raise a question that runs through this collection. Who had the authority to describe the land, divide it, and decide who could remain on it?
 
 **The Cherokee appeal**
 
@@ -29,3 +29,18 @@ A small group of Cherokee signatories without the Cherokee Nation’s authorizat
 Royce’s map catalogues individual cessions as a numbered sequence. Mooney’s draws three territorial limits on one sheet. Sturtevant’s twentieth-century map groups Indigenous peoples in relation to cultural areas and language families. Each makes a different history readable at a glance. The appeal brings the reader back to what the lines leave unspoken. The people who lived on this land were making their own claims about sovereignty, inheritance and the right to stay.
 
 [gallery:cherokee-retrospective]`;
+
+const mapOpening = `[gallery:cherokee-opening]
+
+The routes to New Echota follow rivers and link towns on both sides of what are now state borders. Henry Timberlake’s drawing follows one river through a sequence of Overhill towns. John Bethune’s survey of northern Georgia runs a numbered grid over rivers and ridges and locates gold. Read beside the Cherokee appeal against Georgia’s assertion of jurisdiction, the maps raise a question. Who had the authority to describe the land, divide it, and decide who could remain on it?
+
+**From New Echota to North America**
+
+At the scale of North America, the same country occupies a small patch of colour. Gallatin assembled a historical geography from estimates referring to different centuries. Powell and Sturtevant mapped language families, and the National Geographic map compares approximate language regions at different moments of first European contact. From the full Sturtevant sheet to its southeastern detail, Cherokee comes into view alongside other peoples of the region. The colours describe linguistic relationships. The local maps that follow make towns, waterways and disputed boundaries visible again.
+
+[gallery:cherokee-continental]`;
+
+export const entry013Body = entry013OriginalBody
+  .replace(/^.+?(?=\n\n)/s, mapOpening)
+  .replace(' A later map centred on New Echota brings the scale back to towns, roads, missions and the Cherokee capital.', '')
+  .replace(' Sturtevant’s twentieth-century map groups Indigenous peoples in relation to cultural areas and language families.', '');

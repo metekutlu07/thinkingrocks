@@ -808,3 +808,15 @@ button.tr-study-swatch::before { width:25px; height:16px; }
 .tr-sound-wave-display .tr-sound-probe { grid-row:1; justify-content:center; margin:0; }
 .tr-sound-wave-display .tr-listening-wave { grid-row:2; width:100%; height:54px; margin:0; background:#080709; }
 .tr-sound-wave-display .tr-listening-wave[hidden] { display:block; visibility:hidden; }
+
+/* A wider reading column for the Cherokee Lands maps. */
+@media (min-width: 821px) {
+  #research.tr-diary-detail #archive:has(> [data-post-id="20c6f4a8-1493-4f4e-9af0-202612220013"])
+    > :is(.tr-journal-post, .tr-diary-return-wrap, .tr-diary-nav),
+  #research.tr-diary-detail [data-post-id="20c6f4a8-1493-4f4e-9af0-202612220013"] .tr-journal-content {
+    max-width: 930px;
+  }
+  #research.tr-diary-detail [data-post-id="20c6f4a8-1493-4f4e-9af0-202612220013"] .tr-journal-media img {
+    max-height: none;
+  }
+}
