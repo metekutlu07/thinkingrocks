@@ -1,3 +1,5 @@
+import {journalChromatic} from './journal-chromatic.js?v=1';
+
 const captions = {
   emergence: ['Dunite reconstruction', 'Dunite, animated reconstruction'],
   garnet: ['Garnet mica schist reconstruction', 'Garnet mica schist, animated reconstruction'],
@@ -16,6 +18,9 @@ function setScrolling(next) {
   if (next === scrolling) return;
   scrolling = next;
   document.querySelectorAll('.tr-dunite-window iframe[data-painted]').forEach(sendScrollState);
+  document.querySelectorAll('.tr-dunite-embed-chromatic .tr-dunite-window').forEach(frame=>{
+    frame.dispatchEvent(new CustomEvent('diary-scroll', {detail:scrolling}));
+  });
 }
 window.addEventListener('scroll', () => {
   if (!document.querySelector('.tr-dunite-window iframe')) return;
@@ -59,15 +64,18 @@ export function journalDunite(main, name) {
     const preview = name === 'garnet' ? '11v.webp' : '01.webp';
     windowFrame.style.setProperty('--tr-diary-preview', 'url(/assets/diaries/entry010/micrographs/' + preview + ')');
   }
-  const frame = document.createElement('iframe');
-  frame.title = title;
-  frame.loading = name === 'emergence' ? 'eager' : 'lazy';
-  frame.style.width = '1px';
-  frame.style.minWidth = '100%';
-  frame.style.maxWidth = '100%';
-  frame.style.opacity = '0';
-  frame.src = name==='contours' ? '/mineral-atlas/diary-contours/?v=2' : '/mineral-atlas/dunite-study.html?v=8&view=' + (name==='garnet'?'emergence&sample=garnet':name);
-  windowFrame.append(frame);
+  if (name === 'chromatic') journalChromatic(windowFrame, title);
+  else {
+    const frame = document.createElement('iframe');
+    frame.title = title;
+    frame.loading = name === 'emergence' ? 'eager' : 'lazy';
+    frame.style.width = '1px';
+    frame.style.minWidth = '100%';
+    frame.style.maxWidth = '100%';
+    frame.style.opacity = '0';
+    frame.src = name==='contours' ? '/mineral-atlas/diary-contours/?v=3' : '/mineral-atlas/dunite-study.html?v=8&view=' + (name==='garnet'?'emergence&sample=garnet':name);
+    windowFrame.append(frame);
+  }
   const label = document.createElement('figcaption');
   label.textContent = caption;
   figure.append(windowFrame, label);

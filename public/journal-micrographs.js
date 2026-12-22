@@ -1,12 +1,12 @@
 const pasieka = 'Alfred Pasieka, Science Photo Library';
-const specimens = [
+export const referenceMicrographs = [
+  ['07.jpg', 'Zoned plagioclase phenocrysts', 'Mike McNamee, Science Photo Library'],
   ['06.jpg', 'Quartz porphyry', pasieka],
   ['01.jpg', 'Dunite, New Zealand'],
   ['02.jpeg', 'Garnetiferous mica schist', 'Power and Syred, Science Photo Library'],
   ['03.jpeg', 'Kink-folded muscovite', 'Alex Strekeisen, Petrography Collection'],
   ['04.jpeg', 'Lithium-rich pegmatite', 'Zybnek Burival (2015)'],
   ['05.jpg', 'Folded mica schist', pasieka],
-  ['07.jpg', 'Zoned plagioclase phenocrysts', 'Mike McNamee, Science Photo Library'],
   ['08.jpg', 'Crystal with intersecting lamellae'],
   ['09.jpg', 'Augite-bearing syenite', pasieka],
   ['10.jpg', 'Granite', pasieka],
@@ -36,7 +36,7 @@ export function journalMicrographs(main) {
   viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
   viewer.addEventListener('close', () => large.removeAttribute('src'));
 
-  for (const [file, name, photographer] of specimens) {
+  for (const [file, name, photographer] of referenceMicrographs) {
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('aria-haspopup', 'dialog');
@@ -58,4 +58,26 @@ export function journalMicrographs(main) {
   }
   figure.append(grid, caption, viewer);
   main.append(figure);
+}
+
+export function journalContourStills(main) {
+  const group = document.createElement('div');
+  group.className = 'tr-contour-stills';
+  for (const file of ['07.jpg', '01.jpg', '11v.jpg']) {
+    const [, name] = referenceMicrographs.find(specimen => specimen[0] === file);
+    const figure = document.createElement('figure');
+    figure.className = 'tr-dunite-embed';
+    const image = document.createElement('img');
+    image.src = '/assets/diaries/entry010/contours/' + file.replace(/\.jpg$/, '.webp');
+    image.alt = 'Completed coloured pixel contours over dimmed ' + name.toLowerCase();
+    image.width = 600;
+    image.height = 387;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    const caption = document.createElement('figcaption');
+    caption.textContent = name + ', completed pixel contours';
+    figure.append(image, caption);
+    group.append(figure);
+  }
+  main.append(group);
 }

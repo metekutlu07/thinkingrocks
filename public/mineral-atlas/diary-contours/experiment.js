@@ -1,20 +1,9 @@
 import { homepageBasketry } from '/homepage-basketry.js?v=21';
 import { opticalLab } from './optics.js';
 
-const specimens = {
- '06.jpg': 'Quartz porphyry',
- '01.jpg': 'Dunite, New Zealand',
- '02.jpeg': 'Garnetiferous mica schist',
- '03.jpeg': 'Kink-folded muscovite',
- '04.jpeg': 'Lithium-rich pegmatite',
- '05.jpg': 'Folded mica schist',
- '07.jpg': 'Zoned plagioclase phenocrysts',
- '08.jpg': 'Crystal with intersecting lamellae',
- '09.jpg': 'Augite-bearing syenite',
- '10.jpg': 'Granite',
- '11v.jpg': 'Garnet mica schist, Scotland',
- '12.jpg': 'Folded muscovite mica schist',
-};
+import { referenceMicrographs } from '/journal-micrographs.js?v=2';
+
+const specimens = new Map(referenceMicrographs.map(([file, name]) => [file, name]));
 const hero = document.querySelector('.tr-diary-contours');
 const select = document.querySelector('#specimen');
 const photo = hero.querySelector('img');
@@ -30,7 +19,7 @@ function report() {
   window.parent.postMessage({type:'dunite-study-ready',height:Math.ceil(document.querySelector('main').getBoundingClientRect().height)},location.origin);
  }
 }
-for (const [file, name] of Object.entries(specimens)) select.append(new Option(name,file));
+for (const [file, name] of specimens) select.append(new Option(name,file));
 async function show() {
  const token = ++request;
  const file = select.value;
@@ -42,7 +31,7 @@ async function show() {
   await basketry.prepare(image, file === '06.jpg');
   if (token !== request) return;
   photo.src = image.src;
-  photo.alt = specimens[file] + ', polarised-light micrograph';
+  photo.alt = specimens.get(file) + ', polarised-light micrograph';
   optics.image(image, file === '06.jpg');
   if (!basketry.activatePrepared(image, file === '06.jpg')) basketry.image(image, file === '06.jpg');
   status.textContent = '';
