@@ -734,7 +734,7 @@ button.tr-study-swatch::before { width:25px; height:16px; }
 .tr-mineral-reference-list { margin-top:.8rem; border:1px solid #564b5d; background:#0b090d; }
 .tr-mineral-specimen { padding:1rem; content-visibility:auto; contain-intrinsic-block-size:auto 770px; }
 .tr-mineral-specimen + .tr-mineral-specimen { border-top:1px solid #564b5d; }
-.tr-mineral-specimen header { margin:0 0 .8rem; }
+.tr-mineral-specimen header { display:block; margin:0 0 .8rem; text-align:left; }
 .tr-mineral-specimen h5 { margin:.25rem 0 0; color:#f3f0f5; font-size:1.04rem; }
 .tr-specimen-number { display:block; color:#aca5b1; font:.73rem/1.4 ui-monospace, monospace; }
 .tr-mineral-layer-map { margin:0 0 1rem; }
