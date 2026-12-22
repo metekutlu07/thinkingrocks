@@ -1,4 +1,4 @@
-import {entry013Id, entry013Title, entry013Body, entry013OriginalBody} from './entry013.mjs'
+import {entry013Id, entry013Title, entry013Body, entry013OriginalBody, entry013OriginsTitle, entry013OriginsBody, entry014Id, entry014Title, entry014Body} from './entry013.mjs'
 import {entry012Id, entry012Title, entry012Body, entry012Images} from './entry012.mjs'
 import {entry011Title,entry011Body,entry011OriginalBody,entry011RevisedBody,entry011ListeningBody,entry011RegionBody,entry011ChoicesBody} from './entry011.mjs'
 import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
@@ -206,7 +206,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11],[entry012Title,12],[entry013Title,13]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11],[entry012Title,12],[entry013Title,13],[entry013OriginsTitle,13],[entry014Title,14]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -813,5 +813,31 @@ export async function reviseEntry013(store) {
   }
   await refreshJournalMemory(store, entry013Id);
   await store.setJSON(marker, {id:entry013Id, completedAt:updatedAt});
+  return true;
+}
+
+export async function splitCherokeeLands(store) {
+  const marker='journal-migrations/cherokee-lands-two-essays-v3';
+  const options={type:'json'};
+  if(await store.get(marker,options))return false;
+  const draft13='journal-drafts/'+entry013Id, public13='journal-public/'+entry013Id;
+  const draft14='journal-drafts/'+entry014Id, public14='journal-public/'+entry014Id;
+  const [d13,p13,d14,p14]=await Promise.all([draft13,public13,draft14,public14].map(k=>store.get(k,options)));
+  const old=record=>record?.title===entry013Title&&[entry013OriginalBody,entry013Body].includes(record.body);
+  const revised=record=>record?.title===entry013OriginsTitle&&record.body===entry013OriginsBody;
+  const newPart=record=>record?.title===entry014Title&&record.body===entry014Body;
+  // Never overwrite an independent edit or a different record.
+  if(![d13,p13].every(r=>old(r)||revised(r))||[d14,p14].some(r=>r&&!newPart(r)))return false;
+  const now=new Date().toISOString();
+  const partTwo={id:entry014Id,title:entry014Title,body:entry014Body,highlights:'',
+    date:p13.date,time:'',location:'',images:[],imageLayout:'stacked',
+    sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
+  if(!d14)await store.setJSON(draft14,partTwo);
+  if(!p14)await store.setJSON(public14,await publicJournalSnapshot(store,d14||partTwo,now));
+  for(const [key,record] of [[draft13,d13],[public13,p13]])if(old(record)){
+    await store.setJSON(key,{...record,title:entry013OriginsTitle,body:entry013OriginsBody,updatedAt:now});
+  }
+  for(const id of [entry013Id,entry014Id])await refreshJournalMemory(store,id);
+  await store.setJSON(marker,{completedAt:now,ids:[entry013Id,entry014Id]});
   return true;
 }

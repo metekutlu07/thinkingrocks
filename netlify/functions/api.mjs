@@ -1,6 +1,6 @@
 import { readDocument, cleanDocuments, documentLimit } from '../lib/documents.mjs'
 import { diagramRequested, diagramPrompt } from '../lib/diagram.mjs'
-import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, publishEntry003, publishEntry004, refineEntry004, publishEntry005, reviseEntry005, measureEntry005, clarifyEntry005, publishEntry006, publishEntry007, reviseEntry007, publishEntry008, reviseEntry008, publishEntry009, reviseEntry009, publishEntry010, reviseEntry010, embedAtlasInEntry010, refineAtlasInEntry010, scanAtlasInEntry010, labelOlivineInEntry010, renameEntry010, publishEntry011, reviseEntry011, publishEntry012, publishEntry013, reviseEntry013, retireLegacyBodyEntry, journalEntryNumbers } from '../lib/journal.mjs'
+import { cleanJournal, listJournal, selectedDialogues, publicJournalSnapshot, legacyJournalDraft, editableJournal, composeEvidence, highlightEvidence, checkedHighlights, publishEntry000, reviseEntry000, reviseDiaries001, finalizeEntry001, polishEntry001, refineDiaryProse, joinFaceOpening, citeFaceReference, publishEntry003, publishEntry004, refineEntry004, publishEntry005, reviseEntry005, measureEntry005, clarifyEntry005, publishEntry006, publishEntry007, reviseEntry007, publishEntry008, reviseEntry008, publishEntry009, reviseEntry009, publishEntry010, reviseEntry010, embedAtlasInEntry010, refineAtlasInEntry010, scanAtlasInEntry010, labelOlivineInEntry010, renameEntry010, publishEntry011, reviseEntry011, publishEntry012, publishEntry013, reviseEntry013, splitCherokeeLands, retireLegacyBodyEntry, journalEntryNumbers } from '../lib/journal.mjs'
 import { writeDialogueMemory, refreshJournalMemory, removeMemory, syncResearchMemory, recallResearch } from '../lib/research-memory.mjs'
 import { uluSystemPrompt } from '../lib/ulu-personality.mjs'
 import { buildUluContext } from '../lib/ulu-context.mjs'
@@ -170,6 +170,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
           await publishEntry012(store).catch(error=>console.error('Entry 012 publication:',error.message))
           await publishEntry013(store).catch(error=>console.error('Entry 013 publication:',error.message))
           await reviseEntry013(store).catch(error=>console.error('Entry 013 maps:',error.message))
+          await splitCherokeeLands(store).catch(error=>console.error('Cherokee Lands two essays:',error.message))
           const [posts,legacy]=await Promise.all([listJournal(store,'journal-public/',true),readEntries(store,'published/')])
           // Programmatic publication bypasses the Editor's indexing hook. Reconcile
           // the published diary records once, including any earlier revised text.

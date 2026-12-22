@@ -811,12 +811,56 @@ button.tr-study-swatch::before { width:25px; height:16px; }
 
 /* A wider reading column for the Cherokee Lands maps. */
 @media (min-width: 821px) {
-  #research.tr-diary-detail #archive:has(> [data-post-id="20c6f4a8-1493-4f4e-9af0-202612220013"])
+  #research.tr-diary-detail #archive:has(> :is([data-post-id="20c6f4a8-1493-4f4e-9af0-202612220013"],[data-post-id="20c6f4a8-1493-4f4e-9af0-202612220014"]))
     > :is(.tr-journal-post, .tr-diary-return-wrap, .tr-diary-nav),
-  #research.tr-diary-detail [data-post-id="20c6f4a8-1493-4f4e-9af0-202612220013"] .tr-journal-content {
+  #research.tr-diary-detail :is([data-post-id="20c6f4a8-1493-4f4e-9af0-202612220013"],[data-post-id="20c6f4a8-1493-4f4e-9af0-202612220014"]) .tr-journal-content {
     max-width: 930px;
   }
-  #research.tr-diary-detail [data-post-id="20c6f4a8-1493-4f4e-9af0-202612220013"] .tr-journal-media img {
+  #research.tr-diary-detail :is([data-post-id="20c6f4a8-1493-4f4e-9af0-202612220013"],[data-post-id="20c6f4a8-1493-4f4e-9af0-202612220014"]) .tr-journal-media img {
     max-height: none;
   }
 }
+
+/* Cherokee Lands I–II: research plates and geographic interface */
+.tr-cherokee-figure {margin:1.75rem 0 2.5rem;color:#eee}
+.tr-cherokee-figure figcaption {color:#b0b0b0;font-size:.78rem;line-height:1.5;margin-top:.7rem;}
+.tr-cherokee-timeline {list-style:none;padding:0;margin:0;border-top:1px solid #666}
+.tr-cherokee-timeline li {display:grid;grid-template-columns: minmax(110px,1fr) 2.5fr;gap:1.2rem;padding:.85rem 0;border-bottom:1px solid #555}
+.tr-cherokee-timeline time {font-variant-numeric:tabular-nums;color:#c5bca3;font-size:.92rem}
+.tr-cherokee-timeline strong,.tr-cherokee-map-detail strong {font-weight:600;color:#f5f2e9}
+.tr-cherokee-timeline p,.tr-cherokee-map-detail p {margin:.3rem 0 0;font-size:.9rem;line-height:1.5}
+.tr-cherokee-cosmos {display:grid;gap:1px;background:#696969;border:1px solid #696969}
+.tr-cherokee-cosmos-layer {display:grid;text-align:center;padding:1.45rem 1rem;gap:.45rem;background:#1a2226}
+.tr-cherokee-cosmos-layer:nth-child(2){background:#233b46}
+.tr-cherokee-cosmos-layer:nth-child(3){background:#514b3c}
+.tr-cherokee-cosmos-layer:nth-child(4){background:#70624a}
+.tr-cherokee-cosmos-layer strong {letter-spacing:.13em;font-size:.76rem}
+.tr-cherokee-cosmos-layer span {font-size:.92rem;color:#fff}
+.tr-cherokee-map {position:relative;aspect-ratio:3/2;overflow:hidden;background:#272b29;border:1px solid #858585}
+.tr-cherokee-tiles {position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);filter:grayscale(.7) brightness(.77) contrast(1.05)}
+.tr-cherokee-tiles img {display:block;width:100%;height:100%;object-fit:fill;max-height:none!important;margin:0!important}
+.tr-cherokee-pin {position:absolute;transform:translate(-50%,-50%);border:1px solid white;color:white;background:#202020;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font:600 .85rem/1 system-ui;cursor:pointer;z-index:1;padding:0}
+.tr-cherokee-pin[aria-pressed=true]{background:#e8c78b;color:#151515;z-index:2;border-color:#1a1a1a}
+.tr-cherokee-map-credit {position:absolute;bottom:0;right:0;font:10px/1.3 system-ui;background:#171717;color:white!important;padding:4px;z-index:3}
+.tr-cherokee-map-unavailable::before{content:'Map tiles unavailable. Select a location below.';position:absolute;z-index:1;top:8px;left:8px;font-size:.75rem;color:white}
+.tr-cherokee-map-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin-top:.55rem}
+.tr-cherokee-map-list button {font:inherit;font-size:.8rem;text-align:left;background:#171717;color:#eee;border:1px solid #606060;min-height:44px;padding:.4rem .65rem;cursor:pointer}
+.tr-cherokee-map-list button[aria-pressed=true]{color:#111;background:#e8c78b;border-color:#e8c78b}
+.tr-cherokee-map-detail {border:1px solid #606060;margin:.5rem 0;padding:1rem;min-height:8rem;background:#171717}
+.tr-cherokee-map-detail a{display:inline-block;font-size:.82rem;margin:.75rem 1rem 0 0;color:#e8c78b}
+.tr-cherokee-population,.tr-cherokee-parcels {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#555;border:1px solid #555}
+.tr-cherokee-parcels {grid-template-columns:repeat(2,minmax(0,1fr))}
+.tr-cherokee-population>div,.tr-cherokee-parcels>div{background:#151515;padding:1.3rem .9rem}
+.tr-cherokee-population strong,.tr-cherokee-parcels strong{display:block;color:#ede0c1;font-size:clamp(1.2rem,4vw,2.1rem);font-variant-numeric:tabular-nums}
+.tr-cherokee-population p,.tr-cherokee-parcels p{font-size:.9rem;margin:.3rem 0;line-height:1.4}
+.tr-cherokee-population span{font-size:.8rem;color:#b5b5b5}
+.tr-cherokee-parcel-grid{display:grid;grid-template-columns:repeat(2,1fr);width:min(100%,150px);aspect-ratio:1;gap:2px;margin-top:1rem}
+.tr-cherokee-parcel-grid span{background:transparent;border:1px dashed #5d5d5d}
+.tr-cherokee-parcel-grid span.filled{background:#a68a58;border:1px solid #e8c78b}
+.tr-cherokee-sources{margin:2rem 0;border-top:1px solid #555;padding-top:.85rem}
+.tr-cherokee-sources h4{font-size:1rem;margin:0 0 .65rem}
+.tr-cherokee-sources ul{padding-left:1rem;margin:0}
+.tr-cherokee-sources li{font-size:.8rem;line-height:1.6;margin:.25rem 0}
+.tr-cherokee-related {margin:1.5rem 0;border:1px solid #737373;padding:1rem;font-size:.9rem}
+.tr-cherokee-hopewell img{width:min(190px,100%)!important;max-height:none!important;margin:0 auto!important}
+@media(max-width:600px){.tr-cherokee-timeline li{grid-template-columns:minmax(85px,1fr) 2.5fr;gap:.6rem}.tr-cherokee-timeline time{font-size:.76rem}.tr-cherokee-pin{width:24px;height:24px;font-size:.7rem}.tr-cherokee-population{grid-template-columns:1fr}.tr-cherokee-map-detail{min-height:0}}

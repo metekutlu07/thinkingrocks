@@ -53,6 +53,7 @@ const plates = {
 };
 
 export function journalCherokeeLands(main, key, journalMedia) {
+  if (extraGallery(main,key,journalMedia)) return;
   if (key === 'appeal') {
     const scan = 'https://dlg.usg.edu/images/iiif/2/dlg%2Fdlg%2Fzlna%2Fdlg_zlna_pam005%2Fdlg_zlna_pam005-00001.jp2/full/full/0/default.jpg';
     const caption = 'Chostosa and other signatories, An Appeal of the Cherokees, to the People of the United States, first page, 1830. Hargrett Rare Book and Manuscript Library, University of Georgia Libraries, E78 .G3 A6. [Facsimile and transcription](' + georgiaArchive + ').';
@@ -78,4 +79,102 @@ export function journalCherokeeLands(main, key, journalMedia) {
     image.replaceWith(link);
     link.append(image);
   }
+}
+
+const siteSources = {
+  origins: [
+    ['Museum of the Cherokee People — Cherokee history','https://motcp.org/learn/cherokee-history/'],
+    ['Loftin & Frey, People of Kituwah (2024)','https://www.ucpress.edu/books/people-of-kituwah/hardcover'],
+    ['James Mooney, Myths of the Cherokee — creation and Kanati & Selu (historical account)','https://www.gutenberg.org/files/45634/45634-h/45634-h.htm'],
+    ['Alice P. Wright, Appalachian Summit chronology','https://deepblue.lib.umich.edu/bitstream/handle/2027.42/107046/apwright_1.pdf?sequence=1'],
+    ['Smithsonian, Cherokee archival subject guide (2022)','https://www.si.edu/media/NMNH/NMNH-NAASubjectGuide_Cherokee_2022.pdf'],
+    ['Wright & Loveland, Ritualised craft production at the Hopewell periphery (2015)','https://doi.org/10.15184/aqy.2014.34'],
+    ['Eastern Band of Cherokee Indians — publicly shared legends','https://visitcherokeenc.com/cherokee-legends/'],
+    ['USGS, Mineral resource potential of Shining Rock Wilderness','https://pubs.usgs.gov/publication/mf1290C'],
+    ['NC Department of Natural and Cultural Resources — Judaculla Rock','https://www.dncr.nc.gov/blog/2024/01/23/judaculla-rock-q-4'],
+    ['National Park Service — restoration of Kuwohi','https://www.nps.gov/articles/000/ancient-name-returns-to-smokies-highest-peak.htm'],
+    ['National Endowment for the Humanities — Cherokee rivers','https://www.neh.gov/article/rivers-held-spiritual-place-lives-cherokee'],
+    ['Eastern Band — Kituwah Mother Town','https://visitcherokeenc.com/blog/discover-kituwah-mound-cherokee-mother-town/']
+  ],
+  resource: [
+    ['Georgia Archives — 1832 Gold Lottery','https://www.georgiaarchives.org/research/1832_gold_lottery/'],
+    ['Georgia Department of Transportation — Mining and Mineral Industries of North Georgia','https://www.dot.ga.gov/InvestSmart/Environment/CulturalResources/Pubs/MiningContextFinalReduced.pdf'],
+    ['Library of Congress — John Bethune’s 1831 survey','https://www.loc.gov/item/2004633028/'],
+    ['Hargrett Rare Book and Manuscript Library — An Appeal of the Cherokees (1830)','https://dlg.usg.edu/record/dlg_zlna_pam005'],
+    ['Smithsonian NMAI — Cherokee Removal','https://americanindian.si.edu/nk360/removal-six-nations/cherokee/map.cshtml'],
+    ['Cherokee Nation — citizenship, August 2026','https://www.cherokee.gov/about-the-nation/frequently-asked-questions/common-questions/'],
+    ['United Keetoowah Band — history and citizenship','https://www.ukb-nsn.gov/about-us'],
+    ['North Carolina Department of Administration — Eastern Band enrollment','https://www.doa.nc.gov/divisions/american-indian-affairs/tribes'],
+    ['Cherokee Nation Language Department — October 2026','https://language.cherokee.gov/'],
+    ['Eastern Band — Kituwah Mother Town','https://visitcherokeenc.com/blog/discover-kituwah-mound-cherokee-mother-town/']
+  ]
+};
+const commons='https://commons.wikimedia.org/wiki/File:';
+const newPlates={
+  mountains:[['https://upload.wikimedia.org/wikipedia/commons/a/aa/Clingmans-dome-view-east-tn1.jpg',1037,589,'The Great Smoky Mountains from Kuwohi, 2006. [Brian Stansberry]('+commons+'Clingmans-dome-view-east-tn1.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).']],
+  hopewell:[['https://upload.wikimedia.org/wikipedia/commons/2/26/Hand_Hopewell_mica.jpg',190,300,'Cut mica hand from the Hopewell Mound Group, Ohio. An example of Hopewell mineral working, not an artifact excavated at Garden Creek. [National Park Service, public domain]('+commons+'Hand_Hopewell_mica.jpg).']],
+  judaculla:[['https://upload.wikimedia.org/wikipedia/commons/f/f9/JudaCulla_Rock.JPG',1600,1200,'Judaculla Rock, Jackson County, North Carolina, 2010. [Spjctim, public domain]('+commons+'JudaCulla_Rock.JPG).']],
+  shining:[['https://upload.wikimedia.org/wikipedia/commons/0/05/Shining_Rock_from_Black_Balsam_Knob_%28cropped%29.jpg',752,536,'Shining Rock region, photographed in 1990. [Robert Badgett, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Shining_Rock_from_Black_Balsam_Knob_%28cropped%29.jpg), [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/).']],
+  kituwah:[['https://upload.wikimedia.org/wikipedia/commons/e/eb/Kittuwa-mound-cherokee-nc1.jpg',null,null,'Kituwah Mound in the Tuckasegee River valley, 2008. [Brian Stansberry]('+commons+'Kittuwa-mound-cherokee-nc1.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).']]
+};
+const make=(tag,cls='',value='')=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value)el.textContent=value;return el};
+function link(label,url){const a=make('a','',label);a.href=url;if(url.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer'}return a;}
+function figure(main,caption){const f=make('figure','tr-cherokee-figure');main.append(f);if(caption)f.append(make('figcaption','',caption));return f;}
+function sourceList(main,key){const f=make('section','tr-cherokee-sources');f.append(make('h4','','Sources and further reading'));const list=make('ul');for(const [label,url] of siteSources[key]){const li=make('li');li.append(link(label,url));list.append(li)}f.append(list);main.append(f)}
+const phases=[
+ ['Before 8000 BCE','Paleoindian','Early human occupation of the Southern Appalachians.'],
+ ['8000–1000 BCE','Archaic','Regional hunter-gatherer communities; stone technologies.'],
+ ['1000–300 BCE','Early Woodland','Pottery and early regional Woodland traditions.'],
+ ['300 BCE–800 CE','Middle Woodland','Pigeon and Connestee traditions; Hopewell interaction sphere c. 100 BCE–400 CE.'],
+ ['800–1100 CE','Late Woodland','Local communities and regional transitions.'],
+ ['1100–1450 CE','Mississippian / Pisgah','Agricultural communities, ceremonial platforms and ancestral Cherokee cultural forms.'],
+ ['c. 1400–1838','Qualla phase','Distinctive Cherokee material culture; chronological overlap with late Pisgah.'],
+ ['1540 onward','Historical Cherokee','Recorded European encounters; political consolidation of networks of Cherokee towns.']
+];
+function chronology(main){const f=figure(main,'Approximate regional sequence. The phases overlap; they describe material cultures, not abrupt ethnic replacements. After Alice P. Wright and the NC Historic Preservation Office.');
+ const rows=make('ol','tr-cherokee-timeline');
+ for(const [date,title,desc] of phases){const li=make('li');const content=make('div');content.append(make('strong','',title),make('p','',desc));li.append(make('time','',date),content);rows.append(li)}
+ f.prepend(rows);}
+function cosmology(main){const f=figure(main,'Conceptual diagram after a publicly recorded Cherokee creation account, not a traditional Cherokee illustration.');
+ const layers=make('div','tr-cherokee-cosmos');
+ for(const [title,sub] of [['UPPER WORLD','Galun’lati · animals above the vault of rock'],['PRIMORDIAL WATER','Dâyuni’sï dives into the depths'],['EMERGING EARTH','Mud spreads and becomes an island'],['RELIEF','The Great Buzzard shapes mountains and valleys']]){const layer=make('div','tr-cherokee-cosmos-layer');layer.append(make('strong','',title),make('span','',sub));layers.append(layer)}
+ f.prepend(layers);}
+function parcels(main){const f=figure(main,'Area comparison, not a historical survey drawing. Georgia Archives: 1832 land and gold lotteries. Grid units each represent 40 acres; farm lots had four times the area of gold lots.');
+ const g=make('div','tr-cherokee-parcels');for(const [name,value,count] of [['Farm lot','160 acres',4],['Gold lot','40 acres',1]]){const card=make('div');const visual=make('div','tr-cherokee-parcel-grid');for(let i=0;i<4;i++){const square=make('span',i<count?'filled':'');visual.append(square)}card.append(make('strong','',value),make('p','',name),visual);g.append(card)}f.prepend(g);}
+function population(main){const f=figure(main,'Approximate enrollment figures from tribal and North Carolina government sources available December 2026. Definitions and reporting dates differ.');
+ const g=make('div','tr-cherokee-population');for(const [number,nation,place] of [['450,000+','Cherokee Nation','Oklahoma'],['16,000+','Eastern Band of Cherokee Indians','North Carolina'],['14,000+','United Keetoowah Band','Oklahoma']]){const card=make('div');card.append(make('strong','',number),make('p','',nation),make('span','',place));g.append(card)}f.prepend(g);}
+const sites=[
+ ['Kituwah',35.43955,-83.4034,'Mother town and sacred fire, in the Tuckasegee valley. Marker location.','https://visitcherokeenc.com/blog/discover-kituwah-mound-cherokee-mother-town/'],
+ ['Judaculla Rock',35.3041,-83.1463,'Soapstone petroglyph site associated with Tsul’kalu, master of game animals.','https://visitcherokeenc.com/tsul-kalu/'],
+ ['Shining Rock',35.368,-82.8622,'A large quartz exposure; the surrounding region includes Pilot Knob, associated with Kanati and Selu.','https://pubs.usgs.gov/publication/mf1290C'],
+ ['Kuwohi',35.5629,-83.4985,'Sacred summit and refuge during forced removal. Original name restored in 2024.','https://www.nps.gov/articles/000/ancient-name-returns-to-smokies-highest-peak.htm'],
+ ['Nikwasi Mound',35.184827,-83.373264,'Approximate marker location for an ancient Cherokee ceremonial center on the Little Tennessee River.','https://www.dncr.nc.gov/blog/2024/01/23/nikwasi-q-9'],
+ ['Deep Creek',35.4318,-83.4485,'Publicly shared narrative landscape of Uktena and the Ulunsuti.','https://visitcherokeenc.com/uktena/'],
+ ['Oconaluftee River',35.48454,-83.31543,'A river flowing through the Qualla Boundary; location of a USGS monitoring station.','https://waterdata.usgs.gov/monitoring-location/USGS-03511000/'],
+ ['Garden Creek',35.51025,-82.85053,'Historical marker near the Middle Woodland archaeological site; mineral working and Hopewell exchange.','https://www.dncr.nc.gov/blog/2024/01/22/garden-creek-p-83']
+];
+function sacredMap(main){
+ const f=figure(main,'Publicly documented landmarks and approximate historical marker locations; not a map of all Cherokee sacred places. Select a numbered point or site name.');
+ const map=make('div','tr-cherokee-map');map.setAttribute('role','group');map.setAttribute('aria-label','Interactive map of Cherokee sacred geography');
+ const tiles=make('div','tr-cherokee-tiles');for(let y=403;y<=404;y++)for(let x=274;x<=276;x++){const img=make('img');img.src='https://tile.openstreetmap.org/10/'+x+'/'+y+'.png';img.alt='';img.loading='lazy';img.addEventListener('error',()=>map.classList.add('tr-cherokee-map-unavailable'),{once:true});img.referrerPolicy='strict-origin-when-cross-origin';tiles.append(img)}map.append(tiles);
+ const attr=link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright');attr.className='tr-cherokee-map-credit';map.append(attr);
+ const list=make('div','tr-cherokee-map-list');const detail=make('div','tr-cherokee-map-detail');detail.setAttribute('aria-live','polite');const pins=[],buttons=[];
+ function choose(i){for(let j=0;j<sites.length;j++){pins[j].setAttribute('aria-pressed',String(i===j));buttons[j].setAttribute('aria-pressed',String(i===j))}const [name,lat,lon,desc,url]=sites[i];detail.replaceChildren(make('strong','',name),make('p','',desc),link('Read source',url),link('Open in Google Maps','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lon)))}
+ for(const [i,[name,lat,lon]] of sites.entries()){
+  const x=(lon+180)/360*1024,y=(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*1024;
+  const pin=make('button','tr-cherokee-pin',String(i+1));pin.type='button';pin.title=name;pin.setAttribute('aria-label',name);pin.style.left=((x-274)/3*100)+'%';pin.style.top=((y-403)/2*100)+'%';pin.onclick=()=>choose(i);pins.push(pin);map.append(pin);
+  const b=make('button','',String(i+1).padStart(2,'0')+'  '+name);b.type='button';b.onclick=()=>choose(i);buttons.push(b);list.append(b)
+ }
+ f.prepend(map,list,detail);choose(0);
+}
+function extraGallery(main,key,journalMedia){
+ if(newPlates[key]){const g=journalMedia(main,newPlates[key].map(([url,width,height,caption])=>({url,width,height,caption})));g.classList.add('tr-cherokee-'+key);for(const pic of g.querySelectorAll('img')){const a=link('',pic.src);a.setAttribute('aria-label','Open photograph');pic.replaceWith(a);a.append(pic)}return true;}
+ if(key==='timeline'){chronology(main);return true;}
+ if(key==='cosmology'){cosmology(main);return true;}
+ if(key==='sacred-map'){sacredMap(main);return true;}
+ if(key==='parcels'){parcels(main);return true;}
+ if(key==='population'){population(main);return true;}
+ if(key==='origins-sources'||key==='resource-sources'){sourceList(main,key.split('-')[0]);return true;}
+ if(key==='next'||key==='previous'){const p=make('p','tr-cherokee-related');p.append(link(key==='next'?'Continue to Cherokee Lands II: Gold and Dispossession →':'← Cherokee Lands I: Sacred Geography','/appalachian-diaries?entry='+(key==='next'?'014':'013')));main.append(p);return true;}
+ return false;
 }
