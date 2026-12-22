@@ -83,3 +83,21 @@ html body.archive-page.tr-atlas-study[data-atlas-embed] #minerals :is(.tr-instru
 [data-atlas-embed=map] #minerals :is(.tr-map-control,.tr-map-control[aria-pressed=true]) { text-shadow:none !important; }
 [data-atlas-embed=elements] #minerals .tr-instrument-left { padding: 5px 12px 10px; }
 [data-atlas-embed=chromatic] #minerals .tr-instrument-left { padding: 8px 18px; }
+
+html body.archive-page.tr-atlas-study[data-atlas-embed] { min-width: 0 !important; }
+html body.archive-page.tr-atlas-study[data-atlas-embed] main { min-width: 0 !important; }
+[data-atlas-embed=elements] #minerals #atlas-elements { flex: 1 1 0; overflow: hidden; }
+[data-atlas-embed=elements] #minerals #atlas-elements canvas.tr-element-canvas {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  max-width: 100% !important; max-height: 100% !important; margin: 0 !important; transform: none !important;
+}
+[data-atlas-embed=chromatic] #minerals .tr-chroma-body #atlas-palette { min-height: 0; max-height: 100%; }
+[data-atlas-embed=map] #minerals #atlas-families { flex: 0 0 auto; }
+[data-atlas-embed=map] #minerals #atlas-map-status {
+  position: static !important; margin: .45rem 0 0 !important; flex: 0 0 auto; padding: 0;
+}
+@media (max-width: 550px) {
+  html body.archive-page.tr-atlas-study[data-atlas-embed=map] #minerals .tr-instrument-grid {
+    grid-template-rows: minmax(170px,46%) minmax(0,1fr);
+  }
+}

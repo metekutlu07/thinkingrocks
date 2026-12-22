@@ -628,9 +628,9 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 .tr-dunite-embed iframe { display:block; width:100%; border:0; background:#000; }
 .tr-dunite-embed figcaption { margin-top:.55rem; font-size:.76rem; line-height:1.45; color:var(--muted,#aaa); }
 .tr-dunite-embed-emergence iframe { height:clamp(265px,64vw,490px); }
-.tr-dunite-embed-chromatic { max-width:245px; }
-.tr-dunite-embed-chromatic iframe { height:430px; }
+.tr-dunite-embed-chromatic { max-width:420px; }
+.tr-dunite-embed-chromatic iframe { height:275px; }
 .tr-dunite-embed-elements { max-width:520px; }
 .tr-dunite-embed-elements iframe { height:260px; }
 .tr-dunite-embed-map iframe { height:520px; }
-@media(max-width:620px) { .tr-dunite-embed-map iframe { height:740px; } }
+@media(max-width:620px) { .tr-dunite-embed-map iframe { height:520px; } }
