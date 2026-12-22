@@ -1,5 +1,5 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=32diary'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=33diary'
 
 import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=17'
 import {journalReferences} from './journal-references.js?v=1'
@@ -90,5 +90,6 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false,tra
   }catch{if(rev===revisions.get(archive))archive.replaceChildren(element('p','The journal is temporarily unavailable.','tr-diary-empty'))}
   finally{if(publicArchive&&rev===revisions.get(archive))archive.dataset.diaryReady='true'}
 }
+
 
 

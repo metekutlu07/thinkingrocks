@@ -1,6 +1,6 @@
 import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
-import { createJournalEditor } from './journal-editor.js?v=38diary'
-import { renderJournalFeed } from './journal-feed.js?v=entry010e'
+import { createJournalEditor } from './journal-editor.js?v=39diary'
+import { renderJournalFeed } from './journal-feed.js?v=entry010f'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
@@ -989,6 +989,7 @@ if(document.body.dataset.shell==='true'){
   voice.close();narration.pause();
  });
 }
+
 
 
 

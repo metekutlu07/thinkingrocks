@@ -106,7 +106,7 @@ const refreshJournalFeed=async()=>{
 document.addEventListener('tr-diary-route',()=>void refreshJournalFeed());syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { renderJournalFeed } from './journal-feed.js?v=entry010e'
+import { renderJournalFeed } from './journal-feed.js?v=entry010f'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";
@@ -299,5 +299,6 @@ const legacyAtlas=document.getElementById('minerals');if(legacyAtlas&&!legacyAtl
 
 
 document.querySelector('#archive')?.addEventListener('click',e=>{const a=e.target.closest('a[data-diary-route]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();history.pushState(null,'',a.href);publicView('research')});
+
 
 

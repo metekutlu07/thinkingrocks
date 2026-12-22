@@ -1,4 +1,5 @@
-import {journalDunite} from './journal-dunite.js?v=4'
+import {journalDunite} from './journal-dunite.js?v=5'
+import {journalMicrographs} from './journal-micrographs.js?v=1'
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
 import {journalIdentityExchanges,journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=3'
@@ -174,7 +175,7 @@ export function journalText(main,body){
 
 
 
-      if(part.trim()==='[gallery:atlas-interface]'){journalMedia(main,[{url:'/assets/diaries/entry010/dunite-atlas.jpg',caption:'Dunite, [Mineral Atlas](https://thinkingrocks.net/mineral-atlas) interface by Mete Kutlu'}], 'stacked', {eager:true});continue}
+      if(part.trim()==='[gallery:atlas-interface]'){journalMedia(main,[{url:'/assets/diaries/entry010/dunite-atlas.jpg',caption:'Dunite, [Mineral Atlas](https://thinkingrocks.net/mineral-atlas) interface by Mete Kutlu'}], 'stacked', {eager:true});journalMicrographs(main);continue}
       if(['[gallery:atlas-optical]','[gallery:atlas-emergence]'].includes(part.trim())){journalDunite(main,'emergence');journalDunite(main,'garnet');continue}
       if(part.trim()==='[gallery:atlas-chromatic]'){journalDunite(main,'chromatic');continue}
       if(part.trim()==='[gallery:atlas-mineral-map]'){journalDunite(main,'map');journalDunite(main,'contours');continue}
@@ -258,5 +259,6 @@ export function renderJournalPost(post){
   journalMedia(main,post.images,post.imageLayout);journalHighlights(main,post.highlights);journalText(main,post.body);journalTranscripts(main,post.transcripts)
   return article
 }
+
 
 

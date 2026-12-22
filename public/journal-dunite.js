@@ -7,6 +7,23 @@ const captions = {
   elements: ['Animated dunite element symbols', 'Olivine in dunite, (Mg,Fe)₂SiO₄'],
 };
 
+let scrollQuietTimer;
+let scrolling = false;
+function sendScrollState(frame) {
+  frame.contentWindow?.postMessage({type:'diary-scroll', scrolling}, location.origin);
+}
+function setScrolling(next) {
+  if (next === scrolling) return;
+  scrolling = next;
+  document.querySelectorAll('.tr-dunite-window iframe[data-painted]').forEach(sendScrollState);
+}
+window.addEventListener('scroll', () => {
+  if (!document.querySelector('.tr-dunite-window iframe')) return;
+  setScrolling(true);
+  clearTimeout(scrollQuietTimer);
+  scrollQuietTimer = setTimeout(() => setScrolling(false), 130);
+}, {passive:true});
+
 window.addEventListener('message', event => {
   if (event.origin !== location.origin || event.data?.type !== 'dunite-study-ready') return;
   const frame = [...document.querySelectorAll('.tr-dunite-window iframe')]
@@ -16,7 +33,11 @@ window.addEventListener('message', event => {
   if (Number.isFinite(height) && height > 0 && height < 1100) {
     frame.style.height = height + 'px';
   }
-  frame.style.opacity = '1';
+  if (!frame.hasAttribute('data-painted')) {
+    frame.setAttribute('data-painted', '');
+    sendScrollState(frame);
+    frame.style.opacity = '1';
+  }
 });
 
 const scrollReveal = 'IntersectionObserver' in window ? new IntersectionObserver(entries=>{
@@ -34,6 +55,10 @@ export function journalDunite(main, name) {
   if(scrollReveal)figure.classList.add('tr-dunite-awaiting-scroll');
   const windowFrame = document.createElement('div');
   windowFrame.className = 'tr-dunite-window';
+  if (name === 'emergence' || name === 'garnet') {
+    const preview = name === 'garnet' ? '11v.webp' : '01.webp';
+    windowFrame.style.setProperty('--tr-diary-preview', 'url(/assets/diaries/entry010/micrographs/' + preview + ')');
+  }
   const frame = document.createElement('iframe');
   frame.title = title;
   frame.loading = name === 'emergence' ? 'eager' : 'lazy';
@@ -41,7 +66,7 @@ export function journalDunite(main, name) {
   frame.style.minWidth = '100%';
   frame.style.maxWidth = '100%';
   frame.style.opacity = '0';
-  frame.src = name==='contours' ? '/mineral-atlas/diary-contours/' : '/mineral-atlas/dunite-study.html?v=7&view=' + (name==='garnet'?'emergence&sample=garnet':name);
+  frame.src = name==='contours' ? '/mineral-atlas/diary-contours/?v=2' : '/mineral-atlas/dunite-study.html?v=8&view=' + (name==='garnet'?'emergence&sample=garnet':name);
   windowFrame.append(frame);
   const label = document.createElement('figcaption');
   label.textContent = caption;
@@ -49,3 +74,4 @@ export function journalDunite(main, name) {
   main.append(figure);
   scrollReveal?.observe(figure);
 }
+

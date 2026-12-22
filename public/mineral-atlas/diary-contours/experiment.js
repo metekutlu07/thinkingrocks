@@ -58,10 +58,22 @@ async function show() {
 }
 select.addEventListener('change', show);
 new ResizeObserver(report).observe(document.querySelector('main'));
+let visible = false, scrolling = false;
+function updateMotion() {
+ const paused = !visible || scrolling || document.hidden;
+ basketry.suspend(paused);
+ optics.suspend(paused);
+}
 const visibility = new IntersectionObserver(([entry])=>{
- basketry.suspend(!entry.isIntersecting);
- optics.suspend(!entry.isIntersecting);
+ visible = entry.isIntersecting;
+ updateMotion();
 });
+window.addEventListener('message', event=>{
+ if (event.origin !== location.origin || event.source !== window.parent || event.data?.type !== 'diary-scroll') return;
+ scrolling = event.data.scrolling === true;
+ updateMotion();
+});
+document.addEventListener('visibilitychange', updateMotion);
 visibility.observe(hero);
 void show();
 fetch('/api/background-animation',{cache:'no-store'}).then(response => response.ok ? response.json() : null).then(settings=>{
@@ -69,3 +81,4 @@ fetch('/api/background-animation',{cache:'no-store'}).then(response => response.
  basketry.configure({...defaults,...settings,enabled:true,count:Math.max(3,settings.count||8),visible:3,length:Math.max(60,settings.length||65)});
  void show();
 }).catch(()=>{});
+

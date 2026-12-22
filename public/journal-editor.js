@@ -1,5 +1,5 @@
 import {api,element} from './transcript.js?v=messageimages1'
-import {renderJournalPost,revealJournal} from './journal-render.js?v=32diary'
+import {renderJournalPost,revealJournal} from './journal-render.js?v=33diary'
 
 export function createJournalEditor(panel,{studyImage,onPublished}){
   panel.innerHTML=`
@@ -215,5 +215,6 @@ export function createJournalEditor(panel,{studyImage,onPublished}){
   load()
   return {open:()=>{if(fitFrame)cancelAnimationFrame(fitFrame);fitWriting();return refresh().catch(error=>{if(!busy)status(error.message||'Could not load journal list.')})},reset:()=>{revision++;entries=[];load();$('list').replaceChildren();$('publishedItems').replaceChildren();showEditorMode('compose')},get dirty(){return dirty},get busy(){return busy}}
 }
+
 
 

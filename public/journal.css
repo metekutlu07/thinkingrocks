@@ -657,3 +657,19 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
  .tr-dunite-embed.tr-dunite-awaiting-scroll { opacity:0; }
  .tr-dunite-embed iframe { transition:opacity .32s ease-out; }
 }
+
+
+.tr-micrograph-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(4px,1vw,12px); }
+.tr-micrograph-grid button { display:block; min-width:0; padding:0; border:0; background:#141414; cursor:zoom-in; aspect-ratio:4/3; }
+.tr-micrograph-grid img { display:block; width:100%; height:100%; object-fit:cover; }
+.tr-micrograph-grid button:focus-visible { outline:2px solid #c5adeb; outline-offset:2px; }
+.tr-micrograph-viewer { box-sizing:border-box; width:min(92vw,880px); max-width:none; padding:clamp(12px,2vw,24px); border:1px solid #777; background:#080808; color:#fff; }
+.tr-micrograph-viewer::backdrop { background:#000c; }
+.tr-micrograph-viewer img { display:block; width:100%; height:min(64vh,640px); object-fit:contain; background:#000; }
+.tr-micrograph-viewer button { display:block; margin:0 0 .65rem auto; border:1px solid #777; background:transparent; color:inherit; padding:.35rem .7rem; cursor:pointer; }
+.tr-micrograph-viewer p { margin:.6rem 0 0; font-size:.95rem; line-height:1.35; }
+.tr-micrograph-viewer .tr-micrograph-credit { margin-top:.22rem; color:#aaa; font-size:.8rem; }
+.tr-dunite-embed-emergence .tr-dunite-window::before {
+  content:""; position:absolute; inset:0; opacity:.22; pointer-events:none;
+  background:var(--tr-diary-preview) center / auto 70% no-repeat;
+}

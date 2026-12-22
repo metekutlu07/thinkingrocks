@@ -1,0 +1,61 @@
+const pasieka = 'Alfred Pasieka, Science Photo Library';
+const specimens = [
+  ['06.jpg', 'Quartz porphyry', pasieka],
+  ['01.jpg', 'Dunite, New Zealand'],
+  ['02.jpeg', 'Garnetiferous mica schist', 'Power and Syred, Science Photo Library'],
+  ['03.jpeg', 'Kink-folded muscovite', 'Alex Strekeisen, Petrography Collection'],
+  ['04.jpeg', 'Lithium-rich pegmatite', 'Zybnek Burival (2015)'],
+  ['05.jpg', 'Folded mica schist', pasieka],
+  ['07.jpg', 'Zoned plagioclase phenocrysts', 'Mike McNamee, Science Photo Library'],
+  ['08.jpg', 'Crystal with intersecting lamellae'],
+  ['09.jpg', 'Augite-bearing syenite', pasieka],
+  ['10.jpg', 'Granite', pasieka],
+  ['11v.jpg', 'Garnet mica schist, Scotland', pasieka],
+  ['12.jpg', 'Folded muscovite mica schist'],
+];
+
+export function journalMicrographs(main) {
+  const figure = document.createElement('figure');
+  figure.className = 'tr-dunite-embed tr-reference-micrographs';
+  const grid = document.createElement('div');
+  grid.className = 'tr-micrograph-grid';
+  const caption = document.createElement('figcaption');
+  caption.textContent = 'Reference micrographs for the initial experiments, drawn from scientific image collections.';
+  const viewer = document.createElement('dialog');
+  viewer.className = 'tr-micrograph-viewer';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = 'Close';
+  const large = document.createElement('img');
+  large.decoding = 'async';
+  const label = document.createElement('p');
+  const credit = document.createElement('p');
+  credit.className = 'tr-micrograph-credit';
+  viewer.append(close, large, label, credit);
+  close.addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+  viewer.addEventListener('close', () => large.removeAttribute('src'));
+
+  for (const [file, name, photographer] of specimens) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    const thumbnail = document.createElement('img');
+    thumbnail.src = '/assets/diaries/entry010/micrographs/' + file.replace(/\.jpe?g$/, '.webp');
+    thumbnail.alt = name;
+    thumbnail.loading = 'lazy';
+    thumbnail.decoding = 'async';
+    button.append(thumbnail);
+    button.addEventListener('click', () => {
+      viewer.setAttribute('aria-label', name);
+      large.alt = name + ', polarized-light micrograph';
+      large.src = '/assets/bg/' + file;
+      label.textContent = name;
+      credit.textContent = photographer || 'Image credit not recorded';
+      viewer.showModal();
+    });
+    grid.append(button);
+  }
+  figure.append(grid, caption, viewer);
+  main.append(figure);
+}
