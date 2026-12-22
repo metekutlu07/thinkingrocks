@@ -1,4 +1,4 @@
-import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=12";
+import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=13";
 installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
 
@@ -117,7 +117,7 @@ const refreshJournalFeed=async()=>{
 document.addEventListener('tr-diary-route',()=>void refreshJournalFeed());syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { renderJournalFeed } from './journal-feed.js?v=entry011score'
+import { renderJournalFeed } from './journal-feed.js?v=entry011listen'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";

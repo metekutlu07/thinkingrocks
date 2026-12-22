@@ -762,11 +762,7 @@ button.tr-study-swatch::before { width:25px; height:16px; }
 .tr-diary-listening p.tr-listening-status:empty { margin:0; }
 .tr-diary-listening audio { display:block; width:100%; margin-top:.6rem; color-scheme:dark; }
 .tr-diary-listening [hidden] { display:none; }
-.tr-diary-listening ol.tr-sound-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(.17rem,1.2vw,.55rem); margin:.8rem 0 0; padding:0; list-style:none; }
-.tr-diary-listening .tr-sound-strip li { min-width:0; margin:0; padding:.3rem; text-align:center; text-transform:capitalize; color:#d5cddc; font-size:.77rem; border:1px solid transparent; }
-.tr-diary-listening .tr-sound-strip li[aria-current] { border-color:#d5cddc; background:#17121b; color:#fff; }
 .tr-sound-swatch { display:block; height:1.5rem; border:1px solid #fff3; background:var(--swatch); }
-.tr-sound-strip .tr-sound-swatch { height:clamp(1.7rem,6vw,3.8rem); margin-bottom:.2rem; }
 .tr-listening-wave { display:block; width:100%; height:54px; margin:.6rem 0 0; background:#050407; }
 .tr-sound-mixes { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin-top:.7rem; }
 .tr-sound-mix { min-width:0; border:1px solid #35303a; padding:.65rem .7rem; background:color-mix(in srgb, var(--scene-colour) 9%, #08070a); }
@@ -776,3 +772,12 @@ button.tr-study-swatch::before { width:25px; height:16px; }
 .tr-diary-listening .tr-sound-sample-files { margin:0; padding-inline-start:1rem; color:#bfb5c8; font:.72rem/1.45 ui-monospace,monospace; overflow-wrap:anywhere; }
 .tr-diary-listening .tr-sound-sample-files li { margin:.2rem 0; }
 @media(max-width:550px) { .tr-sound-mixes { grid-template-columns:1fr; } }
+.tr-sound-specimen { margin:0; }
+.tr-sound-surface { position:relative; overflow:hidden; touch-action:pan-y; cursor:crosshair; background:#0b0a0d; }
+.tr-sound-surface:focus-visible { outline:1px solid #e8dfef; outline-offset:3px; }
+.tr-sound-surface img { display:block; width:100%; height:auto; user-select:none; }
+.tr-sound-sample-marker { position:absolute; width:19px; height:19px; transform:translate(-50%,-50%); pointer-events:none; border:1px solid white; box-shadow:0 0 0 1px #000; border-radius:50%; }
+.tr-sound-probe { display:flex; gap:.55rem; margin:.6rem 0 0; align-items:center; font-size:.8rem; color:#c7bdce; }
+.tr-sound-probe .tr-sound-swatch { flex:0 0 1.6rem; height:.85rem; }
+.tr-sound-specimen figcaption { margin-top:.5rem; }
+.tr-diary-listening h3 { margin:.35rem 0 0; font-size:1.04rem; }

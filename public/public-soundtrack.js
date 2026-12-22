@@ -13,8 +13,10 @@ function stopAtlasSound(){++atlasRequest;atlasRouter?.stopAtlasSound()}
 let audio,homeCtx,homeGain,installed=false,mode='',homeTimer=0,homeRamp=0,routeReady=!document.documentElement.classList.contains('tr-route-boot'),routeLeaving=false;
 function enabled(){try{return localStorage.getItem('tr-sound')==='on'}catch{return false}}
 function isAtlas(){return document.body.dataset.publicView==='minerals'}
-let diaryListening=false;
-function wanted(){return enabled()&&!diaryListening&&!document.hidden&&document.body.classList.contains('archive-page')&&routeReady&&!routeLeaving}
+export function isListeningDiary(url=location){
+ return url.pathname.replace(/\/$/,'')==='/appalachian-diaries'&&new URLSearchParams(url.search).get('entry')==='011';
+}
+function wanted(){return enabled()&&!isListeningDiary()&&!document.hidden&&document.body.classList.contains('archive-page')&&routeReady&&!routeLeaving}
 function player(){
  if(audio)return audio;
  const primed=window.__trPrimedHome;
@@ -32,7 +34,11 @@ function rampHome(to,seconds){
 function fadeHome(seconds=.42){clearTimeout(homeTimer);if(!audio)return;rampHome(0,seconds);homeTimer=setTimeout(()=>{if(mode!=='home'||!wanted())audio.pause()},seconds*1000+25)}
 function stopEverything(immediate=false){mode='';if(immediate){clearTimeout(homeTimer);cancelAnimationFrame(homeRamp);audio?.pause();if(homeGain&&homeCtx){homeGain.gain.cancelScheduledValues(homeCtx.currentTime);homeGain.gain.setValueAtTime(0,homeCtx.currentTime)}stopAtlasSound()}else{fadeHome(.28);fadeAtlasSound(.28)}}
 function sync(duration=.85){
- if(!wanted()){if(mode)stopEverything(document.hidden);return}
+ if(!wanted()){
+  if(isListeningDiary()){if(mode||audio&&!audio.paused)stopEverything(true)}
+  else if(mode)stopEverything(document.hidden);
+  return
+ }
  const next=isAtlas()?'atlas':'home',changing=mode!==next;mode=next;
  if(next==='atlas'){
   if(changing)fadeHome(.25);
@@ -49,11 +55,9 @@ export function installSoundscape(){
   if(enabled()&&isAtlas()){try{const ctx=sharedAudioContext();if(ctx&&ctx.state!=='running')void ctx.resume().catch(()=>{})}catch{}atlasRouter?.unlockAtlasSound();}
   sync();
  },{passive:true,capture:true});
- document.addEventListener('tr-journal-audio-focus',e=>{
-  diaryListening=Boolean(e.detail);
-  if(diaryListening){mode='';fadeHome(.08)}
-  else sync(.3)
- });
+ const syncRoute=()=>queueMicrotask(()=>sync(.3));
+ document.addEventListener('tr-diary-route',syncRoute);
+ window.addEventListener('popstate',syncRoute);
  document.addEventListener('tr-route-audio-prepare',()=>{routeReady=false;routeLeaving=false});
  document.addEventListener('tr-route-audio-out',e=>{routeLeaving=true;routeReady=false;const seconds=(e.detail?.duration||420)/1000;mode='';fadeHome(seconds);fadeAtlasSound(seconds)});
  document.addEventListener('tr-route-audio-in',e=>{routeLeaving=false;routeReady=true;sync((e.detail?.duration||850)/1000)});
@@ -63,7 +67,7 @@ export function installSoundscape(){
  window.addEventListener('pagehide',()=>stopEverything(true));window.addEventListener('pageshow',e=>{if(!e.persisted)sync()})
 }
 export function prepareSoundscape(){
- if(!enabled())return;
+ if(!enabled()||isListeningDiary())return;
  if(isAtlas()){if(wanted())sync();return}
  const a=player();if(homeCtx?.state!=='running')void homeCtx?.resume().catch(()=>{});
  if(wanted())sync();else{rampHome(0,.02);const p=a.play();p?.catch(()=>{});clearTimeout(homeTimer);homeTimer=setTimeout(()=>{if(!wanted()&&mode!=='home')a.pause()},8000)}

@@ -28,7 +28,7 @@ The Atlas sample studies developed a parallel line of work. Study 02 introduced 
 A microphone captures a performance. A microscope captures patterns made visible by light. Ancestral Resonance brings these two kinds of recording into the same instrument. When I move over the surface and a new voice enters, I hear an encounter between the material history of the rock and the human histories carried by the sounds. That encounter is where the experiment brings technology and myth together.`;
 
 
-export const entry011Body = `**Composing around the instrument**
+export const entry011RevisedBody = `**Composing around the instrument**
 
 [gallery:sound-opening]
 
@@ -55,3 +55,37 @@ The colours are sampled from the micrograph. The mineral associations are interp
 [gallery:sound-resources]
 
 A microphone captures a performance. A microscope captures patterns made visible by light. Ancestral Resonance brings these two kinds of recording into the same instrument. When I move over the surface and a new voice enters, I hear an encounter between the material history of the rock and the human histories carried by the sounds. That encounter is where the experiment brings technology and myth together.`;
+
+export const entry011Body = `[gallery:sound-micrograph]
+
+**What a stone remembers**
+
+I think of minerals as some of the oldest media in which matter preserves information. The arrangement of atoms in a crystal belongs to a physical history older than life. In living organisms, amino-acid sequences carry another kind of information. Ground into pigments, minerals carry cultural memory through the surfaces people have painted. Refined into silicon and etched into chips, mineral matter becomes part of the machines that store and process information today.
+
+Here I was interested in what rock can tell us about the Earth. Growth zones, inclusions, and deformed grains preserve traces of the pressures, temperatures, and chemical changes that shaped a specimen. These changes play out over such long timescales that a stone appears still. Learning to read its patterns means learning to notice the activity that produced it. I wanted to ask what might change in our perception of matter if we also tried to listen.
+
+Crystals have characteristic vibrational modes. Atoms can move relative to one another in ways that depend on their masses, bonds, and arrangement in the lattice. A mineral can have several such modes, which can be studied with techniques such as Raman spectroscopy. I take “cosmic memory” as a way to think about the relation between these old material structures and the histories they retain. For this piece, I worked from the colours visible in the micrograph and composed the sounds by ear. [Mineralogical Society of America, Raman Spectrometry of Minerals](https://msaweb.org/wp-content/uploads/2025/01/RSMI-Practical-Guide-2024-Proof.pdf#page=19)
+
+**Composing around the instrument**
+
+[gallery:sound-opening]
+
+I began with Playtree, a generative study for the Thinking Rocks homepage. I wrote rules for the electronic textures and for the entrances of the cedar flute. The phrases are assembled as the piece plays, so each performance can unfold differently. For Still Beneath, I used a text prompt in Stable Audio to generate the recording that became the homepage soundtrack.
+
+The other Lithic Breath studies trace how the instrument developed. In the early studies, the sound unfolds without a fixed duration. In the later ones, I composed recurring passages for the electronics, percussion, and flute.
+
+[gallery:sound-laboratory]
+
+**A score in the colours**
+
+The Mineral Atlas samples the pixel under the cursor. Its hue, saturation, and brightness place it into one of ten colour families. I gave each family a distinct musical character. I chose the tempos, registers, and timbres by ear. Because several colours can belong to the same mineral under crossed polars, even a movement across a single grain can change the score. The path you take and the time you spend in each region become part of the composition.
+
+Lithic Metamorphosis builds the music as you listen. Each colour redirects the tempo, pitches, and texture of the synthesis, and recorded white cedar flute phrases enter the score. For Ancestral Resonance I arranged a short mix for each colour from samples downloaded from Splice. Violet brings in a voice and a looping synth, yellow combines shells and mallets, and cyan pairs a bubbling arpeggio with percussion. As you move, the Atlas crossfades between mixes and sometimes adds a synthesised accent or cedar flute note.
+
+The image carries a record of geological change. Performers, instruments, and stories bring human histories into the work. I wanted electronic and traditional sounds to meet at the surface of the stone, where a movement of the hand can bring a new voice into the piece. To me that is also a way of learning from the Earth, by hearing it as part of the living and cultural world we inhabit.
+
+[gallery:sound-atlas]
+
+**Recordings and samples**
+
+[gallery:sound-resources]`;

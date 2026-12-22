@@ -1,5 +1,5 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=50score'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=51listen'
 
 import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=17'
 import {journalReferences} from './journal-references.js?v=1'
@@ -69,6 +69,8 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false,bef
         journalHighlights(main,post.highlights);journalText(main,post.body);
         const openingGallery=publicArchive&&main.querySelector('img[loading="eager"]')?.closest('.tr-journal-media');
         if(openingGallery)firstMedia.push(decodeJournalMedia(openingGallery));
+        const soundSpecimen=publicArchive&&beforeSwap&&main.querySelector('.tr-sound-specimen');
+        if(soundSpecimen)firstMedia.push(decodeJournalMedia(soundSpecimen));
       }
       let request
       const path=(post.editorial?'journal-feed':'archive')+'?id='+encodeURIComponent(post.id);

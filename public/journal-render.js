@@ -1,4 +1,4 @@
-import {journalSoundStudy} from './journal-sound.js?v=2'
+import {journalSoundStudy} from './journal-sound.js?v=3'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
 import {journalDunite} from './journal-dunite.js?v=18'
@@ -188,7 +188,7 @@ export function journalText(main,body){
 
 
 
-      const soundStudy=part.trim().match(/^\[gallery:sound-(opening|atlas|laboratory|resources)\]$/);
+      const soundStudy=part.trim().match(/^\[gallery:sound-(micrograph|opening|atlas|laboratory|resources)\]$/);
       if(soundStudy){journalSoundStudy(main,soundStudy[1]);continue}
       if(part.trim()==='[gallery:atlas-interface]'){journalMedia(main,[{url:'/assets/diaries/entry010/dunite-atlas.jpg',width:1259,height:828,caption:'Dunite, [Mineral Atlas](https://thinkingrocks.net/mineral-atlas) interface by Mete Kutlu'}], 'stacked', {eager:true});continue}
       if(part.trim()==='[gallery:atlas-contour-study]'){
