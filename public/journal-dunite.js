@@ -2,7 +2,7 @@ const captions = {
   emergence: ['Dunite reconstruction', 'Dunite, animated reconstruction'],
   chromatic: ['Dunite chromatic map', 'Dunite chromatic map, a moving sample of the micrograph'],
   map: ['Interactive dunite mineral map', 'Dunite, interactive map of possible mineral associations'],
-  elements: ['Animated dunite element symbols', 'Dunite, animated element symbols for olivine, phlogopite, chromite and calcite'],
+  elements: ['Animated dunite element symbols', 'Olivine in dunite, (Mg,Fe)₂SiO₄'],
 };
 
 window.addEventListener('message', event => {
@@ -30,7 +30,7 @@ export function journalDunite(main, name) {
   frame.style.minWidth = '100%';
   frame.style.maxWidth = '100%';
   frame.style.opacity = '0';
-  frame.src = '/mineral-atlas/dunite-study.html?v=5&view=' + name;
+  frame.src = '/mineral-atlas/dunite-study.html?v=6&view=' + name;
   windowFrame.append(frame);
   const label = document.createElement('figcaption');
   label.textContent = caption;

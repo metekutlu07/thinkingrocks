@@ -121,3 +121,43 @@ html body.archive-page.tr-atlas-study[data-atlas-embed=map] #minerals .tr-instru
     grid-template-rows: auto auto;
   }
 }
+
+/* The map viewport and its two control sections share the article's frame. */
+html body.archive-page.tr-atlas-study[data-public-view="minerals"][data-atlas-embed=map] #minerals {
+  top: 0 !important; left: 0 !important; right: 0 !important;
+}
+html body.archive-page.tr-atlas-study[data-atlas-embed=map] #minerals .tr-instrument-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+}
+[data-atlas-embed=map] #minerals .tr-instrument-stage {
+  aspect-ratio: 1.65;
+}
+[data-atlas-embed=map] #minerals .tr-instrument-viewport {
+  margin: 0 !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+[data-atlas-embed=map] #minerals .tr-instrument-right {
+  grid-area: 2 / 1;
+  width: 100%;
+}
+[data-atlas-embed=map] #minerals .tr-instrument-right > [data-panel=material] {
+  width: 100%;
+  padding: 0 0 3px !important;
+}
+[data-atlas-embed=map] #minerals .tr-compact-map .tr-map-controls {
+  box-shadow: inset 0 1px rgba(255,255,255,.36);
+  padding: 14px 14px 0 !important;
+}
+[data-atlas-embed=map] #minerals .tr-compact-map .tr-map-instruction {
+  box-shadow: inset 0 1px rgba(255,255,255,.36);
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 17px 14px 8px !important;
+}
+[data-atlas-embed=map] #minerals .tr-compact-map :is(#atlas-families,#atlas-map-status) {
+  padding-inline: 14px !important;
+}

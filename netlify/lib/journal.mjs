@@ -1,4 +1,4 @@
-import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody} from './entry010.mjs'
+import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
 import {entry009Body,entry009RevisedBody} from './entry009.mjs'
 import {refreshJournalMemory} from './research-memory.mjs'
 import {entry008Body,entry008RevisedBody} from './entry008.mjs'
@@ -641,6 +641,27 @@ export async function scanAtlasInEntry010(store) {
   for (const [index, record] of records.entries()) {
     if (record?.title === 'Anatomy of a Mineral' && record.body === entry010MobileBody) {
       await store.setJSON(prefixes[index] + id, { ...record, body: entry010ScanBody, updatedAt: now });
+    }
+  }
+  await refreshJournalMemory(store, id);
+  await store.setJSON(key, { id, completedAt: now });
+  return true;
+}
+
+
+export async function labelOlivineInEntry010(store) {
+  const key = 'journal-migrations/atlas-entry010-v6';
+  const id = '20c6f4a8-1493-4f4e-9af0-202612220010';
+  if (await store.get(key, { type: 'json' })) return false;
+
+  const prefixes = ['journal-drafts/', 'journal-public/'];
+  const records = await Promise.all(prefixes.map(prefix => store.get(prefix + id, { type: 'json' })));
+  if (records.every(record => !record)) return false;
+
+  const now = new Date().toISOString();
+  for (const [index, record] of records.entries()) {
+    if (record?.title === 'Anatomy of a Mineral' && record.body === entry010ScanBody) {
+      await store.setJSON(prefixes[index] + id, { ...record, body: entry010OlivineBody, updatedAt: now });
     }
   }
   await refreshJournalMemory(store, id);
