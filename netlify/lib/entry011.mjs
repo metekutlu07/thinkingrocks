@@ -56,7 +56,7 @@ The colours are sampled from the micrograph. The mineral associations are interp
 
 A microphone captures a performance. A microscope captures patterns made visible by light. Ancestral Resonance brings these two kinds of recording into the same instrument. When I move over the surface and a new voice enters, I hear an encounter between the material history of the rock and the human histories carried by the sounds. That encounter is where the experiment brings technology and myth together.`;
 
-export const entry011Body = `[gallery:sound-micrograph]
+export const entry011ListeningBody = `[gallery:sound-micrograph]
 
 **What a stone remembers**
 
@@ -83,6 +83,52 @@ The Mineral Atlas samples the pixel under the cursor. Its hue, saturation, and b
 Lithic Metamorphosis builds the music as you listen. Each colour redirects the tempo, pitches, and texture of the synthesis, and recorded white cedar flute phrases enter the score. For Ancestral Resonance I arranged a short mix for each colour from samples downloaded from Splice. Violet brings in a voice and a looping synth, yellow combines shells and mallets, and cyan pairs a bubbling arpeggio with percussion. As you move, the Atlas crossfades between mixes and sometimes adds a synthesised accent or cedar flute note.
 
 The image carries a record of geological change. Performers, instruments, and stories bring human histories into the work. I wanted electronic and traditional sounds to meet at the surface of the stone, where a movement of the hand can bring a new voice into the piece. To me that is also a way of learning from the Earth, by hearing it as part of the living and cultural world we inhabit.
+
+[gallery:sound-atlas]
+
+**Recordings and samples**
+
+[gallery:sound-resources]`;
+
+export const entry011Body = `**What a stone remembers**
+
+Minerals preserve information in their composition, crystal structures and textures. In a thin section, growth zones, inclusions and deformed grains provide evidence of the pressures, temperatures and chemical conditions under which a rock formed or changed. Processes that unfold over geological time become legible in the arrangement of grains.
+
+Matter carries information at other scales. The arrangement of atoms in a crystal reflects the conditions under which it formed. In living organisms, amino-acid sequences help determine protein structure. Ground into pigments, minerals preserve traces of cultural practices. In microchips, patterned silicon provides the physical substrate for storing and processing information.
+
+Atoms in a crystal vibrate in characteristic modes governed by their masses, bonds and arrangement. Techniques such as Raman spectroscopy can probe some of these modes. Ancestral Resonance uses a different process. It classifies regions of a micrograph by colour and assigns musical material to those regions. Synthesis, percussion, human voices and cedar flute connect the geological record with cultural memory.
+
+[gallery:sound-micrograph]
+
+**Composing around the instrument**
+
+[gallery:sound-opening]
+
+Playtree is a generative study for the Thinking Rocks homepage. Software assembles electronic textures and sampled cedar flute into phrases during playback. Crystal and Breath is a fixed soundtrack generated in Stable Audio from the prompt below.
+
+[prompt:Stable Audio generation prompt]
+Experimental electroacoustic instrumental composition at the intersection of contemporary sound art, minimalist electronic music and Native American cedar flute.
+
+Sparse crystalline electronic tones, resonant mineral percussion, fragmented digital pulses, slowly evolving microtonal harmonies and expressive acoustic flute passages with audible breath and natural imperfections.
+
+Irregular rhythmic structures, asymmetrical musical phrases, subtle repetition, deliberate silence and unexpected harmonic transitions. Instruments emerge gradually, interact, withdraw and transform.
+
+An unfamiliar musical world evoking geological intelligence, deep time, crystalline matter and ancestral memory. Mysterious, contemplative, intimate, luminous and futuristic.
+
+A serious artistic composition for an experimental audiovisual installation. Minimal but emotionally expressive, organic yet computational, ancient yet technologically unfamiliar.
+
+Instrumental only.
+[/prompt]
+
+In the earlier Lithic Breath studies, phrases unfold without a fixed duration. The later studies organise electronics, percussion and flute into recurring passages.
+
+[gallery:sound-laboratory]
+
+**A score in the colours**
+
+The Mineral Atlas groups neighbouring areas of similar colour into regions. Each region in the player is assigned to one of ten sound families using hue, saturation and brightness. The musical associations were composed by ear. A single mineral can show several colours under crossed polars, so the sound can change even within one grain.
+
+Lithic Metamorphosis generates music in real time. Each colour family changes tempo, pitch and texture in the synthesised score, which also uses sampled white cedar flute. Chromatic Voices assigns a short mix of Splice recordings to each family and crossfades between mixes. Violet combines a vocal phrase and a looping synth. Yellow pairs shells and mallets. Cyan brings together a bubbling arpeggio and percussion.
 
 [gallery:sound-atlas]
 

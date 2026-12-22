@@ -1,4 +1,4 @@
-import {journalSoundStudy} from './journal-sound.js?v=3'
+import {journalSoundStudy} from './journal-sound.js?v=4'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
 import {journalDunite} from './journal-dunite.js?v=18'
@@ -224,7 +224,7 @@ export function journalText(main,body){
       const p=element('p','','tr-journal-paragraph');journalInline(p,part);main.append(p)
     }
   }
-  const blocks=/^\[(transcript|terminal|commentary|quote):([^\]\r\n]{1,140})\][ \t]*\r?\n([\s\S]*?)^\[\/\1\][ \t]*(?:\r?\n|$)/gm
+  const blocks=/^\[(transcript|terminal|commentary|quote|prompt):([^\]\r\n]{1,140})\][ \t]*\r?\n([\s\S]*?)^\[\/\1\][ \t]*(?:\r?\n|$)/gm
   let offset=0
   for(const match of input.matchAll(blocks)){
     prose(input.slice(offset,match.index))
@@ -234,6 +234,11 @@ export function journalText(main,body){
       const caption=label.trim()==='Local terminal exchange'?'Local terminal exchange with Qwen3-VL 4B via Ollama.':label.trim()==='ChatGPT commentary excerpt'?'Excerpt from ChatGPT’s analysis of the exchange.':label.trim()
       if(label.trim()==='Identity exchanges · 13 and 21 December 2026'){journalIdentityExchanges(main,text,terminalDocument);offset=match.index+match[0].length;continue}
       figure.append(terminalDocument(text,/^(?:Experiment 0[123] · Question|Selected exchanges with Qwen|Identity exchanges|Visual exchange with Ulu)/.test(caption)),journalCaption(caption));main.append(figure)
+    }else if(type==='prompt'){
+      const figure=element('figure','','tr-sound-prompt')
+      const prompt=element('blockquote')
+      for(const paragraph of text.split(/\n\s*\n/))prompt.append(element('p',paragraph))
+      figure.append(element('figcaption',label.trim()),prompt);main.append(figure)
     }else if(type==='quote'){
       const figure=element('figure','','tr-journal-cited-quote')
       const block=element('blockquote',text);const caption=element('figcaption',label.trim())

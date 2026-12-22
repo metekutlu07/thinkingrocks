@@ -19,7 +19,7 @@ const studies = [
   ['Dialogue in Stone', 'IX', 'A variation on the six-part score'],
   ['Dissolution and Return', 'X', 'An eight-part repeating score'],
 ];
-const atlasTitles = {early:'Lithic Metamorphosis', current:'Ancestral Resonance'};
+const atlasTitles = {early:'Lithic Metamorphosis', current:'Chromatic Voices'};
 const earlyTitles = {orange:'Wood and breath'};
 const earlyTempos = {red:124, orange:112, yellow:148, green:78, cyan:142, blue:54, violet:94, pink:70, white:58, black:45};
 const colours = {
@@ -47,7 +47,7 @@ function swatch(colour) {
   return tile;
 }
 
-function track(parent, title, description, player, action) {
+function track(parent, title, description, player, action, colour) {
   const row = node('div', '', 'tr-sound-track');
   const button = node('button', '▶', 'tr-listening-control');
   button.type = 'button';
@@ -59,6 +59,7 @@ function track(parent, title, description, player, action) {
   setPlaying(false);
   button.addEventListener('click', () => player.toggle(button, setPlaying, action));
   const copy = node('div');
+  if (colour) copy.append(node('span', colour, 'tr-sound-colour-name'));
   copy.append(node('strong', title), node('span', description, 'tr-sound-track-note'));
   row.append(button, copy);
   parent.append(row);
@@ -84,7 +85,7 @@ function controller(main) {
     playbackListeners?.abort();
     playbackListeners = null;
     if (release && currentStatus) {
-      currentStatus.textContent = 'Stopped';
+      currentStatus.textContent = currentStatus.dataset.probe ? '' : 'Stopped';
       currentStatus = null;
     }
   }
@@ -96,7 +97,7 @@ function controller(main) {
     setPlaying(true);
   }
   function begin(status, title) {
-    if (currentStatus && currentStatus !== status) currentStatus.textContent = 'Stopped';
+    if (currentStatus && currentStatus !== status) currentStatus.textContent = currentStatus.dataset.probe ? '' : 'Stopped';
     endPlayback(false);
     currentStatus = status;
     status.textContent = 'Loading ' + title + '…';
@@ -192,7 +193,7 @@ function controller(main) {
           if (colour && colour !== playingColour) {
             playingColour = colour;
             showColour?.(colour);
-            status.textContent = title + ', ' + colour;
+            status.textContent = showColour ? '' : title + ', ' + colour;
           }
           if (!wave || wave.hidden) return;
           const data = engine.atlasWaveform();
@@ -235,8 +236,8 @@ function audioTransport() {
   return audio;
 }
 
-function addClip(parent, title, description, source, player, audio) {
-  track(parent, title, description, player, () => player.playClip(title, source, player.status, audio));
+function addClip(parent, title, description, source, player, audio, colour) {
+  track(parent, title, description, player, () => player.playClip(title, source, player.status, audio), colour);
 }
 
 function numberedStudy(player, index) {
@@ -295,18 +296,16 @@ function renderAtlasPalette(main, version) {
   for (const [colour, scene] of Object.entries(colourScenes)) {
     const card = node('div', '', 'tr-sound-mix');
     card.style.setProperty('--scene-colour', cssColour(colour));
-    const heading = node('div', '', 'tr-sound-mix-colour');
-    heading.append(swatch(colour), node('span', colour));
-    card.append(heading);
+    if (colour === 'black') card.style.setProperty('--scene-colour', '#77747c');
     if (recorded) {
       addClip(card, scene.name, scene.mood.replace(' / ', ', '),
-        sampleRoot + 'ancestral-resonance/' + colour + '.mp3', player, audio);
+        sampleRoot + 'ancestral-resonance/' + colour + '.mp3', player, audio, colour);
       const files = node('ul', '', 'tr-sound-sample-files');
       for (const sample of scene.samples) files.append(node('li', sample.replace(/\.wav$/i, '').replaceAll('_', ' ')));
       card.append(files);
     } else {
       track(card, earlyTitles[colour] || scene.name, earlyTempos[colour] + ' BPM', player,
-        () => player.playAtlas('early', player.status, null, null, {rgb:colours[colour]}));
+        () => player.playAtlas('early', player.status, null, null, {rgb:colours[colour]}), colour);
     }
     player.buttons.append(card);
   }
@@ -316,30 +315,33 @@ function renderAtlasPalette(main, version) {
 }
 
 function renderMicrograph(main) {
-  const player = playerPanel(main, 'Listen to the dunite micrograph');
+  const player = playerPanel(main, 'Listen to garnet mica schist');
+  player.status.dataset.probe = 'true';
   const figure = node('figure', '', 'tr-sound-specimen');
   const surface = node('div', '', 'tr-sound-surface');
   surface.tabIndex = 0;
   surface.setAttribute('role','group');
-  surface.setAttribute('aria-label','Dunite micrograph, use the arrow keys to move the sample point');
+  surface.setAttribute('aria-label','Garnetiferous mica schist micrograph, use arrow keys to select a region');
   const photo = node('img');
-  photo.src = '/assets/diaries/entry010/study/dunite-micrograph.webp';
-  photo.width = 1080;
-  photo.height = 719;
-  photo.alt = 'Dunite thin section with yellow, green, blue and pink crystals under crossed polars';
+  photo.src = '/assets/bg/02.jpeg';
+  photo.width = 1600;
+  photo.height = 1114;
+  photo.alt = 'Garnetiferous mica schist thin section in polarized light';
   photo.decoding = 'async';
   photo.draggable = false;
-  const marker = node('span', '', 'tr-sound-sample-marker');
-  marker.setAttribute('aria-hidden','true');
-  marker.hidden = true;
-  surface.append(photo, marker);
-  figure.append(surface, node('figcaption', 'Dunite, New Zealand, viewed under crossed polars.'));
-  const directions = node('p',
-    'Press play, then move across the stone or touch a different region. With the image focused, use the arrow keys.',
-    'tr-listening-note');
+  const outline = node('canvas', '', 'tr-sound-region-outline');
+  outline.width = 960;
+  outline.height = 668;
+  outline.setAttribute('aria-hidden','true');
+  surface.append(photo, outline);
+  figure.append(surface, node('figcaption', 'Garnetiferous mica schist, Power and Syred, Science Photo Library.'));
+  const heading = node('h3', 'Listen to the stone', 'tr-sound-specimen-title');
+  const directions = node('p', 'Choose a score, then explore the coloured regions.', 'tr-sound-specimen-instruction');
   const readout = node('div', '', 'tr-sound-probe');
+  readout.setAttribute('role', 'status');
   const tile = swatch('violet');
-  const colourName = node('span', 'Move across the micrograph');
+  tile.hidden = true;
+  const colourName = node('span');
   readout.append(tile, colourName);
   const wave = node('canvas', '', 'tr-listening-wave');
   wave.width = 480;
@@ -347,49 +349,79 @@ function renderMicrograph(main) {
   wave.setAttribute('aria-hidden','true');
   wave.hidden = true;
 
-  let pixels, send, cursor = [.5,.5], lastColour, audibleColour, imageSample;
-  const width = 216, height = 144;
+  let grid, send, cursor = [.5,.5], lastColour, audibleColour, imageSample, selected = -1;
   function show(audible) {
     audibleColour = audible;
     const colour = audible || lastColour;
     if (!colour) return;
+    tile.hidden = false;
     tile.style.setProperty('--swatch', cssColour(colour));
     colourName.textContent = (audible ? 'Now playing ' : 'Selected ') + colour;
   }
+  function drawRegion(id) {
+    const {cells, ids, width, height, paths} = grid;
+    const ctx = outline.getContext('2d');
+    if (!ctx) return;
+    let path = paths.get(id);
+    if (!path) {
+      path = new Path2D();
+      const dx = outline.width/width, dy = outline.height/height;
+      const line = (x,y,a,b) => { path.moveTo(x*dx,y*dy); path.lineTo(a*dx,b*dy); };
+      for (const i of cells[id]) {
+        const x=i%width, y=Math.floor(i/width);
+        if (!y || ids[i-width]!==id) line(x,y,x+1,y);
+        if (y===height-1 || ids[i+width]!==id) line(x,y+1,x+1,y+1);
+        if (!x || ids[i-1]!==id) line(x,y,x,y+1);
+        if (x===width-1 || ids[i+1]!==id) line(x+1,y,x+1,y+1);
+      }
+      paths.set(id, path);
+    }
+    ctx.clearRect(0,0,outline.width,outline.height);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#000a';
+    ctx.stroke(path);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke(path);
+  }
   function sampleAt(x, y) {
-    if (!pixels) return;
     cursor = [x, y].map(value => Math.min(1, Math.max(0, value)));
+    if (!grid) return;
     const [u,v] = cursor;
-    const offset = (Math.min(height-1, Math.floor(v*height))*width +
-      Math.min(width-1, Math.floor(u*width)))*4;
-    const rgb = [pixels[offset],pixels[offset+1],pixels[offset+2]];
-    const colour = classifyAtlasColour(rgb);
-    const brightness = (rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722)/255;
-    imageSample = {rgb, brightness};
-    marker.style.left = u*100+'%';
-    marker.style.top = v*100+'%';
-    marker.hidden = false;
-    if (colour === lastColour) return;
-    lastColour = colour;
+    const {width,height,ids,colours:regionColours} = grid;
+    const index = Math.min(height-1, Math.floor(v*height))*width + Math.min(width-1, Math.floor(u*width));
+    const id = ids[index];
+    if (id===selected) return;
+    selected=id;
+    drawRegion(id);
+    const rgb = Array.from(regionColours.subarray(id*3,id*3+3));
+    imageSample = {rgb, brightness:(rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722)/255};
+    lastColour = classifyAtlasColour(rgb);
     if (!audibleColour) show(null);
     send?.(imageSample);
   }
-  function prepareImage() {
+  (async () => {
     try {
-      const canvas = node('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d', {willReadFrequently:true});
-      ctx.drawImage(photo,0,0,width,height);
-      pixels = ctx.getImageData(0,0,width,height).data;
+      // Export of the Mineral Atlas coarse colour labels and connected regions for specimen 02.
+      const response = await fetch('/assets/diaries/entry011/garnet-mica-regions.bin');
+      if (!response.ok) throw Error('Map unavailable');
+      const data = await response.arrayBuffer();
+      const view = new DataView(data);
+      const width=view.getUint16(0,true), height=view.getUint16(2,true), count=view.getUint16(4,true);
+      const size=width*height, offset=6+size*2;
+      if (!size || !count || offset+count*3!==data.byteLength) throw Error('Invalid map');
+      const ids=new Uint16Array(size), cells=Array.from({length:count},()=>[]);
+      for (let i=0;i<size;i++) {
+        const id=view.getUint16(6+i*2,true);
+        ids[i]=id;
+        cells[id].push(i);
+      }
+      grid={width,height,ids,cells,colours:new Uint8Array(data,offset),paths:new Map()};
       sampleAt(...cursor);
-    } catch { colourName.textContent = 'Micrograph sampling is unavailable'; }
-  }
-  if (photo.complete && photo.naturalWidth) prepareImage();
-  else {
-    photo.addEventListener('load', prepareImage, {once:true});
-    photo.addEventListener('error', () => { colourName.textContent = 'Micrograph could not load'; }, {once:true});
-  }
+    } catch { colourName.textContent = 'Region selection is unavailable'; }
+  })();
   function point(event) {
     const box = surface.getBoundingClientRect();
     sampleAt((event.clientX-box.left)/box.width, (event.clientY-box.top)/box.height);
@@ -408,7 +440,7 @@ function renderMicrograph(main) {
   };
   track(player.buttons, atlasTitles.current, 'Recorded colour mixes', player, () => start('current'));
   track(player.buttons, atlasTitles.early, 'Live synthesis and cedar flute', player, () => start('early'));
-  player.panel.prepend(figure, directions);
+  player.panel.prepend(heading, directions, figure);
   player.panel.append(readout, wave);
 }
 
@@ -422,7 +454,7 @@ export function journalSoundStudy(main, type) {
     const audio = audioTransport();
     player.panel.append(audio);
     numberedStudy(player, 2);
-    addClip(player.buttons, 'Still Beneath', 'Homepage soundtrack, generated with Stable Audio',
+    addClip(player.buttons, 'Crystal and Breath', 'Homepage soundtrack, generated with Stable Audio',
       sampleRoot + 'stable-audio-01.wav', player, audio);
     return;
   }
