@@ -671,7 +671,7 @@ export async function labelOlivineInEntry010(store) {
 
 
 export async function renameEntry010(store) {
-  const key = 'journal-migrations/atlas-entry010-title-v1';
+  const key = 'journal-migrations/atlas-entry010-title-and-scan-v1';
   const id = '20c6f4a8-1493-4f4e-9af0-202612220010';
   const title = 'A Mineral in Pixels';
   const oldTitle = 'Anatomy of a Mineral';
@@ -686,8 +686,16 @@ export async function renameEntry010(store) {
   if (!publication || ![oldTitle, title].includes(publication.title)) return false;
 
   const updatedAt = new Date().toISOString();
-  if (draft?.title === oldTitle) await store.setJSON(draftKey, { ...draft, title, updatedAt });
-  if (publication.title === oldTitle) await store.setJSON(publicKey, { ...publication, title, updatedAt });
+  for (const [storageKey, record] of [[draftKey, draft], [publicKey, publication]]) {
+    if (!record || ![oldTitle, title].includes(record.title)) continue;
+    const body = record.body.replace(
+      'The figure samples the colours in one area of the dunite micrograph.',
+      'The chromatic scan samples colours along a path across the dunite micrograph.'
+    );
+    if (record.title !== title || body !== record.body) {
+      await store.setJSON(storageKey, { ...record, title, body, updatedAt });
+    }
+  }
   await refreshJournalMemory(store, id);
   await store.setJSON(key, { id, completedAt: updatedAt });
   return true;

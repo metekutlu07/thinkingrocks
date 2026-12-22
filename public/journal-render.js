@@ -1,6 +1,6 @@
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=5'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
-import {journalDunite} from './journal-dunite.js?v=15'
+import {journalDunite} from './journal-dunite.js?v=16'
 import {journalMicrographs,journalContourStills} from './journal-micrographs.js?v=4'
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.

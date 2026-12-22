@@ -4,6 +4,9 @@ const weights = [1.35, 1.26, .48, .89, .64, 1.42, 1.19, .47, .8, 1.26, .49, 1.36
 const gaps = [.06, .43, .19, .57, .08, .13, .61, .29, .12, .48, .06];
 const interval = 125;
 const loopMs = 64000;
+const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+const [redShift, greenShift, blueShift, alphaShift] = littleEndian ? [0,8,16,24] : [24,16,8,0];
+const opaque = 255 << alphaShift;
 let sampleRequest;
 
 function loadSamples() {
@@ -34,9 +37,9 @@ function layout(columns) {
       const y = Math.floor(row * height / rows) + 1;
       const jitter = .22 * Math.sin(row * 1.73 + col * 2.7);
       cells.push({
-        x, y,
-        w:Math.round(left + stripWidth) - x,
-        h:Math.floor((row + 1) * height / rows) - y,
+        start:y * width + x,
+        stop:Math.floor((row + 1) * height / rows) * width + x,
+        pixels:Math.round(left + stripWidth) - x,
         offsetX:((col + .5 + jitter) / columns - .5) * sampleWidth * .13,
         offsetY:((row + .5) / rows - .5) * sampleWidth * .13,
       });
@@ -55,6 +58,9 @@ export function mountChromaticCanvas(frame, scrolling) {
   canvas.setAttribute('aria-hidden', 'true');
   const ctx = canvas.getContext('2d', {alpha:false});
   if (!ctx) return;
+  const raster = ctx.createImageData(width, height);
+  const pixels = new Uint32Array(raster.data.buffer);
+  pixels.fill(opaque);
   frame.append(canvas);
   const mobile = matchMedia('(max-width: 620px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -80,13 +86,13 @@ export function mountChromaticCanvas(frame, scrolling) {
       const dx = x - px, dy = y - py;
       const top = (py * sampleWidth + px) * 3, bottom = top + sampleWidth * 3;
       const a = (1 - dx) * (1 - dy), b = dx * (1 - dy), c = (1 - dx) * dy, d = dx * dy;
-      const rgb = channel => Math.round(
-        samples[top + channel] * a + samples[top + 3 + channel] * b +
-        samples[bottom + channel] * c + samples[bottom + 3 + channel] * d
-      );
-      ctx.fillStyle = 'rgb(' + rgb(0) + ',' + rgb(1) + ',' + rgb(2) + ')';
-      ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
+      const r = Math.round(samples[top] * a + samples[top + 3] * b + samples[bottom] * c + samples[bottom + 3] * d);
+      const g = Math.round(samples[top + 1] * a + samples[top + 4] * b + samples[bottom + 1] * c + samples[bottom + 4] * d);
+      const blue = Math.round(samples[top + 2] * a + samples[top + 5] * b + samples[bottom + 2] * c + samples[bottom + 5] * d);
+      const pixel = opaque | (r << redShift) | (g << greenShift) | (blue << blueShift);
+      for (let i = cell.start; i < cell.stop; i += width) pixels.fill(pixel, i, i + cell.pixels);
     }
+    ctx.putImageData(raster, 0, 0);
     const duration = performance.now() - start;
     if (Math.ceil(duration) > peak) {
       peak = Math.ceil(duration);
@@ -134,7 +140,7 @@ export function mountChromaticCanvas(frame, scrolling) {
   function changeColumns() {
     cells = layout(mobile.matches ? 9 : 12);
     canvas.hidden = true;
-    ctx.clearRect(0, 0, width, height);
+    pixels.fill(opaque);
     if (samples && active()) paint();
   }
 
