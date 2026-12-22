@@ -1,6 +1,6 @@
 import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
-import { createJournalEditor } from './journal-editor.js?v=36diary'
-import { renderJournalFeed } from './journal-feed.js?v=entry010c'
+import { createJournalEditor } from './journal-editor.js?v=37diary'
+import { renderJournalFeed } from './journal-feed.js?v=entry010d'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'

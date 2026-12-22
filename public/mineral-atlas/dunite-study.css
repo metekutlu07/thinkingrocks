@@ -101,3 +101,23 @@ html body.archive-page.tr-atlas-study[data-atlas-embed] main { min-width: 0 !imp
     grid-template-rows: minmax(170px,46%) minmax(0,1fr);
   }
 }
+
+[data-atlas-embed=chromatic] #minerals .tr-instrument-left { padding: 5px 5px; }
+html body.archive-page.tr-atlas-study[data-public-view="minerals"][data-atlas-embed=map] #minerals {
+  bottom: auto !important; height: auto !important; min-height: 0 !important;
+}
+html body.archive-page.tr-atlas-study[data-atlas-embed=map] #minerals .tr-instrument-grid {
+  height: auto !important; grid-template-rows: auto; align-items: start;
+}
+[data-atlas-embed=map] #minerals .tr-instrument-stage {
+  height: auto; aspect-ratio: 1.55; min-height: 0;
+}
+[data-atlas-embed=map] #minerals .tr-instrument-right,
+[data-atlas-embed=map] #minerals .tr-instrument-right > [data-panel=material] {
+  height: auto !important; min-height: 0 !important; max-height: none !important;
+}
+@media (max-width: 550px) {
+  html body.archive-page.tr-atlas-study[data-atlas-embed=map] #minerals .tr-instrument-grid {
+    grid-template-rows: auto auto;
+  }
+}

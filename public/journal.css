@@ -634,3 +634,11 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 .tr-dunite-embed-elements iframe { height:260px; }
 .tr-dunite-embed-map iframe { height:520px; }
 @media(max-width:620px) { .tr-dunite-embed-map iframe { height:520px; } }
+
+.tr-dunite-embed .tr-dunite-window { border:1px solid #fff; background:#000; }
+.tr-journal-media.tr-dunite-opening img { border:1px solid #fff; box-sizing:border-box; }
+.tr-dunite-embed-emergence iframe { height:auto; aspect-ratio:1.39; }
+.tr-dunite-embed-chromatic { max-width:none; }
+.tr-dunite-embed-chromatic iframe { height:auto; aspect-ratio:2.4; }
+.tr-dunite-embed-map iframe { height:325px; }
+@media(max-width:620px) { .tr-dunite-embed-map iframe { height:440px; } }

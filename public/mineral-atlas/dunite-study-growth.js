@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from './dunite-study-atlas.js?v=1';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from './dunite-study-atlas.js?v=2';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=11';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -656,6 +656,20 @@ if (embedded) {
  root.querySelector('#atlas-specimen').disabled = true;
  if (view === 'map') root.dataset.analysisTab = 'material';
  else root.querySelector('#atlas-image').removeAttribute('tabindex');
+}
+if (embedded && window.parent !== window) {
+ const grid = root.querySelector('.tr-instrument-grid');
+ const report = () => {
+  if (!root.dataset.studyPainted) return;
+  const height = view === 'map' ? Math.ceil(grid.getBoundingClientRect().bottom + 8) : 0;
+  window.parent.postMessage({ type: 'dunite-study-ready', height }, location.origin);
+ };
+ window.addEventListener('dunite-study-painted', report, { once: true });
+ if (view === 'map' && 'ResizeObserver' in window) {
+  const sizeObserver = new ResizeObserver(report);
+  sizeObserver.observe(grid);
+  window.addEventListener('pagehide', () => sizeObserver.disconnect(), { once: true });
+ }
 }
 installMineralAtlas(root, embedded && (view === 'chromatic' || view === 'elements') ? null : createStudy(root));
 

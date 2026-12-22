@@ -57,7 +57,7 @@ export function installMineralAtlas(root,experiment=null){
  let embedVisible = !('IntersectionObserver' in window);
  let pendingEmergence = embed === 'emergence';
  if (embed && 'IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(([entry]) => { embedVisible = entry.isIntersecting; if (embedVisible) queue(); });
+  const observer = new IntersectionObserver(([entry]) => { embedVisible = entry.isIntersecting; if (embedVisible) queue(); else lastScanFrame = 0; });
   observer.observe(root);
   window.addEventListener('pagehide', () => observer.disconnect(), { once: true });
  }
@@ -614,14 +614,14 @@ export function installMineralAtlas(root,experiment=null){
   const rightAt=p=>Math.min(w-1,edge(Math.min(w-1,g.right-b.left-2.15),p,0));
   const topAt=p=>Math.max(1,edge(p,Math.max(1,g.top-b.top+2.15),1));
   const bottomAt=p=>Math.min(b.height-1,edge(p,Math.min(b.height-1,g.bottom-b.top-2.15),1));
-  const left=embed?12:portrait?26:42,right=left,top=embed?24:portrait?42:46,bottom=top;
+  const left=embed==='emergence'?6:embed?12:portrait?26:42,right=left,top=embed==='emergence'?16:embed?24:portrait?42:46,bottom=top;
   let h=b.height,iw=0,ih=0,x=0,y=0;
   if(photo){
    // The viewing frame is fixed by CSS, independent of sample and analysis
    // tab. Fit the image without stretching; anchor rulers to its physical
    // origin and balance any fractional vertical interval at the edges.
    const m=scaleMetrics(),aspect=sample.height/sample.width;
-   const targetW=Math.max(1,Math.min(w-left-right,(h-top-bottom)/aspect)*(desktopOptics.matches?.9:1));
+   const targetW=Math.max(1,Math.min(w-left-right,(h-top-bottom)/aspect)*(embed==='emergence'?.97:desktopOptics.matches?.9:1));
    const targetPitch=targetW*m.minor/m.totalX;
    if(targetPitch>=1){
     const countX=Math.max(2,Math.ceil(w/targetPitch)),pitchX=w/countX;
@@ -762,7 +762,7 @@ export function installMineralAtlas(root,experiment=null){
   if(!rect||rect.iw<=0||!pixels)return;
   const portrait=mobile.matches;
   if(portrait&&palette.clientHeight<1)return;
-  const cols=embed==='chromatic'?8:portrait?12:4,rows=embed==='chromatic'?24:portrait?Math.max(1,Math.round(palette.clientHeight/6.4)):100,region=Math.round(halfRegion()*2*sample.width/rect.iw);
+  const cols=embed==='chromatic'?12:portrait?12:4,rows=embed==='chromatic'?42:portrait?Math.max(1,Math.round(palette.clientHeight/6.4)):100,region=Math.round(halfRegion()*2*sample.width/rect.iw);
   const key=[index,px,py,cols,rows,region].join('/');
   if(key!==paletteKey||cellColors.length!==cols*rows){
    paletteKey=key;
@@ -808,7 +808,22 @@ export function installMineralAtlas(root,experiment=null){
   value('#atlas-selection',pinned>=0?def()[pinned].name+' · '+def()[pinned].points.length+' mapped locations':'Select a mineral to reveal its mapped regions.');
  }
  function beginIgnition(){ignitionStart=ignitionLast=performance.now();ignitionElapsed=0;drawPalette();root.classList.add('tr-atlas-data-ready');ignitionLast=performance.now()}
+ let studyPainted = false;
+ let scanTime = 0, lastScanFrame = 0;
+ function scanChromaticSample(now) {
+  if (embed !== 'chromatic' || !embedVisible || reducedMotion.matches) {
+   lastScanFrame = 0;
+   return;
+  }
+  if (lastScanFrame && now - lastScanFrame < 33) return false;
+  if (lastScanFrame) scanTime += Math.min(44, now - lastScanFrame);
+  lastScanFrame = now;
+  const phase = scanTime / 16000 * Math.PI * 2;
+  px = Math.round(sample.width * (.5 - .33 * Math.cos(phase)));
+  py = Math.round(sample.height * (.52 + .19 * Math.sin(phase)));
+ }
  function render(){if(!pixels||entryPending||swap)return;
+  if(scanChromaticSample(performance.now())===false){queue();return;}
   if(pendingEmergence){if(!embedVisible)return;pendingEmergence=false;experiment?.startEntry?.(0);}
   drawStage();
   if(entryStarted!==null){
@@ -819,7 +834,13 @@ export function installMineralAtlas(root,experiment=null){
    clearEntry();rememberAtlas();
   }
   if(sampleReveal){if(!ignitionStart)beginIgnition();else if(ignitionElapsed>=PIXEL_ENTRY_DURATION){sampleReveal=false;root.classList.remove('tr-atlas-data-ready')}else if(performance.now()-lastPaletteDraw>40)drawPalette();}
-  drawPalette();material();updateHUD();if(embed==='emergence'&&experiment?.isGrowing?.()&&embedVisible)queue();if(!sampleReveal&&!experiment?.isGrowing?.()&&restored?.index!==index){rememberAtlas();restored={complete:true,index,tab:root.dataset.analysisTab}}
+  drawPalette();material();updateHUD();
+  if (!studyPainted && embed && rect?.iw > 0) {
+   studyPainted = true;
+   root.dataset.studyPainted = 'true';
+   window.dispatchEvent(new Event('dunite-study-painted'));
+  }
+  if(embedVisible&&((embed==='emergence'&&experiment?.isGrowing?.())||(embed==='chromatic'&&!reducedMotion.matches)))queue();if(!sampleReveal&&!experiment?.isGrowing?.()&&restored?.index!==index){rememberAtlas();restored={complete:true,index,tab:root.dataset.analysisTab}}
  }
  function updateHUD(){
   const hud=$('#atlas-chunk-label'),info=experiment?.hoverInfo?.();setElements(info?.name);
