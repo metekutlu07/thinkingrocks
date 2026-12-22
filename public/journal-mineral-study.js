@@ -122,7 +122,8 @@ export function journalMineralMap(main) {
   let view = 'micrograph';
   let multiple = false;
   let swatches = [];
-  let masks;
+  let maskRequest;
+  const decodedMasks = new Map();
   let paintId = 0;
   const selected = new Set();
   const cachedImages = new Map();
@@ -134,6 +135,28 @@ export function journalMineralMap(main) {
       cachedImages.set(key, img.decode().then(() => img));
     }
     return cachedImages.get(key);
+  }
+
+  async function levelMask(key) {
+    if (decodedMasks.has(key)) return decodedMasks.get(key);
+    maskRequest ??= fetch(assets + 'dunite-masks.json')
+      .then(response => {
+        if (!response.ok) throw new Error('Colour masks unavailable');
+        return response.json();
+      })
+      .catch(error => {
+        maskRequest = null;
+        throw error;
+      });
+    const grids = await maskRequest;
+    if (!decodedMasks.has(key)) {
+      const grid = grids[key];
+      const bytes = atob(grid.labels);
+      const labels = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) labels[i] = bytes.charCodeAt(i);
+      decodedMasks.set(key, labels);
+    }
+    return decodedMasks.get(key);
   }
 
   function button(parent, label, action) {
@@ -179,16 +202,19 @@ export function journalMineralMap(main) {
       return;
     }
     try {
-      const img = await levelImage(level);
+      const [img, labels] = await Promise.all([
+        levelImage(level),
+        view === 'selection' ? levelMask(level) : null,
+      ]);
       if (token !== paintId) return;
-      const {width,height,labels} = masks[level];
+      const {width,height} = img;
       if (map.width !== width || map.height !== height) {
         map.width = width;
         map.height = height;
       }
       const ctx = map.getContext('2d', {willReadFrequently:true});
       ctx.drawImage(img, 0, 0);
-      if (view === 'selection') {
+      if (labels) {
         const active = new Set([...selected].map(name => families.indexOf(name)));
         const pixels = ctx.getImageData(0, 0, width, height);
         for (let i=0; i<labels.length; i++) {
@@ -213,15 +239,7 @@ export function journalMineralMap(main) {
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
-    Promise.all([
-      loadCatalogue(),
-      fetch(assets + 'dunite-masks.json').then(response => {
-        if (!response.ok) throw new Error('Colour masks unavailable');
-        return response.json();
-      }),
-    ]).then(([catalogue, grids]) => {
-      for (const grid of Object.values(grids)) grid.labels = Uint8Array.from(atob(grid.labels), byte => byte.charCodeAt(0));
-      masks = grids;
+    loadCatalogue().then(catalogue => {
       const specimen = catalogue.find(item => item.file === '01.jpg');
       palette.append(groupList(specimen.groups.filter(group => group.swatches.length), swatch => {
         const chip = swatchChip(swatch, true);
