@@ -45,3 +45,22 @@ html body.archive-page[data-atlas-embed=map] #minerals .tr-instrument-grid { gri
   }
   [data-atlas-embed=map] #minerals .tr-instrument-right { grid-area: 2 / 1; border-top: 1px solid #49424f; }
 }
+
+html body.archive-page.tr-atlas-study[data-public-view="minerals"][data-atlas-embed] #minerals {
+  inset: 4px !important; height: auto !important; width: auto !important;
+}
+html body.archive-page.tr-atlas-study[data-atlas-embed] #minerals .tr-instrument-grid {
+  inset: auto; margin: 0; width: 100%; max-width: none; height: 100%;
+}
+[data-atlas-embed=elements] #minerals .tr-element-column { flex-direction: column; }
+[data-atlas-embed=elements] #minerals #atlas-elements { width: 100%; max-width: 100%; min-width: 0; }
+[data-atlas-embed=map] #minerals .tr-map-controls {
+  flex-direction: column; align-items: stretch; gap: 5px; margin: 0; padding: 5px 0 7px;
+}
+[data-atlas-embed=map] #minerals .tr-map-actions {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; border: 0;
+}
+[data-atlas-embed=map] #minerals .tr-map-actions .tr-map-control {
+  display: block; min-width: 0; min-height: 28px; padding: 3px 2px; white-space: normal; text-align: center;
+}
+[data-atlas-embed=map] #minerals .tr-instrument-right { overflow-x: hidden; }

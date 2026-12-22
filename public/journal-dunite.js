@@ -12,7 +12,7 @@ export function journalDunite(main, name) {
   const frame = document.createElement('iframe');
   frame.title = title;
   frame.loading = 'lazy';
-  frame.src = '/mineral-atlas/dunite-study.html?v=1&view=' + name;
+  frame.src = '/mineral-atlas/dunite-study.html?v=2&view=' + name;
   const label = document.createElement('figcaption');
   label.textContent = caption;
   figure.append(frame, label);
