@@ -1,10 +1,8 @@
-import {journalChromatic} from './journal-chromatic.js?v=1';
-
 const captions = {
   emergence: ['Dunite reconstruction', 'Dunite, animated reconstruction'],
   garnet: ['Garnet mica schist reconstruction', 'Garnet mica schist, animated reconstruction'],
   contours: ['Select a mineral micrograph for contour mapping', 'Interpretive contour mapping, a visual experiment from the Thinking Rocks homepage'],
-  chromatic: ['Dunite chromatic map', 'Dunite chromatic map, a moving sample of the micrograph'],
+  chromatic: ['Dunite chromatic map', 'Dunite chromatic map, colours sampled from one area of the micrograph'],
   map: ['Interactive dunite mineral map', 'Dunite, interactive map of possible mineral associations'],
   elements: ['Animated dunite element symbols', 'Olivine in dunite, (Mg,Fe)₂SiO₄'],
 };
@@ -18,9 +16,6 @@ function setScrolling(next) {
   if (next === scrolling) return;
   scrolling = next;
   document.querySelectorAll('.tr-dunite-window iframe[data-painted]').forEach(sendScrollState);
-  document.querySelectorAll('.tr-dunite-embed-chromatic .tr-dunite-window').forEach(frame=>{
-    frame.dispatchEvent(new CustomEvent('diary-scroll', {detail:scrolling}));
-  });
 }
 window.addEventListener('scroll', () => {
   if (!document.querySelector('.tr-dunite-window iframe')) return;
@@ -57,14 +52,29 @@ export function journalDunite(main, name) {
   const [title, caption] = captions[name];
   const figure = document.createElement('figure');
   figure.className = 'tr-dunite-embed tr-dunite-embed-' + (name==='garnet'?'emergence':name);
-  if(scrollReveal)figure.classList.add('tr-dunite-awaiting-scroll');
+  if(scrollReveal && name!=='chromatic')figure.classList.add('tr-dunite-awaiting-scroll');
   const windowFrame = document.createElement('div');
   windowFrame.className = 'tr-dunite-window';
   if (name === 'emergence' || name === 'garnet') {
     const preview = name === 'garnet' ? '11v.webp' : '01.webp';
     windowFrame.style.setProperty('--tr-diary-preview', 'url(/assets/diaries/entry010/micrographs/' + preview + ')');
   }
-  if (name === 'chromatic') journalChromatic(windowFrame, title);
+  if (name === 'chromatic') {
+    const picture = document.createElement('picture');
+    const mobile = document.createElement('source');
+    mobile.media = '(max-width: 620px)';
+    mobile.srcset = '/assets/diaries/entry010/chromatic-mobile.png';
+    const image = document.createElement('img');
+    image.className = 'tr-diary-chromatic';
+    image.src = '/assets/diaries/entry010/chromatic-desktop.png';
+    image.alt = title + ', narrow horizontal colour swatches in columns';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.width = 1200;
+    image.height = 1000;
+    picture.append(mobile, image);
+    windowFrame.append(picture);
+  }
   else {
     const frame = document.createElement('iframe');
     frame.title = title;
@@ -80,6 +90,6 @@ export function journalDunite(main, name) {
   label.textContent = caption;
   figure.append(windowFrame, label);
   main.append(figure);
-  scrollReveal?.observe(figure);
+  if(name!=='chromatic')scrollReveal?.observe(figure);
 }
 

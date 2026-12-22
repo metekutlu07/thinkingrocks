@@ -1,4 +1,4 @@
-import {journalDunite} from './journal-dunite.js?v=6'
+import {journalDunite} from './journal-dunite.js?v=7'
 import {journalMicrographs,journalContourStills} from './journal-micrographs.js?v=2'
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
@@ -169,7 +169,15 @@ function benchmarkTranscripts(main){
   });
 }
 export function journalText(main,body){
-  const isMineralEntry=(body||'').includes('[gallery:atlas-interface]')
+  const input=(body||'').replace(
+    /^\[gallery:atlas-interface\][ \t]*\r?\n\s*([\s\S]*?)^(\[gallery:atlas-(?:emergence|optical)\])/m,
+    (_,intro,reconstruction)=>intro
+      .replace(' I began developing the Mineral Atlas as an experimental instrument for the computational exploration of petrographic images.','')
+      +'[gallery:atlas-contour-study]\n\n[gallery:atlas-interface]\n\n'+reconstruction
+  ).replace(
+    'The chromatic study follows a moving window across the dunite micrograph, sampling its colours as it travels.',
+    'The figure samples the colours in one area of the dunite micrograph.'
+  )
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
 
@@ -177,9 +185,17 @@ export function journalText(main,body){
 
 
       if(part.trim()==='[gallery:atlas-interface]'){journalMedia(main,[{url:'/assets/diaries/entry010/dunite-atlas.jpg',caption:'Dunite, [Mineral Atlas](https://thinkingrocks.net/mineral-atlas) interface by Mete Kutlu'}], 'stacked', {eager:true});continue}
-      if(['[gallery:atlas-optical]','[gallery:atlas-emergence]'].includes(part.trim())){if(isMineralEntry)journalMicrographs(main);journalDunite(main,'emergence');journalDunite(main,'garnet');continue}
+      if(part.trim()==='[gallery:atlas-contour-study]'){
+        journalMicrographs(main)
+        main.append(element('p','In the first experiment, I used changes in colour to trace the outlines of different regions in the micrographs. I then compared the outlines and textures with the reference images to suggest which minerals those regions might contain.','tr-journal-paragraph'))
+        journalDunite(main,'contours')
+        journalContourStills(main)
+        main.append(element('p','This experiment led to the Mineral Atlas. I developed it to explore the relationship between the colours and outlines visible under polarised light and the minerals that might produce them.','tr-journal-paragraph'))
+        continue
+      }
+      if(['[gallery:atlas-optical]','[gallery:atlas-emergence]'].includes(part.trim())){journalDunite(main,'emergence');journalDunite(main,'garnet');continue}
       if(part.trim()==='[gallery:atlas-chromatic]'){journalDunite(main,'chromatic');continue}
-      if(part.trim()==='[gallery:atlas-mineral-map]'){journalDunite(main,'map');journalDunite(main,'contours');journalContourStills(main);continue}
+      if(part.trim()==='[gallery:atlas-mineral-map]'){journalDunite(main,'map');continue}
       if(part.trim()==='[gallery:atlas-elements]'){journalDunite(main,'elements');continue}
       if(part.trim()==='[gallery:ulu-vision-quartz]'){journalMedia(main,[{url:'/assets/diaries/entry009/quartz.jpeg',caption:'Quartz crystal cluster · Specimen photograph'}]);continue}
       if(part.trim()==='[gallery:ulu-vision-micrograph]'){journalMedia(main,[{url:'/assets/diaries/entry009/micrograph.jpeg',caption:'Quartz-bearing rock · Polarized-light micrograph'}]);continue}
@@ -202,7 +218,7 @@ export function journalText(main,body){
       const p=element('p','','tr-journal-paragraph');journalInline(p,part);main.append(p)
     }
   }
-  const input=body||'', blocks=/^\[(transcript|terminal|commentary|quote):([^\]\r\n]{1,140})\][ \t]*\r?\n([\s\S]*?)^\[\/\1\][ \t]*(?:\r?\n|$)/gm
+  const blocks=/^\[(transcript|terminal|commentary|quote):([^\]\r\n]{1,140})\][ \t]*\r?\n([\s\S]*?)^\[\/\1\][ \t]*(?:\r?\n|$)/gm
   let offset=0
   for(const match of input.matchAll(blocks)){
     prose(input.slice(offset,match.index))
