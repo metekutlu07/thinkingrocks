@@ -1,4 +1,6 @@
-import {journalDunite} from './journal-dunite.js?v=9'
+import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=1'
+import {journalContourStudy} from './journal-contour-study.js?v=1'
+import {journalDunite} from './journal-dunite.js?v=10'
 import {journalMicrographs,journalContourStills} from './journal-micrographs.js?v=3'
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
@@ -188,14 +190,14 @@ export function journalText(main,body){
       if(part.trim()==='[gallery:atlas-contour-study]'){
         journalMicrographs(main)
         main.append(element('p','In the first experiment, I used changes in colour to trace the outlines of different regions in the micrographs. I then compared the outlines and textures with the reference images to suggest which minerals those regions might contain.','tr-journal-paragraph'))
-        journalDunite(main,'contours')
+        journalContourStudy(main)
         journalContourStills(main)
         main.append(element('p','This experiment led to the Mineral Atlas. I developed it to explore the relationship between the colours and outlines visible under polarised light and the minerals that might produce them.','tr-journal-paragraph'))
         continue
       }
       if(['[gallery:atlas-optical]','[gallery:atlas-emergence]'].includes(part.trim())){journalDunite(main,'emergence');journalDunite(main,'garnet');continue}
       if(part.trim()==='[gallery:atlas-chromatic]'){journalDunite(main,'chromatic');continue}
-      if(part.trim()==='[gallery:atlas-mineral-map]'){journalDunite(main,'map');continue}
+      if(part.trim()==='[gallery:atlas-mineral-map]'){journalMineralMap(main);continue}
       if(part.trim()==='[gallery:atlas-elements]'){journalDunite(main,'elements');continue}
       if(part.trim()==='[gallery:ulu-vision-quartz]'){journalMedia(main,[{url:'/assets/diaries/entry009/quartz.jpeg',caption:'Quartz crystal cluster · Specimen photograph'}]);continue}
       if(part.trim()==='[gallery:ulu-vision-micrograph]'){journalMedia(main,[{url:'/assets/diaries/entry009/micrograph.jpeg',caption:'Quartz-bearing rock · Polarized-light micrograph'}]);continue}
@@ -241,6 +243,7 @@ export function journalText(main,body){
     offset=match.index+match[0].length
   }
   prose(input.slice(offset))
+  if(input.includes('[gallery:atlas-mineral-map]'))journalMineralReference(main)
 }
 export function revealJournal(node){
   if(!node||matchMedia('(prefers-reduced-motion:reduce)').matches)return

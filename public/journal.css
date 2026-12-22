@@ -676,3 +676,64 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 
 .tr-dunite-window iframe:not([data-painted]),
 .tr-dunite-embed-emergence iframe, .tr-dunite-embed-elements iframe { pointer-events:none; }
+
+.tr-diary-contours-inline select {
+  display:block; margin:0 0 .85rem; max-width:100%; min-height:40px;
+  padding:.42rem 1.8rem .42rem .65rem; border:1px solid #9a949f;
+  border-radius:0; color:#f3f0f5; background:#0b0a0c;
+  font: .9rem/1.4 ui-monospace, monospace;
+}
+.tr-diary-contour-image { position:relative; isolation:isolate; overflow:hidden; width:100%; aspect-ratio:1.55; background:#000; }
+.tr-diary-contour-image > img,.tr-diary-contour-image > canvas { position:absolute; inset:0; width:100%; height:100%; }
+.tr-diary-contour-image > img { object-fit:cover; filter:brightness(.56); }
+.tr-diary-contour-image > canvas { pointer-events:none; }
+.tr-diary-contour-status { display:block; font-size:.8rem; }
+.tr-diary-contour-status:empty { display:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .tr-diary-contour-image[data-ready] > canvas[hidden] { display:block; }
+}
+.tr-mineral-map-stage { border:1px solid #b2adb7; padding:4px; background:#000; }
+.tr-mineral-map-stage img,.tr-mineral-map-stage canvas {
+  display:block; width:100%; height:auto; aspect-ratio:2600 / 1732; object-fit:fill;
+}
+.tr-mineral-map-stage canvas { image-rendering:pixelated; }
+.tr-mineral-map-stage [hidden] { display:none; }
+.tr-mineral-map-guide { margin:1.05rem 0 .7rem; font-size:clamp(1rem,2.4vw,1.2rem); color:#f3f0f5; }
+.tr-mineral-groups { list-style:none; margin:0; padding:0; display:grid; gap:.75rem; }
+.tr-mineral-groups > li { display:grid; grid-template-columns:minmax(8rem, .85fr) minmax(0, 2fr); gap:.45rem 1rem; align-items:start; }
+.tr-mineral-identity { display:grid; gap:.1rem; line-height:1.4; }
+.tr-mineral-formula { color:#c6a9ed; font: .85rem/1.4 ui-monospace,monospace; overflow-wrap:anywhere; }
+.tr-study-swatches { display:flex; flex-wrap:wrap; gap:.35rem; min-width:0; }
+.tr-study-swatch {
+  border:1px solid #514954; display:inline-flex; gap:.35rem; color:#e8e2eb; align-items:center;
+  padding:.28rem .4rem; font: .75rem/1.25 ui-monospace,monospace;
+}
+.tr-study-swatch::before { content:''; display:block; width:12px; height:12px; background:var(--swatch); border:1px solid #807984; }
+.tr-study-swatch small { color:#aaa1af; font:inherit; }
+button.tr-study-swatch { cursor:pointer; padding:4px; min-height:30px; background:#0b090d; }
+button.tr-study-swatch::before { width:25px; height:16px; }
+.tr-mineral-controls { display:grid; gap:.65rem; margin-top:1rem; }
+.tr-mineral-control-group { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+.tr-mineral-control-group > span { margin-right:.25rem; font-size:.96rem; }
+.tr-mineral-control {
+  font: .92rem/1.3 ui-monospace,monospace; padding:.46rem .65rem; min-height:38px;
+  background:#0b0a0c; color:#f2ecf6; border:1px solid #8a7f91; border-radius:0; cursor:pointer;
+}
+.tr-study-swatch[aria-pressed=true],.tr-mineral-control[aria-pressed=true] {
+  border-color:#d0adfa; background:#21182c; color:#eadbff;
+}
+.tr-mineral-control:focus-visible,.tr-study-swatch:focus-visible,.tr-diary-contours-inline select:focus-visible {
+  outline:2px solid #d0adfa; outline-offset:2px;
+}
+.tr-mineral-map-status { color:#bbb0c2; margin:.65rem 0 0; min-height:1.25em; font: .8rem/1.35 ui-monospace,monospace; }
+.tr-mineral-reference { margin:2.4rem 0; }
+.tr-mineral-reference h4 { margin:0 0 .6rem; font-size:1.25rem; }
+.tr-mineral-reference-list { margin-top:.8rem; border:1px solid #564b5d; background:#0b090d; }
+.tr-mineral-reference-list details + details { border-top:1px solid #564b5d; }
+.tr-mineral-reference-list summary { padding:.85rem 1rem; cursor:pointer; }
+.tr-mineral-reference-list details[open] summary { color:#dec7fa; border-bottom:1px solid #332a3a; }
+.tr-mineral-reference-list .tr-mineral-groups { padding:1rem; }
+@media(max-width:620px) {
+  .tr-mineral-groups > li { grid-template-columns:1fr; }
+  .tr-mineral-control { min-height:42px; }
+}

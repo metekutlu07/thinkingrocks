@@ -1,6 +1,6 @@
 import { specimens, formulas } from '/mineral-map.js?v=1';
 // Public overlay derived from the laboratory's colour segmentation and contour renderer.
-export function homepageBasketry(hero,{annotations=false}={}){
+export function homepageBasketry(hero,{annotations=false,labels:showLabels=true,frameInterval=32}={}){
  const c=document.createElement('canvas');c.className='tr-basketry-overlay';c.setAttribute('aria-hidden','true');c.hidden=true;hero.append(c);
  const ctx=c.getContext('2d'),small=document.createElement('canvas'),sctx=small.getContext('2d',{willReadFrequently:true}),base=document.createElement('canvas'),bctx=base.getContext('2d');
  let source=null,right=false,settings={enabled:false},colour='invert',motion='snake',regions=[],selected=[],pixels=null,labels=null,W=64,H=45,elapsed=0,last=null,selectionOffset=0,raf=0,suspended=false;
@@ -47,7 +47,7 @@ function guidedSelection(img,align,w,h,grid,reg,candidates){
 
 let labelJobs=new Map(),fixedLabels=[],labelSource=null,labelSize='',labelStart=0,nextLabel=0,previousLabel=null;
 function queueLabel(points,r,alpha){
- if(!annotations||!points.length||alpha<.15)return;
+ if(!annotations||!showLabels||!points.length||alpha<.15)return;
  const old=labelJobs.get(r.id);
  if(!old||points.length>old.points.length)labelJobs.set(r.id,{r,points});
 }
@@ -254,13 +254,14 @@ function render(){
    }
   }
  });
- paintLabels();
+ if(showLabels)paintLabels();
 }
 function frame(now){
+ if(!hero.isConnected){raf=0;last=null;return}
  if(last===null)last=now;
  if(!suspended&&!hero.hidden&&!document.hidden&&document.body.classList.contains('archive-page'))elapsed+=Math.min(.1,(now-last)/1000);
  last=now;
- if(!document.hidden&&!hero.hidden&&document.body.classList.contains('archive-page')&&settings.enabled&&!suspended&&now-lastPaint>=32){lastPaint=now;updateActive();render()}
+ if(!document.hidden&&!hero.hidden&&document.body.classList.contains('archive-page')&&settings.enabled&&!suspended&&now-lastPaint>=frameInterval){lastPaint=now;updateActive();render()}
  raf=requestAnimationFrame(frame);
 }
 

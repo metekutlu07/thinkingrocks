@@ -1,9 +1,7 @@
 const captions = {
   emergence: ['Dunite reconstruction', 'Dunite, animated reconstruction'],
   garnet: ['Garnet mica schist reconstruction', 'Garnet mica schist, animated reconstruction'],
-  contours: ['Select a mineral micrograph for contour mapping', 'Interpretive contour mapping, a visual experiment from the Thinking Rocks homepage'],
   chromatic: ['Dunite chromatic map', 'Dunite chromatic map, colours sampled from one area of the micrograph'],
-  map: ['Interactive dunite mineral map', 'Dunite, interactive map of possible mineral associations'],
   elements: ['Animated dunite element symbols', 'Olivine in dunite, (Mg,Fe)₂SiO₄'],
 };
 
@@ -37,10 +35,13 @@ function setScrolling(next) {
   if (next === scrolling) return;
   scrolling = next;
   document.querySelectorAll('.tr-dunite-window iframe[src]').forEach(sendScrollState);
+  document.querySelectorAll('.tr-diary-contours-inline').forEach(figure=>{
+    figure.dispatchEvent(new CustomEvent('diary-scroll',{detail:next}));
+  });
   if(!next)loadNextStudy();
 }
 window.addEventListener('scroll', () => {
-  if (!document.querySelector('.tr-dunite-window iframe, .tr-dunite-window [data-study-source]')) return;
+  if (!document.querySelector('.tr-dunite-window iframe, .tr-diary-contours-inline')) return;
   setScrolling(true);
   clearTimeout(scrollQuietTimer);
   scrollQuietTimer = setTimeout(() => setScrolling(false), 130);
@@ -106,7 +107,7 @@ export function journalDunite(main, name) {
     frame.style.minWidth = '100%';
     frame.style.maxWidth = '100%';
     frame.style.opacity = '0';
-    const source = name==='contours' ? '/mineral-atlas/diary-contours/?v=3' : '/mineral-atlas/dunite-study.html?v=10&view=' + (name==='garnet'?'emergence&sample=garnet':name);
+    const source = '/mineral-atlas/dunite-study.html?v=10&view=' + (name==='garnet'?'emergence&sample=garnet':name);
     windowFrame.append(frame);
     frame.addEventListener('load', () => sendScrollState(frame));
     if(nearbyStudies){
