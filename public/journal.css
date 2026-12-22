@@ -624,16 +624,13 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
  #research .tr-diary-mosaic[data-layout="chromatic"] .tr-diary-tile h3{font-size:1.05rem}
 }
 
-.tr-dunite-figure{width:min(100%,36rem);margin:1.15rem auto 1.65rem;min-width:0}
-.tr-dunite-figure canvas{width:100%;height:auto;display:block;background:#0e0d10}
-.tr-dunite-figure figcaption{font-size:.76rem;line-height:1.45;color:var(--muted,#aaa);margin-top:.55rem}
-.tr-dunite-figure:has(.tr-dunite-grid){max-width:19rem}
-.tr-dunite-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:#0e0d10}
-.tr-dunite-grid span{display:grid;place-items:center;aspect-ratio:1;background:#141218;font:500 clamp(.85rem,2.4vw,1.3rem)/1 ui-monospace,monospace}
-.tr-dunite-swatches,.tr-dunite-filters{display:flex;flex-wrap:wrap;gap:.45rem .8rem;align-items:center;margin:.6rem 0 0;padding:0;list-style:none}
-.tr-dunite-swatches li,.tr-dunite-filters button{display:inline-flex;align-items:center;gap:.35rem;font-size:.75rem}
-.tr-dunite-swatches li{color:var(--muted,#aaa)}
-.tr-dunite-swatches span,.tr-dunite-filters span{width:.68rem;height:.68rem;flex:none}
-.tr-dunite-filters button{color:inherit;background:#141218;border:1px solid #49424f;padding:.35rem .5rem;min-height:2rem;cursor:pointer}
-.tr-dunite-filters button[aria-pressed=true]{border-color:#c5a5ef;color:#e3cbff}
-.tr-dunite-filters button:focus-visible{outline:2px solid #c5a5ef;outline-offset:2px}
+.tr-dunite-embed { width:100%; margin:1.15rem auto 1.65rem; }
+.tr-dunite-embed iframe { display:block; width:100%; border:0; background:#000; }
+.tr-dunite-embed figcaption { margin-top:.55rem; font-size:.76rem; line-height:1.45; color:var(--muted,#aaa); }
+.tr-dunite-embed-emergence iframe { height:clamp(265px,64vw,490px); }
+.tr-dunite-embed-chromatic { max-width:245px; }
+.tr-dunite-embed-chromatic iframe { height:430px; }
+.tr-dunite-embed-elements { max-width:520px; }
+.tr-dunite-embed-elements iframe { height:260px; }
+.tr-dunite-embed-map iframe { height:520px; }
+@media(max-width:620px) { .tr-dunite-embed-map iframe { height:740px; } }

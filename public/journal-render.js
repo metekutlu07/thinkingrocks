@@ -1,4 +1,4 @@
-import {journalDunite} from './journal-dunite.js?v=1'
+import {journalDunite} from './journal-dunite.js?v=2'
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
 import {journalIdentityExchanges,journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=3'

@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=90';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from '/mineral-atlas-growth.js?v=91';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=11';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -637,10 +637,22 @@ function createStudy(root){
  }
  return {connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,drawHover,pick,startEntry:replayAnimation,completeEntry:()=>{if(!labels)return;playing=false;showMosaic=!textured;toggle.setAttribute('aria-pressed',String(showMosaic));lastFrame=textureFrame=-1;message(textured?'Original micrograph':'Complete block mosaic');syncButtons()},isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
-const root=document.querySelector('#minerals');installMineralAtlas(root,createStudy(root));
+const root=document.querySelector('#minerals');
+const embeddedViews = ['emergence', 'chromatic', 'map', 'elements'];
+const requestedView = new URLSearchParams(location.search).get('view');
+const embedded = document.body.classList.contains('tr-atlas-study');
+const view = embeddedViews.includes(requestedView) ? requestedView : 'emergence';
+if (embedded) {
+ document.body.dataset.atlasEmbed = view;
+ root.dataset.atlasEmbed = view;
+ root.querySelector('#atlas-specimen').disabled = true;
+ if (view === 'map') root.dataset.analysisTab = 'material';
+ else root.querySelector('#atlas-image').removeAttribute('tabindex');
+}
+installMineralAtlas(root, embedded && (view === 'chromatic' || view === 'elements') ? null : createStudy(root));
 
 // Shared site preferences and soundtrack, without routing to App setup.
-installSoundscape();
+if(!embedded)installSoundscape();
 const menuToggle=document.querySelector('#tr-menu-toggle'),menuPanel=document.querySelector('#tr-menu-panel'),publicMenu=document.querySelector('#tr-public-menu');
 if(menuToggle&&menuPanel){
  const soundButton=document.querySelector('#tr-menu-sound'),languageButton=document.querySelector('#tr-menu-language'),languages=document.querySelector('#tr-menu-languages');
