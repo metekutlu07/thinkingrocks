@@ -1,7 +1,7 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
 import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=26eyes1'
 
-import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=10'
+import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=11'
 import {journalReferences} from './journal-references.js?v=1'
 
 const revisions=new WeakMap();

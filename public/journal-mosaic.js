@@ -1,5 +1,5 @@
 import {element} from './transcript.js?v=messageimages1'
-import {createDiaryOrganism,createDiaryAmbient} from './journal-organisms.js?v=6'
+import {createDiaryOrganism,createDiaryAmbient} from './journal-organisms.js?v=7'
 const num=p=>String(p.entryNumber||0).padStart(3,'0')
 const title=p=>p.title.replace(/^Entry \d+\s*[·:–-]\s*/i,'')
 export const diaryURL=p=>'/appalachian-diaries'+(p?'?entry='+num(p):'')
@@ -7,10 +7,12 @@ function link(label,p,cls){const a=element('a',label,cls);a.href=diaryURL(p);a.d
 export function diaryReturn(){return link('‹ Appalachian Diaries',null,'tr-diary-return')}
 export function diaryNavigation(posts,p){const nav=element('nav','','tr-diary-nav');nav.setAttribute('aria-label','Diary entries');const i=posts.indexOf(p);nav.append(posts[i+1]?link('‹ Entry '+num(posts[i+1]),posts[i+1]):element('span'),link('All entries',null),posts[i-1]?link('Entry '+num(posts[i-1])+' ›',posts[i-1]):element('span'));return nav}
 class DiaryLife extends HTMLElement{
+ static get observedAttributes(){return ["data-variant"]}
+ attributeChangedCallback(name,oldValue,newValue){if(oldValue!==newValue&&this.isConnected&&this.cleanup){this.cleanup();this.connectedCallback()}}
  connectedCallback(){
   if(this.cleanup)return;
   const canvas=element('canvas');this.append(canvas);
-  const number=Number(this.dataset.entry)||1,ambient=this.hasAttribute('data-ambient'),organism=ambient?createDiaryAmbient(Number(this.dataset.ambient),canvas):createDiaryOrganism(number,canvas);
+  const number=Number(this.dataset.entry)||1,ambient=this.hasAttribute('data-ambient'),organism=ambient?createDiaryAmbient(Number(this.dataset.ambient),canvas):createDiaryOrganism(number,canvas,this.dataset.variant||"alphabet");
   const motion=matchMedia('(prefers-reduced-motion: reduce)');let timer,visible=false,raf;
   // Quantize the canvas origin to the actual scrollable background lattice.
   // Native canvas pixels then map one-to-one to whole CSS grid cells.
@@ -35,9 +37,9 @@ class DiaryLife extends HTMLElement{
  disconnectedCallback(){this.cleanup?.()}
 }
 if(!customElements.get('tr-diary-life'))customElements.define('tr-diary-life',DiaryLife)
-function preview(post){
+function preview(post,variant){
  const wrap=element('div','','tr-diary-thumb');wrap.setAttribute('aria-hidden','true');
- const organism=document.createElement('tr-diary-life');organism.dataset.entry=Number(post.entryNumber)||1;
+ const organism=document.createElement('tr-diary-life');organism.dataset.entry=Number(post.entryNumber)||1;organism.dataset.variant=variant;
  wrap.append(organism);return wrap
 }
 function dateLabel(post){
@@ -57,6 +59,7 @@ export function diaryMosaic(posts){
  const controls=element('div','','tr-diary-layout-switch');controls.setAttribute('role','group');controls.setAttribute('aria-label','Diary layout');
  let selected='original';try{const saved=localStorage.getItem('tr-diary-layout');if(modes.some(([id])=>id===saved))selected=saved}catch{}
  const buttons=[];
+ let variant='alphabet';try{if(localStorage.getItem('tr-diary-organisms')==='previous')variant='previous'}catch{}
  const details=element('details','','tr-diary-tuning');
  details.append(element('summary','Layout controls'));
  const panel=element('div','','tr-diary-tuning-panel');
@@ -64,7 +67,7 @@ export function diaryMosaic(posts){
  const fields=[['x','Horizontal gap',0,100,0,36],['y','Vertical gap',16,110,12,76],['title','Title size',12,30,10,22],['cell','Thumbnail size',4,10,3,7],['caption','Animation–title gap',0,64,0,40]];
  let preferences={};try{preferences=JSON.parse(localStorage.getItem('tr-diary-tuning-v1')||'{}')||{}}catch{}
  const mobile=matchMedia('(max-width:680px)');
- const profile=()=>selected+'-'+(mobile.matches?'mobile':'desktop');
+ const profile=()=>(selected==='original'?'original-v2':selected)+'-'+(mobile.matches?'mobile':'desktop');
  const storePrefs=()=>{try{localStorage.setItem('tr-diary-tuning-v1',JSON.stringify(preferences))}catch{}};
  let root,observer,breakpoint=mobile.matches,frame;
  function apply(){
@@ -76,7 +79,8 @@ export function diaryMosaic(posts){
   delete grid.dataset.tunedCaption;
   delete grid.dataset.tunedTitle;delete grid.dataset.tunedX;
   root?.style.removeProperty('--diary-custom-grid');
-  const current=preferences[profile()]||{};
+  const defaults=selected==='original'?(mobile.matches?{x:14,y:30,title:15,cell:5,caption:6}:{x:30,y:36,title:20,cell:7,caption:6}):{};
+  const current={...defaults,...(preferences[profile()]||{})};
   if(Number.isFinite(current.x)){grid.style.columnGap=current.x+'px';grid.dataset.tunedX=''}
   if(Number.isFinite(current.y))grid.style.rowGap=current.y+'px';
   if(Number.isFinite(current.title)){grid.style.setProperty('--diary-title-size',current.title+'px');grid.dataset.tunedTitle=''}
@@ -122,7 +126,17 @@ export function diaryMosaic(posts){
   input.addEventListener('input',()=>{const state=preferences[profile()]||{};state[key]=Number(input.value);preferences[profile()]=state;storePrefs();apply()})
  }
  const reset=element('button','Reset layout','tr-diary-tuning-reset');reset.type='button';
- reset.addEventListener('click',()=>{delete preferences[profile()];storePrefs();apply()});panel.append(reset);details.append(panel);
+ reset.addEventListener('click',()=>{delete preferences[profile()];storePrefs();apply()});
+ const actions=element('div','','tr-diary-tuning-actions'),setLabel=element('label','','tr-diary-set'),setSelect=element('select');
+ setSelect.setAttribute('aria-label','Organism set');
+ for(const [id,label] of [['alphabet','Mineral alphabet'],['previous','Previous set']]){const opt=element('option',label);opt.value=id;setSelect.append(opt)}
+ setSelect.value=variant;
+ setSelect.addEventListener('change',()=>{
+  variant=setSelect.value;
+  try{localStorage.setItem('tr-diary-organisms',variant)}catch{}
+  for(const life of grid.querySelectorAll('tr-diary-life[data-entry]'))if([3,5,7,8,9].includes(Number(life.dataset.entry)))life.dataset.variant=variant;
+ });
+ setLabel.append(element('span','Organisms'),setSelect);actions.append(setLabel,reset);panel.append(actions);details.append(panel);
  function select(mode){
   selected=mode;grid.dataset.layout=mode;
   for(const [id,b] of buttons)b.setAttribute('aria-pressed',String(id===mode));
@@ -141,7 +155,7 @@ export function diaryMosaic(posts){
   const a=link('',p,'tr-diary-tile'),meta=element('div','','tr-diary-tile-number');
   const id=element('span',num(p),'tr-diary-id');id.dataset.number=num(p);id.setAttribute('aria-label','Entry '+num(p));meta.append(id,dateLabel(p));
   const color=['#c2c9dc','#c7a6ee','#e1b572','#83c5ed','#e4a4c4','#efc17d','#bda7ed','#9cd1df','#82d9d2'][(Number(p.entryNumber)-1)%9]||'#c5a5ef';a.style.setProperty('--diary-label-color',color);
-  const label=element('div','','tr-diary-label');label.append(element('h3',title(p)),meta);a.append(preview(p),label);grid.append(a)
+  const label=element('div','','tr-diary-label');label.append(element('h3',title(p)),meta);a.append(preview(p,variant),label);grid.append(a)
  }
- select(selected);return shell
+ select(selected);document.fonts?.ready.then(()=>{if(shell.isConnected)schedule()});return shell
 }

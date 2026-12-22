@@ -56,10 +56,42 @@ function compose(n){
  }
  return [...cells.values()]
 }
-export function createDiaryOrganism(n,canvas){
- const colors=schemes[n]||schemes[n%11+1],seed=compose(n),ctx=canvas.getContext('2d',{alpha:true})
+// The mineral alphabet: compact, independently composed Conway oscillators.
+// Each motif evolves without pinned cells or periodic reinjection.
+const refinedEntries=new Set([3,5,7,8,9]);
+function composeRefined(n){
+ const rot=(x,y,t)=>{for(let i=0;i<t;i++)[x,y]=[-y,x];return[x,y]};
+ const motifs={
+  toad:[[0,0],[1,0],[2,0],[-1,1],[0,1],[1,1]],
+  beacon:[[0,0],[0,1],[1,0],[1,1],[2,2],[2,3],[3,2],[3,3]],
+  tub:[[0,-1],[1,0],[0,1],[-1,0]],
+  blinker:[[-1,0],[0,0],[1,0]]
+ };
+ const motif=(m,x,y,c,t=0,mirror=false)=>motifs[m].map(([a,b])=>{
+  const [u,v]=rot(mirror?-a:a,b,t);return[x+u,y+v,c]
+ });
+ switch(n){
+ case 3: // A three-phase crystalline rosette (the Conway pulsar).
+  return [-6,-1,1,6].flatMap(a=>[-4,-3,-2,2,3,4].flatMap(b=>{
+   const c=Math.abs(a)===6?1:Math.abs(b)===2?3:2;
+   return [[a,b,c],[b,a,c]]
+  }));
+ case 5: // Three stepped wave crests, alternating through adjacent phases.
+  return [-6,0,6].flatMap((x,i)=>motif('toad',x,i===1?-2:1,i+1,1));
+ case 7: // Four angular personalities arranged around a crystalline nucleus.
+  return [0,1,2,3].flatMap(t=>{const [x,y]=rot(0,-6,t);return motif('toad',x,y,[1,2,3,1][t],t)}).concat(motif('tub',0,0,2));
+ case 8: // Four inward-facing memory modules.
+  return [[-5,-5,0],[5,-5,1],[5,5,2],[-5,5,3]].flatMap(([x,y,t])=>motif('beacon',x,y,t%2+1,t));
+ case 9: // Mirror-symmetric optical facets with a gold iris.
+  return [...motif('beacon',-7,-3,1),...motif('beacon',7,-3,1,0,true),...motif('tub',0,0,2),...motif('blinker',0,-4,3),...motif('blinker',0,4,3)];
+ default:return compose(n)
+ }
+}
+export function createDiaryOrganism(n,canvas,variant="alphabet"){
+ const refined=variant==="alphabet"&&refinedEntries.has(n),pure=n===4||refined;
+ const colors=schemes[n]||schemes[n%11+1],seed=refined?composeRefined(n):compose(n),ctx=canvas.getContext('2d',{alpha:true})
  canvas.width=canvas.height=SIZE
- const world=new LithicLife(SIZE,SIZE,{mode:n===4?'conway':'weave',regenerate:false,symmetry:false}).reset({empty:true})
+ const world=new LithicLife(SIZE,SIZE,{mode:pure?'conway':'weave',regenerate:false,symmetry:false}).reset({empty:true})
  // Reintroduce the seed locally, then release it to the full Conway field.
  // No dim cells or clipped growth: every live cell is visible at equal opacity.
  const cycle=19+(n*3)%7,hold=4;
@@ -68,7 +100,7 @@ export function createDiaryOrganism(n,canvas){
    const gen=world.generation;
    for(const [x,y,c] of seed){
      const delay=initial?0:Math.floor(Math.max(Math.abs(x),Math.abs(y))/4);
-     const until=n===4?0:gen+delay+hold;
+     const until=pure?0:gen+delay+hold;
      if(delay)world.pending.push({at:gen+delay,x:x+CENTER,y:y+CENTER,v:c,until});
      else world.put(x+CENTER,y+CENTER,c,until);
    }
@@ -79,11 +111,11 @@ export function createDiaryOrganism(n,canvas){
  };
  reset();paint();return {tick(){
    world.step({seed:false});
-   if(n!==4&&world.generation>=nextSow){
+   if(!pure&&world.generation>=nextSow){
      // Allow dense generations to settle before adding a new seed.
      if(world.live<=100||world.generation>=nextSow+7){sow();nextSow=world.generation+cycle}
    }
-   if(n===4&&!world.live)sow(true);
+   if(pure&&!world.live)sow(true);
    paint();
  },reset(){reset();paint()}}
 }

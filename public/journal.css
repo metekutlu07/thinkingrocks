@@ -571,3 +571,11 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 @media(max-width:680px){
  .tr-diary-tuning-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Mineral alphabet: keep the title dominant, and the lattice adjustable. */
+.tr-diary-mosaic[data-layout="original"] .tr-diary-tile-number{font-size:.78rem}
+.tr-diary-tuning-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.tr-diary-set{display:flex;align-items:center;gap:10px}
+.tr-diary-set select{max-width:100%;font:inherit;color:#e5e0ec;background:#111014;border:1px solid #ffffff30;border-radius:3px;padding:5px 8px;cursor:pointer}
+.tr-diary-set select:focus-visible{outline:2px solid #c5a5ef;outline-offset:2px}
+@media(max-width:680px){.tr-diary-mosaic[data-layout="original"] .tr-diary-tile-number{font-size:.69rem}}
