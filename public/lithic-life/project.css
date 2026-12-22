@@ -64,7 +64,7 @@ html body.archive-page #about .tr-project-heading span {
     margin-bottom:44px;
   }
   html body.archive-page #about .tr-project-scroll {
-    right:19vw;bottom:8vh;gap:10px;
+    left:50%;right:auto;transform:translateX(-50%);bottom:clamp(46px,12dvh,110px);gap:10px;
     font:400 17px/1.35 "Space Grotesk",var(--face,system-ui),sans-serif;
     color:#b7a3ed;
   }
@@ -85,3 +85,4 @@ html body.archive-page #about .tr-project-heading span {
   html body.archive-page #about .tr-project-scroll span {animation:none;}
   html body.archive-page #about .tr-project-ambient {display:none!important;}
 }
+

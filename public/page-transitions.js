@@ -28,6 +28,11 @@
   if(!home||home.classList.contains('tr-weave-ready'))return Promise.resolve();
   return new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);observer.disconnect();resolve()};const observer=new MutationObserver(()=>{if(home.classList.contains('tr-weave-ready'))done()});observer.observe(home,{attributes:true,attributeFilter:['class']});timer=setTimeout(()=>{if(!home.classList.contains('tr-weave-ready')){const bg=home.querySelector('.tr-hero-background');if(bg&&!bg.style.backgroundImage)bg.style.backgroundImage='url("/assets/bg/06.jpg")';home.classList.add('tr-weave-ready')}done()},2600)});
  }
+ function waitDiary(){
+  const archive=document.getElementById('archive');
+  if(!archive||archive.dataset.diaryReady==='true')return Promise.resolve();
+  return new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);observer.disconnect();resolve()};const observer=new MutationObserver(()=>{if(archive.dataset.diaryReady==='true')done()});observer.observe(archive,{attributes:true,attributeFilter:['data-diary-ready']});timer=setTimeout(done,2800)});
+ }
  async function reveal(view,force=false){
   if(!force&&lastView===view&&!busy&&!html.classList.contains('tr-route-boot'))return;
   if(!force&&lastView===view&&html.classList.contains('tr-route-revealing'))return;
@@ -55,6 +60,7 @@
    document.dispatchEvent(new Event('tr-home-reveal-end'));return;
   }
   if(view==='minerals')await finishAtlasLoader();
+  if(view==='research')await waitDiary();
   await frame();if(id!==serial)return;
   html.classList.add('tr-route-body-fade');html.classList.remove('tr-route-boot');audio('in',460);
   await delay(460);if(id!==serial)return;
@@ -118,3 +124,4 @@
  window.addEventListener('pageshow',e=>{if(e.persisted){busy=false;void reveal(document.body.dataset.publicView||lastView||'other',true)}});
  setTimeout(()=>{if(html.classList.contains('tr-route-boot')&&!html.classList.contains('tr-route-revealing')&&!atlasPromise&&!document.querySelector('[data-atlas-restoring]'))void reveal(document.body.dataset.publicView||'other',true)},2500);
 })();
+

@@ -1,7 +1,7 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
 import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=26eyes1'
 
-import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=13'
+import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=14'
 import {journalReferences} from './journal-references.js?v=1'
 
 const revisions=new WeakMap();
@@ -11,6 +11,7 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false}={}
   if(!archive)return;
   const rev=(revisions.get(archive)||0)+1;revisions.set(archive,rev);
   archive.classList.add('tr-journal-feed')
+  if(publicArchive)archive.dataset.diaryReady='false';
   function observe(node,fn){
     if('IntersectionObserver' in window){const obs=new IntersectionObserver(items=>{if(items.some(x=>x.isIntersecting)){obs.disconnect();void fn()}},{rootMargin:'350px'});obs.observe(node)}else void fn()
   }
@@ -27,7 +28,7 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false}={}
     const selected=entry?posts.find(p=>String(p.entryNumber).padStart(3,'0')===entry):null;
     if(publicArchive){
       archive.closest('#research')?.classList.toggle('tr-diary-detail',!!entry);
-      if(!entry){archive.replaceChildren(diaryMosaic(posts));if(!posts.length)archive.append(element('p','No entries available.','tr-diary-empty'));revealJournal(archive);return}
+      if(!entry){archive.replaceChildren(diaryMosaic(posts));if(!posts.length)archive.append(element('p','No entries available.','tr-diary-empty'));return}
       fragment.append(diaryReturn());
       if(!selected){fragment.append(element('p','Entry unavailable.','tr-diary-empty'));archive.replaceChildren(fragment);return}
     }
@@ -68,10 +69,11 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false}={}
     await Promise.all(firstMedia)
     if(rev!==revisions.get(archive))return
     archive.replaceChildren(fragment)
-    revealJournal(archive)
+    if(!publicArchive||!document.documentElement.classList.contains('tr-route-boot'))revealJournal(archive)
     if(focusId){const article=[...archive.querySelectorAll('[data-post-id]')].find(a=>a.dataset.postId===focusId);if(article)article.scrollIntoView({block:'start',behavior:'smooth'})}
     if(!posts.length)archive.append(element('p',journalResult.status==='rejected'&&legacyResult.status==='rejected'?'The journal is temporarily unavailable.':'The first entries will appear here as the research unfolds.','tr-diary-empty'))
     else if(journalResult.status==='rejected'||legacyResult.status==='rejected')archive.append(element('p','Some entries are temporarily unavailable.','tr-diary-empty'))
   }catch{if(rev===revisions.get(archive))archive.replaceChildren(element('p','The journal is temporarily unavailable.','tr-diary-empty'))}
+  finally{if(publicArchive&&rev===revisions.get(archive))archive.dataset.diaryReady='true'}
 }
 
