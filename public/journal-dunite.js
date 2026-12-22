@@ -1,4 +1,4 @@
-import { mountDunite } from './journal-dunite-inline.js?v=1';
+import { mountReconstruction } from './journal-dunite-inline.js?v=2';
 
 const captions = {
   emergence: ['Dunite reconstruction', 'Dunite, animated reconstruction'],
@@ -37,13 +37,13 @@ function setScrolling(next) {
   if (next === scrolling) return;
   scrolling = next;
   document.querySelectorAll('.tr-dunite-window iframe[src]').forEach(sendScrollState);
-  document.querySelectorAll('.tr-diary-contours-inline, .tr-inline-dunite-stage').forEach(figure=>{
+  document.querySelectorAll('.tr-diary-contours-inline, .tr-inline-reconstruction-stage').forEach(figure=>{
     figure.dispatchEvent(new CustomEvent('diary-scroll',{detail:next}));
   });
   if(!next)loadNextStudy();
 }
 window.addEventListener('scroll', () => {
-  if (!document.querySelector('.tr-dunite-window iframe, .tr-diary-contours-inline, .tr-inline-dunite-stage')) return;
+  if (!document.querySelector('.tr-dunite-window iframe, .tr-diary-contours-inline, .tr-inline-reconstruction-stage')) return;
   setScrolling(true);
   clearTimeout(scrollQuietTimer);
   scrollQuietTimer = setTimeout(() => setScrolling(false), 130);
@@ -77,16 +77,14 @@ const scrollReveal = 'IntersectionObserver' in window ? new IntersectionObserver
 export function journalDunite(main, name) {
   const [title, caption] = captions[name];
   const figure = document.createElement('figure');
-  figure.className = 'tr-dunite-embed tr-dunite-embed-' + (name==='garnet'?'emergence':name);
-  if(scrollReveal && (name==='garnet'||name==='elements'))figure.classList.add('tr-dunite-awaiting-scroll');
+  const isReconstruction = name === 'emergence' || name === 'garnet';
+  figure.className = 'tr-dunite-embed tr-dunite-embed-' + (isReconstruction ? 'emergence' : name);
+  if(scrollReveal && name === 'elements')figure.classList.add('tr-dunite-awaiting-scroll');
   const windowFrame = document.createElement('div');
   windowFrame.className = 'tr-dunite-window';
-  if (name === 'garnet') {
-    windowFrame.style.setProperty('--tr-diary-preview', 'url(/assets/diaries/entry010/micrographs/11v.webp)');
-  }
-  if (name === 'emergence') {
-    windowFrame.classList.add('tr-inline-dunite-stage');
-    mountDunite(windowFrame, scrolling);
+  if (isReconstruction) {
+    windowFrame.classList.add('tr-inline-reconstruction-stage');
+    mountReconstruction(windowFrame, name === 'garnet' ? 'garnet' : 'dunite', scrolling);
   } else if (name === 'chromatic') {
     const picture = document.createElement('picture');
     const mobile = document.createElement('source');
@@ -106,12 +104,12 @@ export function journalDunite(main, name) {
   else {
     const frame = document.createElement('iframe');
     frame.title = title;
-    if (name==='garnet'||name==='elements') frame.tabIndex=-1;
+    if (name === 'elements') frame.tabIndex=-1;
     frame.style.width = '1px';
     frame.style.minWidth = '100%';
     frame.style.maxWidth = '100%';
     frame.style.opacity = '0';
-    const source = '/mineral-atlas/dunite-study.html?v=10&view=' + (name==='garnet'?'emergence&sample=garnet':name);
+    const source = '/mineral-atlas/dunite-study.html?v=10&view=' + name;
     windowFrame.append(frame);
     frame.addEventListener('load', () => sendScrollState(frame));
     if(nearbyStudies){
@@ -126,6 +124,6 @@ export function journalDunite(main, name) {
   label.textContent = caption;
   figure.append(windowFrame, label);
   main.append(figure);
-  if(name==='garnet'||name==='elements')scrollReveal?.observe(figure);
+  if(name === 'elements')scrollReveal?.observe(figure);
 }
 

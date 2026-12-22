@@ -1,6 +1,10 @@
 const assetPath = '/assets/diaries/entry010/study/';
 const textureLag = .5;
-let assetsPromise;
+const assetsBySpecimen = new Map();
+const specimens = {
+  dunite: { label: 'Dunite', index: 1, holdTime: 5000, pauseTime: 700 },
+  garnet: { label: 'Garnet mica schist', index: 9, holdTime: 7000, pauseTime: 1250 },
+};
 
 function surface(width, height) {
   const canvas = document.createElement('canvas');
@@ -16,32 +20,35 @@ async function loadImage(path) {
   return img;
 }
 
-function loadAssets() {
-  assetsPromise ??= Promise.all([
-    fetch(assetPath + 'dunite-growth.bin').then(response=>{
-      if(!response.ok)throw new Error('Dunite reconstruction data unavailable');
+function loadAssets(specimen) {
+  const cached = assetsBySpecimen.get(specimen);
+  if (cached) return cached;
+  const assets = Promise.all([
+    fetch(assetPath + specimen + '-growth.bin').then(response=>{
+      if(!response.ok)throw new Error('Reconstruction data unavailable for ' + specimen);
       return response.arrayBuffer();
     }),
-    loadImage('dunite-low.webp'),
-    loadImage('dunite-micrograph.webp'),
+    loadImage(specimen + '-low.webp'),
+    loadImage(specimen + '-micrograph.webp'),
   ]).then(([buffer,mosaic,photo])=>{
     // Header: lattice width, height, end time, milliseconds per unit, reverse tail.
     // Two Float32 arrays follow, for forward and reverse arrival times.
     const [w,h,end,unit,reverseTail]=new Float32Array(buffer,0,5);
     const count=w*h;
-    if(mosaic.width!==w||mosaic.height!==h||buffer.byteLength!==(5+count*2)*4)throw new Error('Dunite lattice size mismatch');
+    if(mosaic.width!==w||mosaic.height!==h||buffer.byteLength!==(5+count*2)*4)throw new Error('Reconstruction lattice size mismatch for ' + specimen);
     const readback=surface(w,h).getContext('2d',{willReadFrequently:true});
     readback.drawImage(mosaic,0,0);
     return {w,h,end,unit,reverseTail,photo, colours:readback.getImageData(0,0,w,h).data,
       arrival:new Float32Array(buffer,20,count), reverse:new Float32Array(buffer,20+count*4,count)};
   }).catch(error=>{
-    assetsPromise=null;
+    assetsBySpecimen.delete(specimen);
     throw error;
   });
-  return assetsPromise;
+  assetsBySpecimen.set(specimen, assets);
+  return assets;
 }
 
-function makeRenderer(output, {w,h,end,unit,reverseTail,photo,colours,arrival,reverse}) {
+function makeRenderer(output, {w,h,end,unit,reverseTail,photo,colours,arrival,reverse}, {index,holdTime,pauseTime}) {
   const ctx=output.getContext('2d',{alpha:false});
   // The Atlas composites growth masks and pixel trails at the lattice resolution.
   const cells=surface(w,h), mask=surface(w,h), texture=surface(1,1);
@@ -56,7 +63,7 @@ function makeRenderer(output, {w,h,end,unit,reverseTail,photo,colours,arrival,re
     k=Math.imul(k^(k>>>16),0x45d9f3b);
     trailMask[i]=(k^(k>>>16))&3;
   }
-  const growthTime=(end+textureLag)*unit-180,holdTime=5000,reverseTime=2500,pauseTime=700;
+  const growthTime=(end+textureLag)*unit-180,reverseTime=2500;
   const duration=growthTime+holdTime+reverseTime+pauseTime;
   const total=end+textureLag;
   let box, mode, age=0, edgeClock=0, edgeTime=0;
@@ -132,7 +139,6 @@ function makeRenderer(output, {w,h,end,unit,reverseTail,photo,colours,arrival,re
   // The same relief field used by the Atlas, kept on a low-resolution canvas.
   const depth=surface(1,1),dc=depth.getContext('2d');
   let edgeKey='',lastDepthDraw=-Infinity,depthBuffer,edgeCells=[],contourKey='',contourPath,lastContourDraw=-Infinity,contourCuts=[[],[]];
-  const index=1;
   function cellIndex(u,v){return Math.min(h-1,Math.max(0,Math.floor(v*h)))*w+Math.min(w-1,Math.max(0,Math.floor(u*w)))}
   function edgeColor(u,v){const i=cellIndex(u,v)*4;return [colours[i],colours[i+1],colours[i+2]]}
   function edgeAge(u,v){
@@ -280,11 +286,13 @@ function makeRenderer(output, {w,h,end,unit,reverseTail,photo,colours,arrival,re
   return {resize,draw};
 }
 
-export function mountDunite(frame, scrolling) {
+export function mountReconstruction(frame, specimen, scrolling) {
+  const settings = specimens[specimen];
   const output=surface(480,345);
-  output.className='tr-inline-dunite-canvas';
+  output.className='tr-inline-reconstruction-canvas';
+  output.dataset.specimen=specimen;
   output.setAttribute('role','img');
-  output.setAttribute('aria-label','Dunite reconstructing from coloured pixels into a micrograph');
+  output.setAttribute('aria-label',settings.label + ' reconstructing from coloured pixels into a micrograph');
   frame.append(output);
   let renderer, ready=false, visible=false, started=false;
   let frameId=0,last=0;
@@ -318,10 +326,10 @@ export function mountDunite(frame, scrolling) {
     started=true;
     const requested=performance.now();
     try{
-      const data=await loadAssets();
+      const data=await loadAssets(specimen);
       if(!frame.isConnected)return;
       const setup=performance.now();
-      renderer=makeRenderer(output,data);
+      renderer=makeRenderer(output,data,settings);
       if(width>0&&height>0)renderer.resize(width,height);
       ready=true;
       output.dataset.setupMs=String(Math.round(performance.now()-setup));
@@ -329,7 +337,7 @@ export function mountDunite(frame, scrolling) {
       update();
     }catch{
       const error=document.createElement('p');
-      error.className='tr-inline-dunite-error';
+      error.className='tr-inline-reconstruction-error';
       error.textContent='The reconstruction could not be loaded.';
       frame.append(error);
     }
