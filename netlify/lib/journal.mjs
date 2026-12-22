@@ -1,3 +1,4 @@
+import {entry015Id,entry015Title,entry015Body} from './entry015.mjs'
 import {entry013Id, entry013Title, entry013Body, entry013OriginalBody, entry013OriginsTitle, entry013OriginsBody, entry013RichBody, entry013SacredBody, entry013FinalSacredBody, entry013ConciseSacredBody, entry013PolishedSacredBody, entry014Id, entry014Title, entry014Body, entry014PolishedBody, entry013FinalTitle, entry014FinalTitle, entry014ExpandedBody, entry014MapEssayBody} from './entry013.mjs'
 import {entry012Id, entry012Title, entry012Body, entry012Images} from './entry012.mjs'
 import {entry011Title,entry011Body,entry011OriginalBody,entry011RevisedBody,entry011ListeningBody,entry011RegionBody,entry011ChoicesBody} from './entry011.mjs'
@@ -206,7 +207,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11],[entry012Title,12],[entry013Title,13],[entry013OriginsTitle,13],[entry014Title,14]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11],[entry012Title,12],[entry013Title,13],[entry013OriginsTitle,13],[entry014Title,14],[entry015Title,15]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -860,4 +861,21 @@ export async function reviseSacredGeography(store) {
     changed=true;
   }
   return changed;
+}
+
+
+export async function publishEntry015(store) {
+  const marker='journal-migrations/mica-road-entry015-v1';
+  const options={type:'json'};
+  if(await store.get(marker,options))return false;
+  const draftKey='journal-drafts/'+entry015Id,publicKey='journal-public/'+entry015Id;
+  const [draft,publication]=await Promise.all([store.get(draftKey,options),store.get(publicKey,options)]);
+  if([draft,publication].some(record=>record&&(record.title!==entry015Title||record.body!==entry015Body)))return false;
+  const now=new Date().toISOString();
+  const entry=draft||{id:entry015Id,title:entry015Title,body:entry015Body,highlights:'',date:'2026-12-22',time:'',location:'',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
+  if(!draft)await store.setJSON(draftKey,entry);
+  if(!publication)await store.setJSON(publicKey,await publicJournalSnapshot(store,entry,now));
+  await refreshJournalMemory(store,entry015Id);
+  await store.setJSON(marker,{id:entry015Id,completedAt:now});
+  return true;
 }

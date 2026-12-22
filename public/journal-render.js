@@ -1,3 +1,4 @@
+import {journalMicaRoad} from './journal-mica-road.js?v=1'
 import {journalCherokeeLands} from './journal-cherokee-lands.js?v=8frontiermaps'
 import {journalSoundStudy} from './journal-sound.js?v=6'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
@@ -183,13 +184,15 @@ export function journalText(main,body){
     'The chromatic study follows a moving window across the dunite micrograph, sampling its colours as it travels.',
     'The figure samples the colours in one area of the dunite micrograph.'
   )
-  const richCherokee=input.includes('[gallery:cherokee-sacred-map]')||input.includes('[gallery:cherokee-parcels]');
+  const richCherokee=input.includes('[gallery:cherokee-sacred-map]')||input.includes('[gallery:cherokee-parcels]')||input.includes('[gallery:mica-network]');
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
 
 
 
 
+      const micaRoad=part.trim().match(/^\[gallery:mica-(network|mineral|garden|serpent|hand|claw|survey|capacitors|sources)\]$/);
+      if(micaRoad){journalMicaRoad(main,micaRoad[1],journalMedia);continue;}
       const cherokeeLands = part.trim().match(/^\[gallery:cherokee-(opening|continental|appeal|homelands|survey|removal|retrospective|timberlake|cession-1777|cary|royce|mooney|finley|cartouche|green-first|green-second|removal-timeline|appeal-annex|town-network|cessions|phoenix|survey-context|bethune|removal-route|indian-territory|mountains|cosmology|timeline|hopewell|sacred-map|judaculla|shining|kuwohi|deep-creek|rivers|kituwah|origins-sources|resource-sources|next|previous|parcels|population)\]$/);
       if (cherokeeLands) {
         journalCherokeeLands(main, cherokeeLands[1], journalMedia);
