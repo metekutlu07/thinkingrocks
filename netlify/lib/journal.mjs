@@ -671,7 +671,7 @@ export async function labelOlivineInEntry010(store) {
 
 
 export async function renameEntry010(store) {
-  const key = 'journal-migrations/atlas-entry010-title-and-scan-v1';
+  const key = 'journal-migrations/atlas-entry010-title-and-scan-v2';
   const id = '20c6f4a8-1493-4f4e-9af0-202612220010';
   const title = 'A Mineral in Pixels';
   const oldTitle = 'Anatomy of a Mineral';
@@ -689,7 +689,7 @@ export async function renameEntry010(store) {
   for (const [storageKey, record] of [[draftKey, draft], [publicKey, publication]]) {
     if (!record || ![oldTitle, title].includes(record.title)) continue;
     const body = record.body.replace(
-      'The figure samples the colours in one area of the dunite micrograph.',
+      /The (?:figure samples the colours in one area of the dunite micrograph|chromatic study follows a moving window across the dunite micrograph, sampling its colours as it travels)\./,
       'The chromatic scan samples colours along a path across the dunite micrograph.'
     );
     if (record.title !== title || body !== record.body) {
