@@ -1,6 +1,6 @@
 import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
 import { createJournalEditor } from './journal-editor.js?v=33diary'
-import { renderJournalFeed } from './journal-feed.js?v=mosaic16'
+import { renderJournalFeed } from './journal-feed.js?v=mosaic17'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
 import { streamReply } from './reply-stream.js'
@@ -27,6 +27,7 @@ let busy = false
 let pendingImages = []
 let pendingDocument=null, recentDocument=null
 let researchMode = false
+let showThinking = false
 
 const mobileStudio = matchMedia('(max-width:820px)');
 createUlu()
@@ -118,14 +119,16 @@ function arrangeSidebarActions(compact){
     if(get('logout').parentElement!==workspaceActions)workspaceActions.append(get('logout'));
   }
 }
-function setResearchMode(value){
-  researchMode=Boolean(value);
+function setResearchMode(value,visible=false){
+  researchMode=Boolean(value);showThinking=researchMode&&visible;
   get('mode-chat').setAttribute('aria-pressed',String(!researchMode));
-  get('mode-research').setAttribute('aria-pressed',String(researchMode));
+  get('mode-research').setAttribute('aria-pressed',String(researchMode&&!showThinking));
+  get('mode-thinking').setAttribute('aria-pressed',String(showThinking));
   get('question').placeholder=researchMode?'Explore with ulu…':'Talk to ulu…';
 }
 get('mode-chat').onclick=()=>{if(!busy&&!voice.recording)setResearchMode(false)};
 get('mode-research').onclick=()=>{if(!busy&&!voice.recording)setResearchMode(true)};
+get('mode-thinking').onclick=()=>{if(!busy&&!voice.recording)setResearchMode(true,true)};
 function isChatView(){return !get('studio').hidden&&!get('notebook-view').hidden&&get('notebook-view').classList.contains('ulu-mode')}
 function isSectionView(){return !get('studio').hidden&&get('notebook-view').hidden}
 function hasStudioSidebar(){return isChatView()||isSectionView()}
@@ -273,8 +276,16 @@ function makeStudioTurn(turn){
   const row=renderTurn(turn);
   const answer=element('div','','transcript tr-ulu-answer');
   row.answer.replaceWith(answer);row.answer=answer;renderMarkdown(answer,turn.answer,turn.diagram===true);
-  const thinking=element('div','','transcript thinking tr-studio-thinking');
-  row.thinking.replaceWith(thinking);row.thinking=thinking;renderMarkdown(thinking,turn.thinking);
+  const thinking=element('pre',turn.thinking,'tr-studio-thinking');
+  row.thinking.replaceWith(thinking);row.thinking=thinking;
+  row.details.classList.add('tr-studio-reasoning');
+  const copy=element('button','Copy reasoning','tr-thinking-copy');
+  copy.type='button';copy.hidden=!turn.thinking;
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(turn.thinking);copy.textContent='Copied';setTimeout(()=>{copy.textContent='Copy reasoning'},1500)}
+    catch{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents(thinking);selection.removeAllRanges();selection.addRange(range)}
+  };
+  row.details.append(copy);row.copyThinking=copy;
   return row;
 }
 
@@ -788,7 +799,7 @@ get('chat').onsubmit = async event => {
   const materialImages=[...sentImages,...(includeNotebook?active.images:[])].slice(0,3)
   const materialNotes=includeNotebook?active.notes:''
   const material=materialImages.length||materialNotes.trim()?{notes:materialNotes,images:materialImages}:undefined
-  const chatMode=!researchMode
+  const chatMode=!researchMode,showReasoning=showThinking
   // Keep the most recent image-bearing turn in the normal eight-turn history.
   // Never send older image payloads alongside a new image or notebook images.
   const history=active.turns.slice(-8)
@@ -818,10 +829,13 @@ get('chat').onsubmit = async event => {
   const dots=element('span','','tr-typing-dots')
   dots.setAttribute('aria-hidden','true')
   for(let i=0;i<3;i++)dots.append(element('i'))
-  typing.append(dots,element('span','ulu is writing','tr-typing-label'))
+  const typingLabel=element('span',showReasoning?'ulu is thinking':'ulu is writing','tr-typing-label');
+  typing.append(dots,typingLabel)
   row.article.insertBefore(typing,row.answer)
   scrollNewMessage()
   chatStatus('')
+  let reasoningFrame=0;
+  const paintReasoning=()=>{reasoningFrame=0;const follow=nearConversationBottom();row.thinking.textContent=turn.thinking;row.copyThinking.hidden=!turn.thinking;if(follow)conversation.scrollTop=conversation.scrollHeight};
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
@@ -829,12 +843,16 @@ get('chat').onsubmit = async event => {
       body: JSON.stringify({
         question, previous, material, documents, sourceIds: [...sourceShelf.keys()],
         findRelated: true, excludeId: active.id,
-        researchMode: !chatMode
+        researchMode: !chatMode, showThinking: showReasoning
       })
     })
     await streamReply(response, delta => {
-      if(delta.reasoning_content)turn.thinking+=delta.reasoning_content
+      if(delta.reasoning_content){
+        const first=!turn.thinking;turn.thinking+=delta.reasoning_content;
+        if(showReasoning){if(first){row.details.hidden=false;row.details.open=true}if(!reasoningFrame)reasoningFrame=requestAnimationFrame(paintReasoning)}
+      }
       if(delta.content){
+        typingLabel.textContent='ulu is writing';
         turn.answer+=delta.content
         if(turn.answer.trim())timing.mark('first text')
       }
@@ -845,9 +863,12 @@ get('chat').onsubmit = async event => {
     const follow=nearConversationBottom()
     typing.remove()
     row.answer.hidden=false
-    row.details.hidden=!turn.thinking
-    row.details.open=Boolean(turn.thinking)&&!isChatView()
-    renderMarkdown(row.thinking,turn.thinking)
+    if(reasoningFrame)cancelAnimationFrame(reasoningFrame);reasoningFrame=0;
+    row.details.hidden=!turn.thinking&&!showReasoning;
+    if(!showReasoning)row.details.open=Boolean(turn.thinking)&&!isChatView();
+    if(showReasoning&&!turn.thinking){row.details.open=true;row.thinking.textContent='The model did not return reasoning for this reply.'}
+    else row.thinking.textContent=turn.thinking;
+    row.copyThinking.hidden=!turn.thinking;
     renderMarkdown(row.answer,turn.answer,turn.diagram)
     row.answer.classList.add('tr-answer-arriving')
     if (!turn.answer.trim()) throw new Error('Ulu returned an empty answer. Try a shorter prompt.')
@@ -884,7 +905,8 @@ get('chat').onsubmit = async event => {
     try { await saveDialogue() } catch(error) { get('save-dialogue').hidden=false;chatStatus('Dialogue not saved: '+error.message) }
   } catch (error) {
     timing.setStatus('reply failed')
-    row.article.remove()
+    if(reasoningFrame)cancelAnimationFrame(reasoningFrame);
+    if(showReasoning&&turn.thinking){typing.remove();row.answer.hidden=true;row.details.hidden=false;paintReasoning()}else row.article.remove();
     get('question').value = draftQuestion; pendingImages=sentImages;pendingDocument=sentDocument;renderPendingImages();resizeQuestion()
     chatStatus(error.message)
   } finally { setBusy(false) }
@@ -967,5 +989,6 @@ if(document.body.dataset.shell==='true'){
   voice.close();narration.pause();
  });
 }
+
 
 

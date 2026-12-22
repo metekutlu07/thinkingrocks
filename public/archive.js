@@ -4,10 +4,12 @@ document.addEventListener('public-access',()=>void startSoundscape());
 
 const publicRoutes={'public-home':'/','about':'/project','research':'/appalachian-diaries','minerals':'/mineral-atlas'};
 const publicViews=Object.keys(publicRoutes);
-let lastDiaryRoute=null;
+let lastDiaryRoute=null,diarySerial=0,diaryAnimation=null;
+function diaryMotion(paused){document.getElementById('research')?.classList.toggle('tr-diary-transitioning',paused);document.dispatchEvent(new Event('tr-diary-motion-change'))}
+function cancelDiaryMotion(){++diarySerial;diaryAnimation?.cancel();diaryAnimation=null;diaryMotion(false)}
 const viewForPath=path=>publicViews.find(id=>publicRoutes[id]===(path.replace(/\/$/,'')||'/'));
 function routeView(){return (publicViews.includes(location.hash.slice(1))?location.hash.slice(1):viewForPath(location.pathname))||'public-home'}
-function publicView(id){if(!publicViews.includes(id))id='public-home';if(id==='public-home'&&document.body.dataset.publicView!==id)window.TRPageTransition?.prepareHome();closePublicMenu();document.querySelector('.tr-wordmark').hidden=id==='public-home';document.body.dataset.publicView=id;for(const name of publicViews){const el=document.getElementById(name);if(!el)continue;el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a').forEach(a=>{if(viewForPath(new URL(a.href,location.href).pathname)===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(id==='research')document.dispatchEvent(new Event('tr-diary-route'));else lastDiaryRoute=null;void window.TRPageTransition?.reveal(id)}
+function publicView(id){if(!publicViews.includes(id))id='public-home';if(id==='research'&&document.body.dataset.publicView===id&&lastDiaryRoute!==null){closePublicMenu();document.dispatchEvent(new Event('tr-diary-route'));void window.TRPageTransition?.reveal(id);return;}if(id==='public-home'&&document.body.dataset.publicView!==id)window.TRPageTransition?.prepareHome();closePublicMenu();document.querySelector('.tr-wordmark').hidden=id==='public-home';document.body.dataset.publicView=id;for(const name of publicViews){const el=document.getElementById(name);if(!el)continue;el.hidden=name!==id;if(name===id)el.scrollTop=0;}document.querySelectorAll('.tr-public-header a').forEach(a=>{if(viewForPath(new URL(a.href,location.href).pathname)===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(id==='research')document.dispatchEvent(new Event('tr-diary-route'));else{lastDiaryRoute=null;cancelDiaryMotion()}void window.TRPageTransition?.reveal(id)}
 function syncPublicRoute(){if(!document.body.classList.contains('archive-page'))return;const id=routeView(),url=new URL(location.href);url.pathname=publicRoutes[id];url.searchParams.delete('scene');url.hash='';if(id==='minerals'){location.replace(url.pathname+url.search);return;}if(url.href!==location.href)history.replaceState(null,'',url.pathname+url.search);publicView(id)}
 document.querySelectorAll('.tr-public-header a,.tr-action,.tr-journal-link,.tr-atlas-link').forEach(a=>{const id=viewForPath(new URL(a.href,location.href).pathname);if(!id||id==='minerals')return;a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();if(location.pathname!==publicRoutes[id]||location.hash||location.search)history.pushState(null,'',publicRoutes[id]);publicView(id)})});
 window.addEventListener('popstate',syncPublicRoute);document.addEventListener('public-access',syncPublicRoute);const menu=document.getElementById('tr-public-menu'),langButton=document.getElementById('tr-menu-language'),soundButton=document.getElementById('tr-menu-sound'),langOptions=document.getElementById('tr-menu-languages');
@@ -79,11 +81,32 @@ document.querySelectorAll('[data-public-lang]').forEach(b=>b.onclick=()=>{localS
 document.addEventListener('pointerdown',e=>{if((!menuPanel.hidden&&!menu.contains(e.target))||(desktopPrefs.open&&!desktopPrefs.contains(e.target)))closePublicMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicMenu()});
 document.addEventListener('public-access',refreshPublicMenu);refreshPublicMenu();
-const refreshJournalFeed=()=>{if(routeView()!=='research')return;const key=new URLSearchParams(location.search).get('entry')||'mosaic';if(key===lastDiaryRoute)return;lastDiaryRoute=key;return renderJournalFeed(document.querySelector('#archive'),{publicArchive:true})};
+const refreshJournalFeed=async()=>{
+ if(routeView()!=='research')return;
+ const key=new URLSearchParams(location.search).get('entry')||'mosaic';
+ if(key===lastDiaryRoute)return;
+ const root=document.getElementById('research'),archive=document.getElementById('archive');
+ const internal=lastDiaryRoute!==null&&!document.documentElement.classList.contains('tr-route-boot');
+ lastDiaryRoute=key;
+ const ticket=++diarySerial;
+ const opacity=Number(getComputedStyle(root).opacity);
+ diaryAnimation?.cancel();diaryAnimation=null;
+ const animate=internal&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof root.animate==='function';
+ if(!internal)return renderJournalFeed(archive,{publicArchive:true});
+ const current=()=>ticket===diarySerial&&routeView()==='research';
+ try{
+  if(animate){diaryMotion(true);diaryAnimation=root.animate([{opacity},{opacity:0}],{duration:140,easing:'ease-in',fill:'both'});await diaryAnimation.finished.catch(()=>{})}
+  if(!current())return;
+  root.scrollTop=0;window.scrollTo({top:0,behavior:'instant'});
+  await renderJournalFeed(archive,{publicArchive:true,transitioned:true});
+  if(!current())return;
+  if(animate){const out=diaryAnimation;diaryAnimation=root.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out',fill:'both'});out?.cancel();await diaryAnimation.finished.catch(()=>{})}
+ }finally{if(ticket===diarySerial){diaryAnimation?.cancel();diaryAnimation=null;diaryMotion(false)}}
+};
 document.addEventListener('tr-diary-route',()=>void refreshJournalFeed());syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { renderJournalFeed } from './journal-feed.js?v=mosaic16'
+import { renderJournalFeed } from './journal-feed.js?v=mosaic17'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";
@@ -275,5 +298,6 @@ previewBackground(bgIndex);
 const legacyAtlas=document.getElementById('minerals');if(legacyAtlas&&!legacyAtlas.hidden){referenceGallery(document.querySelector('#reference-gallery'));void import('/mineral-atlas.js?v=5').then(m=>m.installMineralAtlas(legacyAtlas))}
 
 
-document.querySelector('#archive')?.addEventListener('click',e=>{const a=e.target.closest('a[data-diary-route]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();history.pushState(null,'',a.href);publicView('research');window.scrollTo(0,0)});
+document.querySelector('#archive')?.addEventListener('click',e=>{const a=e.target.closest('a[data-diary-route]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();history.pushState(null,'',a.href);publicView('research')});
+
 

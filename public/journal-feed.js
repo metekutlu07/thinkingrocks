@@ -1,22 +1,36 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
 import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=27diary'
 
-import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=15'
+import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=16'
 import {journalReferences} from './journal-references.js?v=1'
 
 const revisions=new WeakMap();
+let publicData=null,publicDataAt=0,publicDataPending=null;
+const publicPostCache=new Map();
+function journalLists(publicArchive){
+ const load=()=>Promise.allSettled([api('journal-feed'),api('archive')]);
+ if(!publicArchive)return load();
+ if(publicData&&Date.now()-publicDataAt<60000)return Promise.resolve(publicData);
+ if(!publicDataPending)publicDataPending=load().then(results=>{if(results.every(r=>r.status==='fulfilled')){publicData=results;publicDataAt=Date.now();publicPostCache.clear()}return results}).finally(()=>{publicDataPending=null});
+ return publicDataPending;
+}
+function publicPost(path){
+ if(!publicPostCache.has(path)){const pending=api(path).catch(err=>{publicPostCache.delete(path);throw err});publicPostCache.set(path,pending)}
+ return publicPostCache.get(path);
+}
 // Provisional editorial titles, shared by the public mosaic and article view.
 const diaryTitles={2:'The Synthetic Face',4:'Accelerated Thought',5:'Speech Optimization',8:'Memory Architecture',9:'Material Self-Recognition'};
-export async function renderJournalFeed(archive,{focusId,publicArchive=false}={}){
+export async function renderJournalFeed(archive,{focusId,publicArchive=false,transitioned=false}={}){
   if(!archive)return;
   const rev=(revisions.get(archive)||0)+1;revisions.set(archive,rev);
   archive.classList.add('tr-journal-feed')
   if(publicArchive)archive.dataset.diaryReady='false';
+  const entry=publicArchive?new URLSearchParams(location.search).get('entry'):null;
   function observe(node,fn){
     if('IntersectionObserver' in window){const obs=new IntersectionObserver(items=>{if(items.some(x=>x.isIntersecting)){obs.disconnect();void fn()}},{rootMargin:'350px'});obs.observe(node)}else void fn()
   }
   try{
-    const [journalResult,legacyResult]=await Promise.allSettled([api('journal-feed'),api('archive')])
+    const [journalResult,legacyResult]=await journalLists(publicArchive)
     if(rev!==revisions.get(archive))return;
     const fragment=document.createDocumentFragment(),firstMedia=[];
     const journal=journalResult.status==='fulfilled'?journalResult.value:[]
@@ -24,7 +38,6 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false}={}
     const posts=[...journal.map(p=>({...p,editorial:true})),...legacy.filter(p=>!journal.some(j=>j.id===p.id)).map(p=>({...p,date:p.entryDate||p.createdAt.slice(0,10),time:'',editorial:false}))]
     if(publicArchive)for(const p of posts){const revised=diaryTitles[Number(p.entryNumber)];if(revised)p.title=revised}
     posts.sort((a,b)=>(Number(b.entryNumber)||0)-(Number(a.entryNumber)||0)||(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
-    const entry=publicArchive?new URLSearchParams(location.search).get('entry'):null;
     const selected=entry?posts.find(p=>String(p.entryNumber).padStart(3,'0')===entry):null;
     if(publicArchive){
       archive.closest('#research')?.classList.toggle('tr-diary-detail',!!entry);
@@ -39,7 +52,8 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false}={}
       if(post.imageCount||!post.editorial)main.append(media)
       if(post.editorial){journalHighlights(main,post.highlights);journalText(main,post.body)}
       let request
-      const fetchPost=()=>request||(request=api((post.editorial?'journal-feed':'archive')+'?id='+encodeURIComponent(post.id)).catch(err=>{request=null;throw err}))
+      const path=(post.editorial?'journal-feed':'archive')+'?id='+encodeURIComponent(post.id);
+      const fetchPost=()=>request||(request=(publicArchive?publicPost(path):api(path)).catch(err=>{request=null;throw err}))
       if(post.editorial){
         if(post.imageCount){
           const hydrate=async()=>{
@@ -66,14 +80,15 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false}={}
       fragment.append(article)
     }
     if(publicArchive)fragment.append(diaryNavigation(posts,selected));
-    await Promise.all(firstMedia)
+    if(transitioned)await Promise.race([Promise.all(firstMedia),new Promise(resolve=>setTimeout(resolve,130))]);else await Promise.all(firstMedia)
     if(rev!==revisions.get(archive))return
     archive.replaceChildren(fragment)
-    if(!publicArchive||!document.documentElement.classList.contains('tr-route-boot'))revealJournal(archive)
+    if(!publicArchive)revealJournal(archive)
     if(focusId){const article=[...archive.querySelectorAll('[data-post-id]')].find(a=>a.dataset.postId===focusId);if(article)article.scrollIntoView({block:'start',behavior:'smooth'})}
     if(!posts.length)archive.append(element('p',journalResult.status==='rejected'&&legacyResult.status==='rejected'?'The journal is temporarily unavailable.':'The first entries will appear here as the research unfolds.','tr-diary-empty'))
     else if(journalResult.status==='rejected'||legacyResult.status==='rejected')archive.append(element('p','Some entries are temporarily unavailable.','tr-diary-empty'))
   }catch{if(rev===revisions.get(archive))archive.replaceChildren(element('p','The journal is temporarily unavailable.','tr-diary-empty'))}
   finally{if(publicArchive&&rev===revisions.get(archive))archive.dataset.diaryReady='true'}
 }
+
 

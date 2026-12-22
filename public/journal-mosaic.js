@@ -33,10 +33,10 @@ class DiaryLife extends HTMLElement{
   const resize=new ResizeObserver(snap);resize.observe(this);if(root)resize.observe(root);
   snap();document.fonts?.ready.then(()=>{if(this.isConnected)snap()});
   const cadence=ambient?360+Number(this.dataset.ambient)*37:(diaryOrganismSet(this.dataset.variant).cadence?.(number)??(132+(number%7)*7));
-  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden)timer=setInterval(()=>organism.tick(),cadence);else if(motion.matches)organism.reset()};
+  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden&&!root?.classList.contains('tr-diary-transitioning'))timer=setInterval(()=>organism.tick(),cadence);else if(motion.matches)organism.reset()};
   const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});io.observe(this);
-  motion.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);window.addEventListener('diarylayoutchange',snap);
-  this.cleanup=()=>{clearInterval(timer);cancelAnimationFrame(raf);resize.disconnect();io.disconnect();motion.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync);window.removeEventListener('diarylayoutchange',snap);this.replaceChildren();this.cleanup=null}
+  motion.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);document.addEventListener('tr-diary-motion-change',sync);window.addEventListener('diarylayoutchange',snap);
+  this.cleanup=()=>{clearInterval(timer);cancelAnimationFrame(raf);resize.disconnect();io.disconnect();motion.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync);document.removeEventListener('tr-diary-motion-change',sync);window.removeEventListener('diarylayoutchange',snap);this.replaceChildren();this.cleanup=null}
  }
  disconnectedCallback(){this.cleanup?.()}
 }
@@ -172,3 +172,4 @@ export function diaryMosaic(posts){
  }
  select(selected);document.fonts?.ready.then(()=>{if(shell.isConnected)schedule()});return shell
 }
+

@@ -264,7 +264,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
       }
       if (path === '/api/chat' && method === 'POST') {
         if (!env.QWEN_API_KEY || !env.QWEN_BASE_URL) return json({ error: 'Add the Qwen credentials before starting a conversation.' }, 503)
-        const { question, previous = [], material, sourceIds = [], findRelated = true, excludeId, researchMode = false, documents = [] } = await body(request)
+        const { question, previous = [], material, sourceIds = [], findRelated = true, excludeId, researchMode = false, showThinking = false, documents = [] } = await body(request)
         if (typeof question !== 'string' || !question.trim() || question.length > 4000 || !Array.isArray(previous) || previous.length > 8 || !Array.isArray(sourceIds) || sourceIds.length > 3) {
           return json({ error: 'Enter a question of up to 4,000 characters.' }, 400)
         }
@@ -281,7 +281,7 @@ export function createHandler({ env, openStore, upstreamFetch = fetch }) {
         const result = await upstreamFetch(env.QWEN_BASE_URL.replace(/\/$/, '') + '/chat/completions', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + env.QWEN_API_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model, messages, stream: true, enable_thinking: researchMode === true, ...(researchMode === true ? { thinking_budget: 512 } : {}), max_tokens: researchMode === true || diagram ? 1200 : 128, temperature: researchMode === true ? 0.6 : 0.35 }),
+          body: JSON.stringify({ model, messages, stream: true, enable_thinking: researchMode === true, ...(researchMode === true ? { thinking_budget: showThinking === true ? 1024 : 512 } : {}), max_tokens: researchMode === true && showThinking === true ? 2200 : researchMode === true || diagram ? 1200 : 128, temperature: researchMode === true ? 0.6 : 0.35 }),
           signal: AbortSignal.any([request.signal, AbortSignal.timeout(54000)])
         })
         if (!result.ok) {
@@ -460,4 +460,5 @@ export default createHandler({
     return getStore({ name: 'thinking-rocks', consistency: 'strong' })
   }
 })
+
 

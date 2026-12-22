@@ -535,3 +535,14 @@ html body.studio-page .ulu-mode #chat .voice-toolbar{flex-wrap:wrap}
 html body.studio-page .ulu-mode #ulu-replay:not([hidden]){display:inline-flex!important;align-items:center;font-size:.73rem;white-space:nowrap;min-height:34px}
 html body.studio-page .ulu-mode #conversation .read-answer:not([hidden]){display:inline-block!important;color:#cbb6ed}
 html body.studio-page .ulu-mode #voice-autoplay:checked+svg{color:#d5b9ff}
+
+
+/* Raw model reasoning is optional, selectable, and never interpreted as Markdown. */
+.studio-page #conversation article>details.tr-studio-reasoning:not([hidden]){display:block!important;max-width:100%;margin:12px 0}
+.studio-page #conversation article>details.tr-studio-reasoning[hidden]{display:none!important}
+.tr-studio-reasoning summary{cursor:pointer;color:#b9a2df;font-size:.82rem}
+.studio-page #conversation .tr-studio-thinking{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.82rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;color:#c9b9e8;margin:10px 0;user-select:text;max-width:100%}
+.studio-page #conversation .tr-thinking-copy{font:inherit;font-size:.75rem;color:#c9b9e8;background:transparent;border:1px solid #554867;padding:5px 8px;cursor:pointer}
+.studio-page .tr-response-modes{flex-shrink:0}
+.studio-page .tr-response-modes button{white-space:nowrap}
+@media(max-width:480px){.studio-page .tr-response-modes button{padding-inline:6px;font-size:11px}}
