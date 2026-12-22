@@ -674,4 +674,5 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 .tr-contour-stills figure { min-width:0; margin-top:0; }
 .tr-contour-stills img { display:block; width:100%; height:auto; }
 
+.tr-dunite-window iframe:not([data-painted]),
 .tr-dunite-embed-emergence iframe, .tr-dunite-embed-elements iframe { pointer-events:none; }

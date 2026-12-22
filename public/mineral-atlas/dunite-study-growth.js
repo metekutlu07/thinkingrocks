@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from './dunite-study-atlas.js?v=6';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from './dunite-study-atlas.js?v=7';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=11';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -37,17 +37,21 @@ function classifyFine(r,g,b){
 const TEXTURE_LAG=.5;
 // Sample actual optical colours instead of averaging all the shadows and
 // highlights in a family. A robust vividness percentile avoids rare outliers.
-function representativeSwatches(raw,width,height,classifier){
+function* representativeSwatches(raw,width,height,classifier){
  const candidates=families.map(()=>[]),step=Math.max(1,Math.floor(Math.max(width,height)/400));
  for(let y=0;y<height;y+=step)for(let x=0;x<width;x+=step){
+  if(x===0)yield;
   const i=(y*width+x)*4,r=raw[i],g=raw[i+1],b=raw[i+2],id=classifier(r,g,b);
   const max=Math.max(r,g,b),min=Math.min(r,g,b);
   candidates[id].push({rgb:[r,g,b],score:id>=9?max:.72*(max-min)+.28*max});
  }
- return candidates.map((a,id)=>{
-  if(!a.length)return null;
+ const swatches=[];
+ for(const [id,a] of candidates.entries()){
+  yield;
+  if(!a.length){swatches.push(null);continue}
   a.sort((p,q)=>p.score-q.score);
-  if(id>=9)return a[Math.floor((a.length-1)*(id===10?.75:.88))].rgb;
+  yield;
+  if(id>=9){swatches.push(a[Math.floor((a.length-1)*(id===10?.75:.88))].rgb);continue}
   // Among vivid samples, favour the central hue of the named family,
   // so a warm red-pink boundary sample does not label a magenta region.
   const target=[325,120,58,0,30,185,225,275,30][id];
@@ -58,15 +62,17 @@ function representativeSwatches(raw,width,height,classifier){
    const diff=Math.abs(hue-target),angular=Math.min(diff,360-diff),c=angular+.035*(255-p.score);
    if(c<cost){best=p;cost=c}
   }
-  return best.rgb;
- });
+  swatches.push(best.rgb);
+ }
+ return swatches;
 }
-function scheduleGrowth(labels,active,localArrival){
+function* scheduleGrowth(labels,active,localArrival){
  const byFamily=families.map(()=>[]);
  for(let i=0;i<labels.length;i++)byFamily[labels[i]].push(localArrival[i]);
  const starts=new Float32Array(families.length),ends=new Float32Array(families.length);
  let next=0,end=0;
  for(const {id} of active){
+  yield;
   const values=byFamily[id].sort((a,b)=>a-b);
   starts[id]=next;ends[id]=next+values[values.length-1];end=Math.max(end,ends[id]);
   next+=Math.max(.10,values[Math.floor((values.length-1)/2)]);
@@ -96,30 +102,32 @@ function growthField(x,y,scale,seed){
  const q=growthNoise(a,b+1,seed)*(1-sx)+growthNoise(a+1,b+1,seed)*sx;
  return p*(1-sy)+q*sy;
 }
-function identifyChunks(labels,w,h){
+function* identifyChunks(labels,w,h){
  const n=labels.length,ids=new Int32Array(n).fill(-1),components=[],arrival=new Float32Array(n),depth=new Int16Array(n).fill(-1),distance=new Int16Array(n).fill(-1);
  const neighbors=(i,visit,diagonal=true)=>{const x=i%w,y=(i/w)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy||!diagonal&&dx&&dy)continue;const a=x+dx,b=y+dy;if(a>=0&&a<w&&b>=0&&b<h)visit(b*w+a)}};
  for(let i=0;i<n;i++){
+  if((i&255)===0)yield;
   if(ids[i]>=0)continue;const id=components.length,family=labels[i],cells=[i];ids[i]=id;
   let sx=0,sy=0;
-  for(let q=0;q<cells.length;q++){const k=cells[q];sx+=k%w;sy+=(k/w)|0;neighbors(k,j=>{if(ids[j]<0&&labels[j]===family){ids[j]=id;cells.push(j)}})}
+  for(let q=0;q<cells.length;q++){if((q&255)===0)yield;const k=cells[q];sx+=k%w;sy+=(k/w)|0;neighbors(k,j=>{if(ids[j]<0&&labels[j]===family){ids[j]=id;cells.push(j)}})}
   components.push({id,family,cells,cx:sx/cells.length,cy:sy/cells.length,parent:id});
  }
  // Distance to the component boundary, then choose its deepest interior
  // pixel (nearest its centroid on ties). Unlike centroid alone, this stays
  // inside concave, elongated or ring-shaped pieces.
  for(const c of components){
+  yield;
   const frontier=[];
   for(const i of c.cells){
    let count=0;neighbors(i,j=>{if(ids[j]===c.id)count++},false);
    if(count<4){depth[i]=0;frontier.push(i)}
   }
-  for(let q=0;q<frontier.length;q++){const i=frontier[q];neighbors(i,j=>{if(ids[j]===c.id&&depth[j]<0){depth[j]=depth[i]+1;frontier.push(j)}},false)}
+  for(let q=0;q<frontier.length;q++){if((q&255)===0)yield;const i=frontier[q];neighbors(i,j=>{if(ids[j]===c.id&&depth[j]<0){depth[j]=depth[i]+1;frontier.push(j)}},false)}
   let seed=c.cells[0],best=-1,tie=Infinity;
   for(const i of c.cells){const d=depth[i],t=(i%w-c.cx)**2+(((i/w)|0)-c.cy)**2;if(d>best||d===best&&t<tie){seed=i;best=d;tie=t}}
   c.seed=seed;
   const path=[seed];distance[seed]=0;let max=0;
-  for(let q=0;q<path.length;q++){const i=path[q];neighbors(i,j=>{if(ids[j]===c.id&&distance[j]<0){distance[j]=distance[i]+1;max=Math.max(max,distance[j]);path.push(j)}})}
+  for(let q=0;q<path.length;q++){if((q&255)===0)yield;const i=path[q];neighbors(i,j=>{if(ids[j]===c.id&&distance[j]<0){distance[j]=distance[i]+1;max=Math.max(max,distance[j]);path.push(j)}})}
   const size=c.cells.length,delay=size<=4?.72:size<=12?.42:size<=35?.15:0;
   const noiseSeed=c.family*1009+seed, strength=.42+.10*growthNoise(c.family,0,31);
   for(const i of c.cells){
@@ -133,6 +141,7 @@ function identifyChunks(labels,w,h){
   }
  }
  for(const c of components){
+  yield;
   if(c.cells.length>9)continue;
   let nearest=-1,best=Infinity,biggest=0;
   for(const i of c.cells){const x=i%w,y=(i/w)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
@@ -392,13 +401,14 @@ function createStudy(root){
  }
  // The original high-detail optical raster is the authoritative classification
  // for both displays. Associations and percentages are inferred once per sample.
- function buildReference(source,groups){
+ function* buildReference(source,groups){
   const scale=320/Math.max(source.width,source.height),rw=Math.max(1,Math.round(source.width*scale)),rh=Math.max(1,Math.round(source.height*scale));
   const raster=makeCanvas();raster.width=rw;raster.height=rh;
   const rc=raster.getContext('2d',{willReadFrequently:true});rc.imageSmoothingEnabled=true;rc.drawImage(source,0,0,rw,rh);
   const tiles=rc.getImageData(0,0,rw,rh),total=rw*rh,ids=new Uint8Array(total),arrival=new Float32Array(total);
   const stats=families.map(()=>({count:0,sum:[0,0,0],names:new Map()}));
   for(let i=0;i<total;i++){
+   if((i&1023)===0)yield;
    const j=i*4,r=tiles.data[j],g=tiles.data[j+1],b=tiles.data[j+2],id=classifyFine(r,g,b);
    ids[i]=id;arrival[i]=growthNoise(i%rw,(i/rw)|0,id+173);
    const t=stats[id];t.count++;t.sum[0]+=r;t.sum[1]+=g;t.sum[2]+=b;tiles.data[j+3]=255;
@@ -407,15 +417,30 @@ function createStudy(root){
    const x=Math.max(0,Math.min(rw-1,Math.floor(u*rw))),y=Math.max(0,Math.min(rh-1,Math.floor(v*rh))),t=stats[ids[y*rw+x]];
    t.names.set(group.name,(t.names.get(group.name)||0)+1);
   }
-  const swatches=root.dataset.atlasEmbed==='emergence' ? [] : representativeSwatches(
+  const swatches=root.dataset.atlasEmbed==='emergence' ? [] : yield* representativeSwatches(
    source.getContext('2d').getImageData(0,0,source.width,source.height).data,
    source.width,source.height,classifyFine
   );
   return {w:rw,h:rh,total,ids,tiles,arrival,stats,swatches};
  }
- function prepare(source,groups,selection=null,chunkState=null,entryDelay=0){
+ function prepare(...args){
+  for(const _ of prepareSteps(...args)){ /* Synchronous callers already own the current study. */ }
+ }
+ async function prepareSliced(source,groups,entryDelay,waitForIdle){
+  const steps=prepareSteps(source,groups,null,null,entryDelay);
+  let start=performance.now(),longest=0;
+  for(const _ of steps){
+   const elapsed=performance.now()-start;
+   if(elapsed<6)continue;
+   longest=Math.max(longest,elapsed);
+   await waitForIdle();
+   start=performance.now();
+  }
+  root.dataset.studyLongestSliceMs=String(Math.round(Math.max(longest,performance.now()-start)));
+ }
+ function* prepareSteps(source,groups,selection=null,chunkState=null,entryDelay=0){
   resetSelectionGrowth();reverseTime=null;resetDropouts();sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;
-  if(!reference)reference=buildReference(source,groups);
+  if(!reference)reference=yield* buildReference(source,groups);
   const master=reference;
   let localArrival;
   {
@@ -428,6 +453,7 @@ function createStudy(root){
   const local=new Uint8Array(n*3),evidence=new Float32Array(n*families.length);
   const renderStats=families.map(()=>({count:0,sum:[0,0,0]}));
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if((x&15)===0)yield;
    const i=y*w+x,rs=[],gs=[],bs=[],examples=[],votes=new Float32Array(families.length);
    for(let b=0;b<7;b++)for(let a=0;a<7;a++){
     const sx=Math.min(master.w-1,Math.floor((x+(a+.5)/7)*master.w/w)),sy=Math.min(master.h-1,Math.floor((y+(b+.5)/7)*master.h/h)),k=sy*master.w+sx,j=k*4;
@@ -449,6 +475,7 @@ function createStudy(root){
   for(let pass=0;pass<3;pass++){
    const next=labels.slice();
    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if((x&31)===0)yield;
     const i=y*w+x,old=labels[i],votes=new Float32Array(families.length);let total=0;
     for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
      if(!dx&&!dy)continue;const a=x+dx,b=y+dy;if(a<0||a>=w||b<0||b>=h)continue;
@@ -466,8 +493,10 @@ function createStudy(root){
   for(let pass=0;pass<2;pass++){
    const seen=new Uint8Array(n),next=labels.slice();
    for(let seed=0;seed<n;seed++){
+    if((seed&255)===0)yield;
     if(seen[seed])continue;const id=labels[seed],region=[seed],border=new Uint16Array(families.length);let boundary=0;seen[seed]=1;
     for(let q=0;q<region.length;q++){
+     if((q&255)===0)yield;
      const i=region[q],x=i%w,y=Math.floor(i/w);
      for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
       if(a<0||a>=w||b<0||b>=h)continue;const k=b*w+a;
@@ -492,7 +521,7 @@ function createStudy(root){
    }
    if(best>=0){coarseCounts[labels[best]]--;labels[best]=id;coarseCounts[id]++}
   }
-  cluster=identifyChunks(labels,w,h);localArrival=cluster.arrival;
+  cluster=yield* identifyChunks(labels,w,h);localArrival=cluster.arrival;
   for(let i=0;i<n;i++){const t=renderStats[labels[i]];t.count++;for(let c=0;c<3;c++)t.sum[c]+=local[i*3+c]}
   // Solid pixel fills retain block variation but don't expose dark texture holes.
   const averages=renderStats.map(t=>t.sum.map(v=>t.count?v/t.count:0));
@@ -517,7 +546,7 @@ function createStudy(root){
   const n=master.total;
   active=master.stats.map((s,id)=>({s,id})).filter(t=>t.s.count>0);
   const rendered=new Set(labels);
-  schedule=scheduleGrowth(labels,active.filter(({id})=>rendered.has(id)),localArrival);arrivalTime=schedule.times;prepareTrails();
+  schedule=yield* scheduleGrowth(labels,active.filter(({id})=>rendered.has(id)),localArrival);arrivalTime=schedule.times;prepareTrails();
   // Give coincident seed pixels independent sub-unit disappearance times.
   // Reserve about 300 ms for the last discrete blocks, not a full-image fade.
   reverseTail=300/schedule.unit;
@@ -646,7 +675,7 @@ function createStudy(root){
   const age=elapsed-(reverseTime===null?arrivalTime[i]:reverseArrival[i])*schedule.unit;
   return reverseTime!==null&&age>=0?age+1400*Math.max(0,reverseTime)/(schedule.end+TEXTURE_LAG):age;
  }
- return {pauseClock:()=>{growthLast=null},connect:fn=>queue=fn,reset,prepare,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,drawHover,pick,startEntry:replayAnimation,completeEntry:()=>{if(!labels)return;playing=false;showMosaic=!textured;syncButtons();toggle.setAttribute('aria-pressed',String(showMosaic));lastFrame=textureFrame=-1;message(textured?'Original micrograph':'Complete block mosaic');syncButtons()},isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
+ return {pauseClock:()=>{growthLast=null},connect:fn=>queue=fn,reset,prepare,prepareSliced,draw,reverseDraw,resetDropouts,tickDropouts,hover,clearRegion,hoverInfo,drawHover,pick,startEntry:replayAnimation,completeEntry:()=>{if(!labels)return;playing=false;showMosaic=!textured;syncButtons();toggle.setAttribute('aria-pressed',String(showMosaic));lastFrame=textureFrame=-1;message(textured?'Original micrograph':'Complete block mosaic');syncButtons()},isGrowing:()=>playing,edgeColor,edgeAge,hasEdgeTrails:()=>!!schedule&&textured&&!filtering&&!chunkFiltering&&!chunkMode&&(playing||!showMosaic),isFullImage:()=>!playing&&!filtering&&!chunkFiltering&&!chunkMode&&!showMosaic,gridSize:()=>({w:w||128,h:h||128}),suppressRegistered:()=>playing||showMosaic||filtering||chunkMode};
 }
 const root=document.querySelector('#minerals');
 const embeddedViews = ['emergence', 'chromatic', 'map', 'elements'];

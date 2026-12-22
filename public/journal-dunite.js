@@ -106,7 +106,7 @@ export function journalDunite(main, name) {
     frame.style.minWidth = '100%';
     frame.style.maxWidth = '100%';
     frame.style.opacity = '0';
-    const source = name==='contours' ? '/mineral-atlas/diary-contours/?v=3' : '/mineral-atlas/dunite-study.html?v=9&view=' + (name==='garnet'?'emergence&sample=garnet':name);
+    const source = name==='contours' ? '/mineral-atlas/diary-contours/?v=3' : '/mineral-atlas/dunite-study.html?v=10&view=' + (name==='garnet'?'emergence&sample=garnet':name);
     windowFrame.append(frame);
     frame.addEventListener('load', () => sendScrollState(frame));
     if(nearbyStudies){

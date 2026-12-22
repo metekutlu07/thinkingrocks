@@ -55,7 +55,7 @@ export function installMineralAtlas(root,experiment=null){
  const sample=document.createElement('canvas'),sctx=sample.getContext('2d',{willReadFrequently:true});
  const embed = root.dataset.atlasEmbed || '';
  let embedVisible = !('IntersectionObserver' in window);
- let diaryScrolling = false;
+ let diaryScrolling = false, preparingStudy = false;
  let pendingEmergence = embed === 'emergence';
  let reconstructionPhase = 'growth', loopElapsed = 0, loopLast = 0, loopReverse = null;
  const garnetStudy = root.dataset.diarySpecimen === 'garnet';
@@ -68,7 +68,7 @@ export function installMineralAtlas(root,experiment=null){
   experiment?.pauseClock?.();
  };
  const inactive = () => document.hidden || !embedVisible || diaryScrolling;
- function waitForDiaryIdle(){
+ function waitForDiaryIdle(continuation=false){
   return new Promise(resolve=>{
    const attempt=()=>{
     if(diaryScrolling){
@@ -77,7 +77,7 @@ export function installMineralAtlas(root,experiment=null){
     }
     resolve();
    };
-   if(window.requestIdleCallback)requestIdleCallback(attempt,{timeout:350});
+   if(!continuation&&window.requestIdleCallback)requestIdleCallback(attempt,{timeout:350});
    else setTimeout(attempt,0);
   });
  }
@@ -613,7 +613,7 @@ export function installMineralAtlas(root,experiment=null){
  }
  let lastBackground=-Infinity;
  setInterval(()=>{
-  if(inactive()||root.hidden){edgeClockWall=null;return}
+  if(inactive()||root.hidden||preparingStudy){edgeClockWall=null;return}
   if(embed||benchmarkMode==='no-stage'||!rect||swap||frame||entryPending||sampleReveal)return;
   if(inputBusy()){edgeClockWall=null;return}
   const now=performance.now(),speed=desktopOptics.matches?1.8:1;if(now-lastBackground<170/speed)return;lastBackground=now;
@@ -877,7 +877,7 @@ export function installMineralAtlas(root,experiment=null){
    next('growth');
   }
  }
- function render(){if(!pixels||entryPending||swap)return;
+ function render(){if(!pixels||entryPending||swap||preparingStudy)return;
   if(embed&&inactive()&&(embed!=='map'||studyPainted))return;
   const now=performance.now();
   if(embed==='chromatic'){
@@ -940,14 +940,14 @@ export function installMineralAtlas(root,experiment=null){
  function queue(){if(embed&&inactive())return;if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!root.hidden)render()})}
  let pointerFrame=0,readingTimer=0,lastReading=-Infinity,lastSoundReading=-Infinity;
  function readings(){
-  if((embed&&inactive())||!samplingImage||swap||!pixels||entryPending||entryStarted!==null&&!root.classList.contains('tr-atlas-data-ready'))return;
+  if(preparingStudy||(embed&&inactive())||!samplingImage||swap||!pixels||entryPending||entryStarted!==null&&!root.classList.contains('tr-atlas-data-ready'))return;
   const interval=desktopOptics.matches?(auxBusy()?350:180):65;
   if(performance.now()-lastReading<interval){if(!readingTimer)readingTimer=setTimeout(()=>{readingTimer=0;readings()},interval);return}
   lastReading=performance.now();if(desktopOptics.matches){selected=nearest(px,py);if(selected>=0)markerGroup=selected}drawPalette();material();updateHUD();
  }
  function queuePointer(){
   if(!pointerFrame)pointerFrame=requestAnimationFrame(()=>{
-   pointerFrame=0;if((embed&&inactive())||root.hidden||swap||!photo||!rect||!lastPointer)return;
+   pointerFrame=0;if(preparingStudy||(embed&&inactive())||root.hidden||swap||!photo||!rect||!lastPointer)return;
    observePointerFrame(performance.now());const event=lastPointer;lastPointer=null;
    const p=event.leave?null:opticalPoint(event),box=cursorBox||canvas.getBoundingClientRect(),u=p?p.x-box.left:-Infinity,v=p?p.y-box.top:-Infinity;
    const inField=!!p&&u>=0&&u<=rect.w&&v>=0&&v<=rect.h;
@@ -1002,7 +1002,13 @@ export function installMineralAtlas(root,experiment=null){
   const item=catalogue[index],token=++request,img=preloaded||new Image();const headerReady=first&&!skipEntrance?window.TRPageTransition?.atlasReady(sizeEdges):null;const loadingTimer=setTimeout(()=>{if(token===request&&!pixels){root.classList.add('tr-sample-loading');status.textContent='Loading'}},650);root.dataset.specimenFile=item[0];value('#atlas-number',desktopOptics.matches?'IDENTIFICATION':'Mineral sample / '+String(index+1).padStart(3,'0'));setElements('');value('#atlas-name',item[1]);value('#atlas-description',item[2]);
   value('#atlas-credit',item[3]||'Image credit not recorded');value('#atlas-dimensions-note','');$('#atlas-dimensions-note').hidden=true;
   let settled=false;img.onload=async()=>{if(token!==request||settled)return;settled=true;try{if(embed)await waitForDiaryIdle();if(token!==request||!root.isConnected)return;const prepareStarted=performance.now();clearTimeout(loadingTimer);root.classList.remove('tr-sample-loading');photo=img;const k=Math.min(1,(embed==='chromatic'||embed==='elements'?640:embed?1440:desktopOptics.matches?2400:1600)/Math.max(img.naturalWidth,img.naturalHeight));sample.width=Math.max(1,Math.round(img.naturalWidth*k));sample.height=Math.max(1,Math.round(img.naturalHeight*k));sctx.drawImage(img,0,0,sample.width,sample.height);pixels=sctx.getImageData(0,0,sample.width,sample.height).data;
-  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();const entryDelay=entryPending||skipEntrance||pendingEmergence?3600000:0;experiment?.prepare(sample,def(),null,null,entryDelay);if(embed)root.dataset.studyPrepareMs=String(Math.round(performance.now()-prepareStarted));if(skipEntrance)experiment?.completeEntry?.();const calibration=scale(),qualification=calibration?.illustrative?'(illustrative, not measured)':calibration?.approx?'(estimated from print magnification)':'';value('#atlas-dimensions',calibration?'Field of view: '+mm(calibration.width)+' × '+mm(calibration.width*sample.height/sample.width)+' mm':'Physical scale not documented');value('#atlas-dimensions-note',qualification);$('#atlas-dimensions-note').hidden=!qualification;scheduleGeometry();status.textContent='';if(!first&&!reducedMotion.matches)guideInAt=performance.now();if(skipEntrance){render();sizeEdges();render();rememberAtlas();await window.TRPageTransition?.atlasReady(sizeEdges,true);delete root.dataset.atlasRestoring;return}if(first){await headerReady;if(token!==request)return;}if(entryPending){requestAnimationFrame(()=>{if(token!==request)return;entryPending=false;entryStarted=entryLastFrame=performance.now();entryElapsed=0;root.classList.add('tr-atlas-running');queue()})}else{if(first)showHint();render();if(first)rememberAtlas()}}catch(error){console.error('Atlas sample preparation failed',error);photo=null;pixels=null;sampleReveal=false;clearEntry();delete root.dataset.atlasRestoring;status.textContent='Micrograph preparation failed. Select another specimen or reload.';void window.TRPageTransition?.atlasReady(sizeEdges)}};
+  px=Math.floor(sample.width/2);py=Math.floor(sample.height/2);selected=nearest(px,py);markerGroup=selected>=0?selected:0;buildLegend();const entryDelay=entryPending||skipEntrance||pendingEmergence?3600000:0;
+  if(embed&&experiment){
+   preparingStudy=true;
+   try{await experiment.prepareSliced(sample,def(),entryDelay,()=>waitForDiaryIdle(true))}
+   finally{preparingStudy=false}
+  }else experiment?.prepare(sample,def(),null,null,entryDelay);
+  if(embed)root.dataset.studyPrepareMs=String(Math.round(performance.now()-prepareStarted));if(skipEntrance)experiment?.completeEntry?.();const calibration=scale(),qualification=calibration?.illustrative?'(illustrative, not measured)':calibration?.approx?'(estimated from print magnification)':'';value('#atlas-dimensions',calibration?'Field of view: '+mm(calibration.width)+' × '+mm(calibration.width*sample.height/sample.width)+' mm':'Physical scale not documented');value('#atlas-dimensions-note',qualification);$('#atlas-dimensions-note').hidden=!qualification;scheduleGeometry();status.textContent='';if(!first&&!reducedMotion.matches)guideInAt=performance.now();if(skipEntrance){render();sizeEdges();render();rememberAtlas();await window.TRPageTransition?.atlasReady(sizeEdges,true);delete root.dataset.atlasRestoring;return}if(first){await headerReady;if(token!==request)return;}if(entryPending){requestAnimationFrame(()=>{if(token!==request)return;entryPending=false;entryStarted=entryLastFrame=performance.now();entryElapsed=0;root.classList.add('tr-atlas-running');queue()})}else{if(first)showHint();render();if(first)rememberAtlas()}}catch(error){console.error('Atlas sample preparation failed',error);photo=null;pixels=null;sampleReveal=false;clearEntry();delete root.dataset.atlasRestoring;status.textContent='Micrograph preparation failed. Select another specimen or reload.';void window.TRPageTransition?.atlasReady(sizeEdges)}};
   img.onerror=()=>{if(token===request&&!settled){settled=true;clearTimeout(loadingTimer);root.classList.remove('tr-sample-loading');sampleReveal=false;clearEntry();status.textContent='Micrograph unavailable. Select another specimen.';void window.TRPageTransition?.atlasReady(sizeEdges)}};if(preloaded&&img.complete){if(img.naturalWidth)img.onload();else img.onerror()}else if(!preloaded)img.src='/assets/bg/'+item[0];
  }
  function load(n){
