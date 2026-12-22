@@ -2,7 +2,7 @@ import {setAtlasSample,setAtlasPresence,atlasWaveform,atlasSoundStatus} from '/p
 import { specimens, formulas } from '/mineral-map.js?v=1';
 import { createPaletteRenderer } from '/mineral-palette-renderer.js?v=1';
 const catalogue=[
- ['06.jpg','Quartz porphyry','Quartz, alkali feldspar and biotite; phenocrysts in a fine-grained rock.',''],
+ ['06.jpg','Quartz porphyry','Quartz, alkali feldspar and biotite; phenocrysts in a fine-grained rock.','Alfred Pasieka / Science Photo Library'],
  ['01.jpg','Dunite','Olivine with accessory phlogopite, chromite and calcite.',''],
  ['02.jpeg','Garnetiferous mica schist','Garnet-bearing metamorphic rock.','Power and Syred, Science Photo Library'],
  ['03.jpeg','Kink-folded muscovite','Kink folds in lepidoblastic muscovite layers.','Alex Strekeisen petrography collection'],
