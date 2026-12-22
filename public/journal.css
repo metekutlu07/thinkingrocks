@@ -749,14 +749,30 @@ button.tr-study-swatch::before { width:25px; height:16px; }
 }
 
 
-.tr-diary-listening { margin:1.35rem 0 1.65rem; padding:1rem; border:1px solid #736781; background:#0b0a0d; }
-.tr-listening-options { display:flex; flex-wrap:wrap; gap:.45rem; }
-.tr-listening-control { min-height:40px; padding:.45rem .7rem; border:1px solid #8a7f91; background:#000; color:#f1edf5; font:.85rem/1.35 ui-monospace,monospace; cursor:pointer; }
-.tr-listening-control:is(:hover,:focus-visible) { background:#21182c; }
+.tr-diary-listening { margin:1.35rem 0 1.65rem; border-block:1px solid #35303a; padding:.4rem 0 .75rem; }
+.tr-listening-options { display:grid; }
+.tr-sound-track { display:grid; grid-template-columns:42px minmax(0,1fr); align-items:center; gap:.7rem; padding:.55rem .1rem; }
+.tr-sound-track + .tr-sound-track { border-top:1px solid #29252e; }
+.tr-sound-track strong { display:block; font-size:.96rem; font-weight:580; }
+.tr-sound-track.is-playing strong { color:#dec9f6; }
+.tr-sound-track-note { display:block; font-size:.78rem; line-height:1.45; color:#bfb5c8; }
+.tr-listening-control { display:grid; place-items:center; width:42px; height:42px; border:1px solid #776782; border-radius:50%; padding:0; background:#0b0a0d; color:#f1edf5; font:.85rem/1 ui-monospace,monospace; cursor:pointer; }
+.tr-listening-control:is(:hover,:focus-visible), .is-playing .tr-listening-control { background:#271d32; color:#f2dfff; }
 .tr-diary-listening p.tr-listening-status,.tr-diary-listening p.tr-listening-note { margin:.6rem 0 0; font-size:.8rem; color:#c7bdce; }
 .tr-diary-listening p.tr-listening-status:empty { margin:0; }
 .tr-diary-listening audio { display:block; width:100%; margin-top:.6rem; color-scheme:dark; }
 .tr-diary-listening [hidden] { display:none; }
-.tr-diary-listening details { margin-top:.8rem; }
-.tr-diary-listening details .tr-listening-options { margin-top:.55rem; }
+.tr-diary-listening ol.tr-sound-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(.17rem,1.2vw,.55rem); margin:.8rem 0 0; padding:0; list-style:none; }
+.tr-diary-listening .tr-sound-strip li { min-width:0; margin:0; padding:.3rem; text-align:center; text-transform:capitalize; color:#d5cddc; font-size:.77rem; border:1px solid transparent; }
+.tr-diary-listening .tr-sound-strip li[aria-current] { border-color:#d5cddc; background:#17121b; color:#fff; }
+.tr-sound-swatch { display:block; height:1.5rem; border:1px solid #fff3; background:var(--swatch); }
+.tr-sound-strip .tr-sound-swatch { height:clamp(1.7rem,6vw,3.8rem); margin-bottom:.2rem; }
 .tr-listening-wave { display:block; width:100%; height:54px; margin:.6rem 0 0; background:#050407; }
+.tr-sound-mixes { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin-top:.7rem; }
+.tr-sound-mix { min-width:0; border:1px solid #35303a; padding:.65rem .7rem; background:color-mix(in srgb, var(--scene-colour) 9%, #08070a); }
+.tr-sound-mix:has(.is-playing) { border-color:var(--scene-colour); }
+.tr-sound-mix-colour { display:grid; grid-template-columns:1.55rem 1fr; align-items:center; gap:.45rem; text-transform:capitalize; font-size:.79rem; }
+.tr-sound-mix-colour .tr-sound-swatch { width:100%; height:.8rem; }
+.tr-diary-listening .tr-sound-sample-files { margin:0; padding-inline-start:1rem; color:#bfb5c8; font:.72rem/1.45 ui-monospace,monospace; overflow-wrap:anywhere; }
+.tr-diary-listening .tr-sound-sample-files li { margin:.2rem 0; }
+@media(max-width:550px) { .tr-sound-mixes { grid-template-columns:1fr; } }

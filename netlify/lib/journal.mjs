@@ -1,4 +1,4 @@
-import {entry011Title,entry011Body} from './entry011.mjs'
+import {entry011Title,entry011Body,entry011OriginalBody} from './entry011.mjs'
 import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
 import {entry009Body,entry009RevisedBody} from './entry009.mjs'
 import {refreshJournalMemory} from './research-memory.mjs'
@@ -711,12 +711,34 @@ export async function publishEntry011(store) {
   const [draft, publication] = await Promise.all([
     store.get(draftKey, {type:'json'}), store.get(publicKey, {type:'json'}),
   ]);
-  if ([draft, publication].some(record => record && (record.title !== entry011Title || record.body !== entry011Body))) return false;
+  if ([draft, publication].some(record => record && (record.title !== entry011Title || ![entry011OriginalBody, entry011Body].includes(record.body)))) return false;
   const now = new Date().toISOString();
   const entry = draft || {id,title:entry011Title,body:entry011Body,highlights:'',date:'2026-12-22',time:'',location:'',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
   if (!draft) await store.setJSON(draftKey, entry);
   if (!publication) await store.setJSON(publicKey, await publicJournalSnapshot(store, entry, now));
   await refreshJournalMemory(store, id);
   await store.setJSON(key, {id,completedAt:now});
+  return true;
+}
+
+export async function reviseEntry011(store) {
+  const key = 'journal-migrations/ancestral-resonance-entry011-v2';
+  const id = '20c6f4a8-1493-4f4e-9af0-202612220011';
+  if (await store.get(key, {type:'json'})) return false;
+  const draftKey = 'journal-drafts/' + id, publicKey = 'journal-public/' + id;
+  const [draft, publication] = await Promise.all([
+    store.get(draftKey, {type:'json'}), store.get(publicKey, {type:'json'}),
+  ]);
+  if (publication?.title !== entry011Title ||
+      ![entry011OriginalBody, entry011Body].includes(publication.body)) return false;
+
+  const updatedAt = new Date().toISOString();
+  for (const [storageKey, record] of [[draftKey, draft], [publicKey, publication]]) {
+    if (record?.title === entry011Title && record.body === entry011OriginalBody) {
+      await store.setJSON(storageKey, {...record, body:entry011Body, updatedAt});
+    }
+  }
+  await refreshJournalMemory(store, id);
+  await store.setJSON(key, {id,completedAt:updatedAt});
   return true;
 }
