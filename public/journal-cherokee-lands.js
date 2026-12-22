@@ -162,6 +162,7 @@ const siteSources = {
     ['Library of Congress — John Bethune’s 1831 survey','https://www.loc.gov/item/2004633028/'],
     ['Hargrett Rare Book and Manuscript Library — An Appeal of the Cherokees (1830)','https://dlg.usg.edu/record/dlg_zlna_pam005'],
     ['Smithsonian NMAI — Cherokee Removal','https://americanindian.si.edu/nk360/removal-six-nations/cherokee/map.cshtml'],
+    ['Cherokee Nation — Remember the Removal: Our Journey','https://umbraco.cherokee.org/about-the-nation/remember-the-removal/our-journey/'],
     ['Cherokee Nation — citizenship, August 2026','https://www.cherokee.gov/about-the-nation/frequently-asked-questions/common-questions/'],
     ['United Keetoowah Band — history and citizenship','https://www.ukb-nsn.gov/about-us'],
     ['North Carolina Department of Administration — Eastern Band enrollment','https://www.doa.nc.gov/divisions/american-indian-affairs/tribes'],
@@ -219,10 +220,10 @@ const newPlates={
   ],
   "deep-creek": [
     [
-      "https://www.nps.gov/common/uploads/cropped_image/primary/81604C07-939B-9E0D-B38580AA6DB2A580.jpg?width=1600&quality=90&mode=crop",
-      1600,
-      900,
-      "Indian Creek Falls in the Deep Creek area, where water descends over sandstone into a pool. [Emma Oxford, National Park Service](https://www.nps.gov/places/indian-creek-falls.htm). A photograph of the narrative landscape, not of a specific location of Uktena."
+      "https://live.staticflickr.com/4509/38171147162_76130e351f_b.jpg",
+      1024,
+      576,
+      "A waterfall in the Deep Creek area, Great Smoky Mountains, November 2017. [Patrick Mueller, Deep Creek](https://www.flickr.com/photos/pmuellr/38171147162), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)."
     ],
     [
       "/assets/diaries/entry009/quartz.jpeg",

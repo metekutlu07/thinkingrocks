@@ -1,4 +1,4 @@
-import {journalCherokeeLands} from './journal-cherokee-lands.js?v=5sacrededit'
+import {journalCherokeeLands} from './journal-cherokee-lands.js?v=6sacredpolish'
 import {journalSoundStudy} from './journal-sound.js?v=6'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
@@ -183,7 +183,7 @@ export function journalText(main,body){
     'The chromatic study follows a moving window across the dunite micrograph, sampling its colours as it travels.',
     'The figure samples the colours in one area of the dunite micrograph.'
   )
-  const richCherokee=input.includes('**Of the Land**')&&input.includes('[gallery:cherokee-sacred-map]');
+  const richCherokee=input.includes('[gallery:cherokee-sacred-map]')||input.includes('[gallery:cherokee-parcels]');
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
 

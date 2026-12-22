@@ -1,5 +1,5 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=57sacrededit'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=58sacredpolish'
 
 import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=17'
 import {journalReferences} from './journal-references.js?v=1'
