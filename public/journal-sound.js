@@ -442,13 +442,13 @@ function renderMicrograph(main) {
       sampleAt(...cursor);
     } catch { colourName.textContent = 'Region selection is unavailable'; }
   })();
-  function listen() {
-    if (!imageSample || player.isActive(player.status)) return;
+  function listen({allowInitialSample = false} = {}) {
+    if ((!imageSample && !allowInitialSample) || player.isActive(player.status)) return;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
       player.status.textContent = 'Click or tap a region to enable sound.';
       return;
     }
-    send = player.playAtlas(version, player.status, wave, show, imageSample);
+    send = player.playAtlas(version, player.status, wave, show, imageSample || {rgb:colours.violet});
   }
   function point(event) {
     const box = surface.getBoundingClientRect();
@@ -484,7 +484,7 @@ function renderMicrograph(main) {
         version = key;
         for (const [id,button] of scores) button.setAttribute('aria-pressed', String(id === version));
       }
-      listen();
+      listen({allowInitialSample:true});
     });
     player.buttons.append(option);
     return [key,option];
