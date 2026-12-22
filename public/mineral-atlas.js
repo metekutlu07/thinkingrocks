@@ -1,6 +1,6 @@
 import { specimens, formulas } from '/mineral-map.js?v=1';
 const catalogue=[
- ['06.jpg','Quartz porphyry','Quartz, alkali feldspar and biotite; phenocrysts in a fine-grained rock.','×11 at 6 × 6 cm'],
+ ['06.jpg','Quartz porphyry','Quartz, alkali feldspar and biotite; phenocrysts in a fine-grained rock.','Alfred Pasieka / Science Photo Library · ×11 at 6 × 6 cm'],
  ['01.jpg','Dunite, New Zealand','Olivine with accessory phlogopite, chromite and calcite.',''],
  ['02.jpeg','Garnetiferous mica schist','Garnet-bearing metamorphic rock.','Power and Syred / Science Photo Library'],
  ['03.jpeg','Kink-folded muscovite','Kink folds in lepidoblastic muscovite layers.','Alex Strekeisen petrography collection · 2×, field of view 7 mm'],
