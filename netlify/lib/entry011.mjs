@@ -90,7 +90,7 @@ The image carries a record of geological change. Performers, instruments, and st
 
 [gallery:sound-resources]`;
 
-export const entry011Body = `**What a stone remembers**
+export const entry011RegionBody = `**What a stone remembers**
 
 Minerals preserve information in their composition, crystal structures and textures. In a thin section, growth zones, inclusions and deformed grains provide evidence of the pressures, temperatures and chemical conditions under which a rock formed or changed. Processes that unfold over geological time become legible in the arrangement of grains.
 
@@ -135,3 +135,8 @@ Lithic Metamorphosis generates music in real time. Each colour family changes te
 **Recordings and samples**
 
 [gallery:sound-resources]`;
+
+export const entry011Body = entry011RegionBody
+  .replace('**What a stone remembers**\n\n', '')
+  .replaceAll('Playtree', 'Lytic Breath 3')
+  .replaceAll('Lithic Breath', 'Lytic Breath');

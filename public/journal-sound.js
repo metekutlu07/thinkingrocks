@@ -8,17 +8,18 @@ const labPaths = [
   '/sound-lab-v6.js', '/sound-lab-v7.js', '/lithic-breath-v8.js', '/lithic-breath-v9.js', '/lithic-breath-v10.js',
 ];
 const studies = [
-  ['First Breath', 'I', 'Procedural synthesis'],
-  ['Pulse and Drift', 'II', 'Synthesised pulse and shifting harmony'],
-  ['Playtree', 'III', 'Generative composition with white cedar flute'],
-  ['Flute in the Lattice', 'IV', 'Flute over a generative electronic score'],
-  ['Between Phrases', 'V', 'Open-ended study for electronics and flute'],
-  ['Gathering the Ensemble', 'VI', 'Open-ended ensemble study'],
-  ['Ancestral Entrance', 'VII', 'A repeating score in five movements'],
-  ['The Pulse Takes Shape', 'VIII', 'A six-part repeating score'],
-  ['Dialogue in Stone', 'IX', 'A variation on the six-part score'],
-  ['Dissolution and Return', 'X', 'An eight-part repeating score'],
+  'procedural synthesis',
+  'synthesized pulse and shifting harmony',
+  'generative composition with white cedar flute',
+  'flute over a generative electronic score',
+  'open-ended study for electronics and flute',
+  'open-ended ensemble study',
+  'a repeating score in five movements',
+  'a six-part repeating score',
+  'a variation on the six-part score',
+  'an eight-part repeating score',
 ];
+const studyTitle = index => 'Lytic Breath ' + (index + 1);
 const atlasTitles = {early:'Lithic Metamorphosis', current:'Chromatic Voices'};
 const earlyTitles = {orange:'Wood and breath'};
 const earlyTempos = {red:124, orange:112, yellow:148, green:78, cyan:142, blue:54, violet:94, pink:70, white:58, black:45};
@@ -63,6 +64,7 @@ function track(parent, title, description, player, action, colour) {
   copy.append(node('strong', title), node('span', description, 'tr-sound-track-note'));
   row.append(button, copy);
   parent.append(row);
+  return row;
 }
 
 function link(name, url) {
@@ -135,7 +137,7 @@ function controller(main) {
     }).catch(() => fail(status, token));
   }
   async function playLab(index, status) {
-    const [title] = studies[index];
+    const title = studyTitle(index);
     const token = begin(status, title);
     try {
       const engine = await import(labPaths[index]);
@@ -241,13 +243,39 @@ function addClip(parent, title, description, source, player, audio, colour) {
 }
 
 function numberedStudy(player, index) {
-  const [title, number, method] = studies[index];
-  track(player.buttons, title, 'Lithic Breath ' + number + ', ' + method, player,
-    () => player.playLab(index, player.status));
+  track(player.buttons, studyTitle(index), studies[index], player,
+    () => player.playLab(index, player.status)).classList.add('tr-sound-numbered-study');
+}
+
+function paletteStyles(main) {
+  const selector = node('fieldset', '', 'tr-sound-palette-styles');
+  selector.append(node('legend', 'Colour card styles'));
+  const choices = [
+    ['soft-outline', 'Soft outline'],
+    ['weight-and-colour', 'Heavy outline'],
+    ['tinted-surface', 'Muted fill'],
+    ['solid-surface', 'Solid fill'],
+  ];
+  for (const [value, label] of choices) {
+    const item = node('label');
+    const radio = node('input');
+    radio.type = 'radio';
+    radio.name = 'tr-diary-colour-card-style';
+    radio.value = value;
+    radio.checked = value === choices[0][0];
+    radio.addEventListener('change', () => { if (radio.checked) main.dataset.soundPalette = value; });
+    item.append(radio, node('span', label));
+    selector.append(item);
+  }
+  main.dataset.soundPalette = choices[0][0];
+  const recordings = link('Hear the source recordings', '#entry011-source-recordings');
+  recordings.className = 'tr-sound-recordings-link';
+  main.append(selector, recordings);
 }
 
 function renderResources(main) {
   const sources = playerPanel(main, 'Source recordings');
+  sources.panel.id = 'entry011-source-recordings';
   const audio = audioTransport();
   sources.panel.append(audio);
   const fluteRoot = '/assets/cedar-flute/WhiteCedarFlute_';
@@ -272,7 +300,7 @@ function renderResources(main) {
     link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'), '.');
   sources.panel.append(credits);
   const banks = node('p', '', 'tr-listening-note');
-  banks.append('The later Lithic Breath studies also use FreePats ',
+  banks.append('The later Lytic Breath studies also use FreePats ',
     link('FM electric piano','https://freepats.zenvoid.org/ElectricPiano/synthesized-piano.html'), ' and ',
     link('synth pads','https://freepats.zenvoid.org/Synthesizer/synth-pad.html'),
     ', ',
@@ -315,26 +343,26 @@ function renderAtlasPalette(main, version) {
 }
 
 function renderMicrograph(main) {
-  const player = playerPanel(main, 'Listen to garnet mica schist');
+  const player = playerPanel(main, 'Listen to the plagioclase specimen');
   player.status.dataset.probe = 'true';
   const figure = node('figure', '', 'tr-sound-specimen');
   const surface = node('div', '', 'tr-sound-surface');
   surface.tabIndex = 0;
   surface.setAttribute('role','group');
-  surface.setAttribute('aria-label','Garnetiferous mica schist micrograph, use arrow keys to select a region');
+  surface.setAttribute('aria-label','Zoned plagioclase phenocrysts, use arrow keys to select a region');
   const photo = node('img');
-  photo.src = '/assets/bg/02.jpeg';
-  photo.width = 1600;
-  photo.height = 1114;
-  photo.alt = 'Garnetiferous mica schist thin section in polarized light';
+  photo.src = '/assets/bg/07.jpg';
+  photo.width = 3200;
+  photo.height = 2140;
+  photo.alt = 'Zoned plagioclase phenocrysts in polarized light';
   photo.decoding = 'async';
   photo.draggable = false;
   const outline = node('canvas', '', 'tr-sound-region-outline');
   outline.width = 960;
-  outline.height = 668;
+  outline.height = 642;
   outline.setAttribute('aria-hidden','true');
   surface.append(photo, outline);
-  figure.append(surface, node('figcaption', 'Garnetiferous mica schist, Power and Syred, Science Photo Library.'));
+  figure.append(surface, node('figcaption', 'Zoned plagioclase phenocrysts, Mike McNamee, Science Photo Library.'));
   const heading = node('h3', 'Listen to the stone', 'tr-sound-specimen-title');
   const directions = node('p', 'Choose a score, then explore the coloured regions.', 'tr-sound-specimen-instruction');
   const readout = node('div', '', 'tr-sound-probe');
@@ -404,8 +432,8 @@ function renderMicrograph(main) {
   }
   (async () => {
     try {
-      // Export of the Mineral Atlas coarse colour labels and connected regions for specimen 02.
-      const response = await fetch('/assets/diaries/entry011/garnet-mica-regions.bin');
+      // Export of the Mineral Atlas coarse colour labels and connected regions for specimen 07.
+      const response = await fetch('/assets/diaries/entry011/zoned-plagioclase-regions.bin');
       if (!response.ok) throw Error('Map unavailable');
       const data = await response.arrayBuffer();
       const view = new DataView(data);
@@ -463,13 +491,13 @@ export function journalSoundStudy(main, type) {
     return;
   }
   if (type === 'atlas') {
+    paletteStyles(main);
     renderAtlasPalette(main, 'early');
     renderAtlasPalette(main, 'current');
     return;
   }
-  const player = playerPanel(main, 'Other Lithic Breath studies');
+  const player = playerPanel(main, 'Other Lytic Breath studies');
   for (const index of studies.keys()) {
     if (index !== 2) numberedStudy(player, index);
   }
-  player.panel.append(node('p','Studies I–VI are open-ended. VII–X have a repeating form.','tr-listening-note'));
 }

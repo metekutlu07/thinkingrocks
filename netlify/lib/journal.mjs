@@ -1,4 +1,4 @@
-import {entry011Title,entry011Body,entry011OriginalBody,entry011RevisedBody,entry011ListeningBody} from './entry011.mjs'
+import {entry011Title,entry011Body,entry011OriginalBody,entry011RevisedBody,entry011ListeningBody,entry011RegionBody} from './entry011.mjs'
 import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
 import {entry009Body,entry009RevisedBody} from './entry009.mjs'
 import {refreshJournalMemory} from './research-memory.mjs'
@@ -711,7 +711,7 @@ export async function publishEntry011(store) {
   const [draft, publication] = await Promise.all([
     store.get(draftKey, {type:'json'}), store.get(publicKey, {type:'json'}),
   ]);
-  if ([draft, publication].some(record => record && (record.title !== entry011Title || ![entry011OriginalBody, entry011RevisedBody, entry011ListeningBody, entry011Body].includes(record.body)))) return false;
+  if ([draft, publication].some(record => record && (record.title !== entry011Title || ![entry011OriginalBody, entry011RevisedBody, entry011ListeningBody, entry011RegionBody, entry011Body].includes(record.body)))) return false;
   const now = new Date().toISOString();
   const entry = draft || {id,title:entry011Title,body:entry011Body,highlights:'',date:'2026-12-22',time:'',location:'',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
   if (!draft) await store.setJSON(draftKey, entry);
@@ -722,7 +722,7 @@ export async function publishEntry011(store) {
 }
 
 export async function reviseEntry011(store) {
-  const key = 'journal-migrations/ancestral-resonance-entry011-v4';
+  const key = 'journal-migrations/ancestral-resonance-entry011-v5';
   const id = '20c6f4a8-1493-4f4e-9af0-202612220011';
   if (await store.get(key, {type:'json'})) return false;
   const draftKey = 'journal-drafts/' + id, publicKey = 'journal-public/' + id;
@@ -730,11 +730,11 @@ export async function reviseEntry011(store) {
     store.get(draftKey, {type:'json'}), store.get(publicKey, {type:'json'}),
   ]);
   if (publication?.title !== entry011Title ||
-      ![entry011OriginalBody, entry011RevisedBody, entry011ListeningBody, entry011Body].includes(publication.body)) return false;
+      ![entry011OriginalBody, entry011RevisedBody, entry011ListeningBody, entry011RegionBody, entry011Body].includes(publication.body)) return false;
 
   const updatedAt = new Date().toISOString();
   for (const [storageKey, record] of [[draftKey, draft], [publicKey, publication]]) {
-    if (record?.title === entry011Title && [entry011OriginalBody, entry011RevisedBody, entry011ListeningBody].includes(record.body)) {
+    if (record?.title === entry011Title && [entry011OriginalBody, entry011RevisedBody, entry011ListeningBody, entry011RegionBody].includes(record.body)) {
       await store.setJSON(storageKey, {...record, body:entry011Body, updatedAt});
     }
   }
