@@ -1,5 +1,5 @@
 import { renderDiagram, spokenText } from './ulu-diagram.js?v=1'
-import { createJournalEditor } from './journal-editor.js?v=33diary'
+import { createJournalEditor } from './journal-editor.js?v=34diary'
 import { renderJournalFeed } from './journal-feed.js?v=mosaic18'
 import { createUlu } from './ulu.js?v=11'
 import { createNarration } from './narration.js?v=pcm2'
