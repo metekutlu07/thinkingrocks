@@ -101,7 +101,7 @@ export function installMineralAtlas(root,experiment=null){
  // No ancestor SVG filter: mobile WebKit may omit composited canvas/SVG layers.
  const ns='http://www.w3.org/2000/svg',grid=$('.tr-instrument-grid'),screen=root.closest('main');
  let lensRect=null,lensBow=0,lensInterior=0;
- function sizeLens(){const b=screen.getBoundingClientRect();lensRect=b;lensBow=Math.min(24,Math.max(12,Math.min(b.width,b.height)*.044));lensInterior=0}
+ function sizeLens(){const b=screen.getBoundingClientRect();lensRect=b;lensBow=embed ? 0 : Math.min(24,Math.max(12,Math.min(b.width,b.height)*.044));lensInterior=0}
  sizeLens();
  function unproject(x,y){const b=lensRect,u=2*(x-b.left)/b.width-1,v=2*(y-b.top)/b.height-1;const uu=u*u,vv=v*v,k=lensInterior;return [x+lensBow*u*vv*(1+k*(1-vv))*(1+.45*k*(1-uu)),y+lensBow*v*uu*(1+k*(1-uu))*(1+.45*k*(1-vv))]}
  function project(x,y){
@@ -174,7 +174,7 @@ export function installMineralAtlas(root,experiment=null){
   for(const button of root.querySelectorAll('.tr-map-control')){const span=button.querySelector('.tr-optical-text');const name=desktopOptics.matches&&button.dataset.desktopLabel?button.dataset.desktopLabel:button.dataset.mobileLabel;if(span.textContent!==name)span.textContent=name}}
  syncMapLabels();desktopOptics.addEventListener?.('change',()=>{syncMapLabels();scheduleGeometry()});
  const elementGrid=$('#atlas-elements'),elementCanvas=document.createElement('canvas'),elementCtx=elementCanvas.getContext('2d');
- const elementSlots=Array.from({length:96},(_,i)=>({sym:'',opacity:.58+((i*19+7)%10)*.04,color:'#ddd',alpha:0}));
+ const elementSlots=Array.from({length:embed==='elements'?100:96},(_,i)=>({sym:'',opacity:.58+((i*19+7)%10)*.04,color:'#ddd',alpha:0}));
  let elementBox=null,elementPositions=[],elementFont=10,elementRows=32,elementColumns=3;
  const showElements=()=>embed ? embed==='elements' : desktopOptics.matches||mobile.matches;
  if(elementGrid){elementGrid.append(elementCanvas);elementCanvas.className='tr-element-canvas'}
@@ -190,13 +190,13 @@ export function installMineralAtlas(root,experiment=null){
   elementCtx.setTransform(dp,0,0,dp,0,0);
   const compact=mobile.matches;
   elementRows=compact?Math.max(4,Math.min(18,Math.floor(b.height/16.25))):32;
-  elementColumns=embed==='elements' ? (b.width<360 ? 6 : 8) : 3;
-  if(embed==='elements')elementRows=8;
+  elementColumns=embed==='elements' ? 10 : 3;
+  if(embed==='elements')elementRows=10;
   const rowPitch=b.height/elementRows;
   // Mobile: keep three closely grouped columns with breathing room between upright glyphs.
   // Project their centers through the optical curvature, not their individual orientation.
   const colPitch=compact?Math.min(b.width/elementColumns,rowPitch*1.24):b.width/elementColumns;
-  elementFont=embed==='elements'?Math.min(18,rowPitch*.58):compact?Math.max(8,Math.min(12,rowPitch*.67,colPitch*.67)):Math.max(8,Math.min(12,innerWidth*.008));
+  elementFont=embed==='elements'?Math.min(18,rowPitch*.58,colPitch*.63):compact?Math.max(8,Math.min(12,rowPitch*.67,colPitch*.67)):Math.max(8,Math.min(12,innerWidth*.008));
   elementPositions=elementSlots.slice(0,elementRows*elementColumns).map((_,i)=>{const x=b.width/2+((i%elementColumns)-(elementColumns-1)/2)*colPitch,y=rowPitch*(Math.floor(i/elementColumns)+.5),p=localPoint(b,x,y),q=localPoint(b,x+1,y);return [p[0]+pad,p[1]+pad,compact?0:Math.atan2(q[1]-p[1],q[0]-p[0])]});
  }
  function tintElements(){
@@ -332,7 +332,7 @@ export function installMineralAtlas(root,experiment=null){
  const opticalPoint=e=>{if(!stageProjected)return {x:e.clientX,y:e.clientY};const [x,y]=unproject(e.clientX,e.clientY);return {x,y}};
  const benchmarkMode=new URLSearchParams(location.search).get('atlas-benchmark');
  const benchmarkOverlays=benchmarkMode==='no-overlays';
- const paletteRenderer=createPaletteRenderer(palette,{noRGB:benchmarkMode==='no-rgb',noBloom:benchmarkMode==='no-bloom',forceCanvas:benchmarkMode==='canvas'});
+ const paletteRenderer=createPaletteRenderer(palette,{noRGB:Boolean(embed)||benchmarkMode==='no-rgb',noBloom:Boolean(embed)||benchmarkMode==='no-bloom',forceCanvas:benchmarkMode==='canvas'});
  let benchmarkStats=null;
  if(benchmarkOverlays)glass.style.display='none';
  let cellColors=[],bloomCols=0,bloomRows=0,lastOpticalMotion=-Infinity,ignitionStart=0,ignitionElapsed=0,ignitionLast=0,cellDelays=[],lastPaletteDraw=-Infinity;
@@ -612,7 +612,7 @@ export function installMineralAtlas(root,experiment=null){
   const rightAt=p=>Math.min(w-1,edge(Math.min(w-1,g.right-b.left-2.15),p,0));
   const topAt=p=>Math.max(1,edge(p,Math.max(1,g.top-b.top+2.15),1));
   const bottomAt=p=>Math.min(b.height-1,edge(p,Math.min(b.height-1,g.bottom-b.top-2.15),1));
-  const left=portrait?26:42,right=left,top=portrait?42:46,bottom=top;
+  const left=embed?12:portrait?26:42,right=left,top=embed?24:portrait?42:46,bottom=top;
   let h=b.height,iw=0,ih=0,x=0,y=0;
   if(photo){
    // The viewing frame is fixed by CSS, independent of sample and analysis
@@ -680,6 +680,7 @@ export function installMineralAtlas(root,experiment=null){
   }
   if(!entering&&photo&&pixels&&iw>0&&ih>0){if(swap?.phase==='image'){ctx.save();ctx.globalAlpha=Math.min(1,(1-swap.progress)/.12);experiment?.reverseDraw?.(ctx,sample,x,y,iw,ih,swap.progress);ctx.restore()}else (experiment?experiment.draw(ctx,sample,x,y,iw,ih,guideAlpha):ctx.drawImage(sample,x,y,iw,ih));depthActive=swap?.phase==='image'?swap.progress<1:!experiment||experiment.hasEdgeTrails?.();if(depthActive){drawContour(x,y,iw,ih);drawDepth(x,y,iw,ih,w,h)}else depth.hidden=true}else{depthActive=false;depth.hidden=true}
   if(!photo||!pixels||iw<=0||ih<=0)return;
+  if(embed)return;
   // Common physical grid. Major crosses are kept away from ruler labels
   // and the frame boundaries; the calibrated zero remains the image origin.
   const {calibration,unit,totalX,totalY,major,minor}=scaleMetrics();
