@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from './dunite-study-atlas.js?v=3';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from './dunite-study-atlas.js?v=4';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=11';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -653,6 +653,7 @@ const view = embeddedViews.includes(requestedView) ? requestedView : 'emergence'
 if (embedded) {
  document.body.dataset.atlasEmbed = view;
  root.dataset.atlasEmbed = view;
+ if(view==='emergence'&&new URLSearchParams(location.search).get('sample')==='garnet')root.dataset.diarySpecimen='garnet';
  root.querySelector('#atlas-specimen').disabled = true;
  if (view === 'map') root.dataset.analysisTab = 'material';
  else root.querySelector('#atlas-image').removeAttribute('tabindex');

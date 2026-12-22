@@ -648,3 +648,12 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 .tr-dunite-embed-chromatic .tr-dunite-window { aspect-ratio:1.2; }
 .tr-dunite-embed-emergence iframe,
 .tr-dunite-embed-chromatic iframe { position:absolute; inset:0; height:100%; }
+
+.tr-dunite-embed-elements { max-width:none; }
+.tr-dunite-embed-contours iframe { height:440px; }
+@media (max-width:620px) { .tr-dunite-embed-contours iframe { height:310px; } }
+@media (prefers-reduced-motion:no-preference) {
+ .tr-dunite-embed { transition:opacity .42s ease-out; }
+ .tr-dunite-embed.tr-dunite-awaiting-scroll { opacity:0; }
+ .tr-dunite-embed iframe { transition:opacity .32s ease-out; }
+}

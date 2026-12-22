@@ -1,5 +1,7 @@
 const captions = {
   emergence: ['Dunite reconstruction', 'Dunite, animated reconstruction'],
+  garnet: ['Garnet mica schist reconstruction', 'Garnet mica schist, animated reconstruction'],
+  contours: ['Select a mineral micrograph for contour mapping', 'Interpretive contour mapping, a visual experiment from the Thinking Rocks homepage'],
   chromatic: ['Dunite chromatic map', 'Dunite chromatic map, a moving sample of the micrograph'],
   map: ['Interactive dunite mineral map', 'Dunite, interactive map of possible mineral associations'],
   elements: ['Animated dunite element symbols', 'Olivine in dunite, (Mg,Fe)₂SiO₄'],
@@ -17,10 +19,19 @@ window.addEventListener('message', event => {
   frame.style.opacity = '1';
 });
 
+const scrollReveal = 'IntersectionObserver' in window ? new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    scrollReveal.unobserve(entry.target);
+    entry.target.classList.remove('tr-dunite-awaiting-scroll');
+  }
+}, {threshold:.05}) : null;
+
 export function journalDunite(main, name) {
   const [title, caption] = captions[name];
   const figure = document.createElement('figure');
-  figure.className = 'tr-dunite-embed tr-dunite-embed-' + name;
+  figure.className = 'tr-dunite-embed tr-dunite-embed-' + (name==='garnet'?'emergence':name);
+  if(scrollReveal)figure.classList.add('tr-dunite-awaiting-scroll');
   const windowFrame = document.createElement('div');
   windowFrame.className = 'tr-dunite-window';
   const frame = document.createElement('iframe');
@@ -30,10 +41,11 @@ export function journalDunite(main, name) {
   frame.style.minWidth = '100%';
   frame.style.maxWidth = '100%';
   frame.style.opacity = '0';
-  frame.src = '/mineral-atlas/dunite-study.html?v=6&view=' + name;
+  frame.src = name==='contours' ? '/mineral-atlas/diary-contours/' : '/mineral-atlas/dunite-study.html?v=7&view=' + (name==='garnet'?'emergence&sample=garnet':name);
   windowFrame.append(frame);
   const label = document.createElement('figcaption');
   label.textContent = caption;
   figure.append(windowFrame, label);
   main.append(figure);
+  scrollReveal?.observe(figure);
 }

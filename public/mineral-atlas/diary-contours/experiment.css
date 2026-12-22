@@ -1,0 +1,11 @@
+:root { color-scheme: dark; background:#000; color:#eee; }
+body { margin:0; font: 14px/1.4 ui-monospace, monospace; }
+main { width:100%; }
+label { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 12px; }
+select { min-width:0; max-width:100%; padding:6px; background:#141414; color:inherit; border:1px solid #656565; font:inherit; }
+.tr-diary-contours { position:relative; isolation:isolate; overflow:hidden; width:100%; aspect-ratio:1.55; }
+.tr-diary-contours > img,.tr-diary-contours > canvas { position:absolute; inset:0; width:100%; height:100%; }
+.tr-diary-contours > img { object-fit:cover; }
+.tr-diary-contours > .tr-basketry-overlay { z-index:2; pointer-events:none; }
+#specimen-status { margin:0; padding:0 12px 8px; }
+#specimen-status:empty { display:none; }
