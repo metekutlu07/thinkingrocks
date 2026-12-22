@@ -875,3 +875,14 @@ button.tr-study-swatch::before { width:25px; height:16px; }
 .tr-cherokee-judaculla figure:nth-child(2) img{width:auto;max-width:100%;max-height:680px!important;margin:0 auto}
 .tr-cherokee-deep-creek figure:nth-child(2) img{max-height:580px!important;object-fit:contain}
 @media(max-width:600px){.tr-cherokee-cosmology-image{width:100%}.tr-cherokee-section-heading{margin-top:2rem}}
+
+/* Entry 014 visual sequences: uncropped maps, distinct captions and responsive pairs. */
+.tr-journal-media.tr-cherokee-map-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:1.75rem 0 2.25rem;align-items:start}
+.tr-cherokee-map-pair figure>a{display:block}
+.tr-cherokee-map-pair img{width:100%;height:auto;object-fit:contain;object-position:center;background:transparent}
+.tr-journal-media.tr-cherokee-portrait-plate{max-width:570px;margin:1.8rem auto 2.3rem}
+.tr-cherokee-lottery-comparison{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px;margin:1.7rem 0 2.3rem}
+.tr-cherokee-lottery-comparison .tr-journal-media,.tr-cherokee-lottery-comparison .tr-cherokee-figure{margin:0;min-width:0}
+.tr-cherokee-lottery-comparison .tr-cherokee-parcels>div{padding:.85rem .65rem}
+.tr-cherokee-lottery-comparison .tr-cherokee-parcels strong{font-size:clamp(1.05rem,2.4vw,1.65rem)}
+@media(max-width:680px){.tr-journal-media.tr-cherokee-map-pair,.tr-cherokee-lottery-comparison{grid-template-columns:minmax(0,1fr);gap:16px}.tr-cherokee-map-pair{margin:1.5rem 0}.tr-cherokee-lottery-comparison .tr-cherokee-parcels strong{font-size:1.4rem}}

@@ -52,6 +52,18 @@ const plates = {
   ],
 };
 
+// Group comparable maps while keeping the main survey and removal route readable at full width.
+const editorialPlates={
+  'town-network':[plates.opening[0],plates.homelands[0]],
+  'cessions':plates.homelands.slice(1),
+  'phoenix':[['cherokee-phoenix-1828.jpg',818,1024,
+    'The Cherokee Phoenix, April 10, 1828, New Echota. English and Cherokee typography on the front page. [Library of Congress](https://www.loc.gov/item/97512373/), no known restrictions on publication.']],
+  'survey-context':plates.survey.slice(0,2),
+  'bethune':[plates.survey[2]],
+  'removal-route':[plates.removal[0]],
+  'indian-territory':[plates.removal[1]]
+};
+
 export function journalCherokeeLands(main, key, journalMedia) {
   if (extraGallery(main,key,journalMedia)) return;
   if (key === 'appeal') {
@@ -67,9 +79,11 @@ export function journalCherokeeLands(main, key, journalMedia) {
     return;
   }
 
-  const images = plates[key].map(([file, width, height, caption]) =>
+  const images = (editorialPlates[key]||plates[key]).map(([file, width, height, caption]) =>
     ({url: assetRoot + file, width, height, caption}));
   const gallery = journalMedia(main, images);
+  if(['town-network','cessions','survey-context','retrospective'].includes(key))gallery.classList.add('tr-cherokee-map-pair');
+  if(['phoenix','indian-territory'].includes(key))gallery.classList.add('tr-cherokee-portrait-plate');
   for (const [index, image] of [...gallery.querySelectorAll('img')].entries()) {
     const link = document.createElement('a');
     link.href = images[index].url;
@@ -163,11 +177,18 @@ const siteSources = {
     ['Hargrett Rare Book and Manuscript Library — An Appeal of the Cherokees (1830)','https://dlg.usg.edu/record/dlg_zlna_pam005'],
     ['Smithsonian NMAI — Cherokee Removal','https://americanindian.si.edu/nk360/removal-six-nations/cherokee/map.cshtml'],
     ['Cherokee Nation — Remember the Removal: Our Journey','https://umbraco.cherokee.org/about-the-nation/remember-the-removal/our-journey/'],
-    ['Cherokee Nation — citizenship, August 2026','https://www.cherokee.gov/about-the-nation/frequently-asked-questions/common-questions/'],
+    ['Cherokee Nation GeoData Center. (2026, January 9). Cherokee Nation Citizens by State, 2026 [Map].','https://cherokee.org/media/ltbmrjmy/cherokee-citizens-by-state-2026.pdf'],
+    ['U.S. Census Bureau. (2023). 2020 Census detailed race and ethnicity data.','https://www.census.gov/newsroom/press-releases/2023/2020-census-detailed-dhc-file-a.html'],
+    ['Cherokee Nation. (2026). History.','https://www.cherokee.gov/about-the-nation/history'],
+    ['Library of Congress. (n.d.). Cherokee Phoenix (New Echota, Ga.), 1828–1829.','https://www.loc.gov/item/sn83020866/'],
+    ['National Park Service. (2024). Cherokee relations with US government before removal.','https://home.nps.gov/fosm/learn/historyculture/cherokee-relations-with-us-government-before-removal.htm'],
+    ['National Park Service. (n.d.). Transportation during the Cherokee removal, 1837–1839.','https://www.nps.gov/articles/000/introduction-transportation-during-the-cherokee-removal-1837-1839.htm'],
     ['United Keetoowah Band — history and citizenship','https://www.ukb-nsn.gov/about-us'],
     ['North Carolina Department of Administration — Eastern Band enrollment','https://www.doa.nc.gov/divisions/american-indian-affairs/tribes'],
     ['Cherokee Nation Language Department — October 2026','https://language.cherokee.gov/'],
-    ['Eastern Band — Kituwah Mother Town','https://visitcherokeenc.com/blog/discover-kituwah-mound-cherokee-mother-town/']
+    ['Eastern Band — Kituwah Mother Town','https://visitcherokeenc.com/blog/discover-kituwah-mound-cherokee-mother-town/'],
+    ['Bureau of Indian Affairs. (2022). 307-acre fee-to-trust land acquisition for the Eastern Band of Cherokee Indians. Trust Quarterly Newsletter, p. 42.','https://www.bia.gov/sites/default/files/media_document/trust_quarterly_newsletter_issue_6_section508_7_27_2022.pdf#page=42'],
+    ['McKie, S. (2022, May 21). Cherokee Tribes come together to celebrate Kituwah. Cherokee One Feather.','https://theonefeather.com/2022/05/21/cherokee-tribes-come-together-to-celebrate-kituwah/']
   ]
 };
 const commons='https://commons.wikimedia.org/wiki/File:';
@@ -268,10 +289,10 @@ function chronology(main){const f=figure(main,'Approximate regional sequence. Th
  for(const [date,title,desc] of phases){const li=make('li');const content=make('div');content.append(make('strong','',title),make('p','',desc));li.append(make('time','',date),content);rows.append(li)}
  f.prepend(rows);}
 function cosmology(main){const f=figure(main,'Diagram of the elements and sequence of creation in James Mooney’s historical transcription of How the World Was Made (1900). An editorial visualization, not a traditional Cherokee image.');const img=make('img','tr-cherokee-cosmology-image');img.src=assetRoot+'cherokee-cosmology.svg';img.alt='The upper world and rock vault, the island suspended from four cords, mountains shaped by the Great Buzzard, and the water beetle bringing up mud from the primordial waters.';img.width=1000;img.height=690;const a=link('',img.src);a.setAttribute('aria-label','Open the full-size cosmology diagram');a.append(img);f.prepend(a);}
-function parcels(main){const f=figure(main,'Area comparison, not a historical survey drawing. Georgia Archives: 1832 land and gold lotteries. Grid units each represent 40 acres; farm lots had four times the area of gold lots.');
+function parcels(main,journalMedia){const row=make('div','tr-cherokee-lottery-comparison');main.append(row);const [file,width,height,caption]=plates.survey[3];const plate=journalMedia(row,[{url:assetRoot+file,width,height,caption}]);const pic=plate.querySelector('img');const full=link('',pic.src);full.setAttribute('aria-label','Open full-size survey cartouche');pic.replaceWith(full);full.append(pic);const f=figure(row,'Area comparison, not a historical survey drawing. Georgia Archives: 1832 land and gold lotteries. Grid units each represent 40 acres; farm lots had four times the area of gold lots.');
  const g=make('div','tr-cherokee-parcels');for(const [name,value,count] of [['Farm lot','160 acres',4],['Gold lot','40 acres',1]]){const card=make('div');const visual=make('div','tr-cherokee-parcel-grid');for(let i=0;i<4;i++){const square=make('span',i<count?'filled':'');visual.append(square)}card.append(make('strong','',value),make('p','',name),visual);g.append(card)}f.prepend(g);}
-function population(main){const f=figure(main,'Approximate enrollment figures from tribal and North Carolina government sources available December 2026. Definitions and reporting dates differ.');
- const g=make('div','tr-cherokee-population');for(const [number,nation,place] of [['450,000+','Cherokee Nation','Oklahoma'],['16,000+','Eastern Band of Cherokee Indians','North Carolina'],['14,000+','United Keetoowah Band','Oklahoma']]){const card=make('div');card.append(make('strong','',number),make('p','',nation),make('span','',place));g.append(card)}f.prepend(g);}
+function population(main){const f=figure(main,'Cherokee Nation: January 2026 citizenship report. Eastern Band: North Carolina Department of Administration. United Keetoowah Band: tribal website. Reporting dates differ.');
+ const g=make('div','tr-cherokee-population');for(const [number,nation,place] of [['477,673','Cherokee Nation','Tahlequah, Oklahoma'],['16,000+','Eastern Band of Cherokee Indians','Qualla Boundary, North Carolina'],['14,000+','United Keetoowah Band','Tahlequah, Oklahoma']]){const card=make('div');card.append(make('strong','',number),make('p','',nation),make('span','',place));g.append(card)}f.prepend(g);}
 const sites=[
  ['Kituwah',35.43955,-83.4034,'Mother town and sacred fire, in the Tuckasegee valley. Marker location.','https://visitcherokeenc.com/blog/discover-kituwah-mound-cherokee-mother-town/'],
  ['Judaculla Rock',35.301246,-83.110127,'Soapstone petroglyph site associated with Tsul’kalu, master of game animals.','https://visitcherokeenc.com/tsul-kalu/'],
@@ -300,9 +321,9 @@ function extraGallery(main,key,journalMedia){
  if(key==='timeline'){chronology(main);return true;}
  if(key==='cosmology'){cosmology(main);return true;}
  if(key==='sacred-map'){sacredMap(main);return true;}
- if(key==='parcels'){parcels(main);return true;}
+ if(key==='parcels'){parcels(main,journalMedia);return true;}
  if(key==='population'){population(main);return true;}
  if(key==='origins-sources'||key==='resource-sources'){sourceList(main,key.split('-')[0]);return true;}
- if(key==='next'||key==='previous'){const p=make('p','tr-cherokee-related');p.append(link(key==='next'?'Continue to Cherokee Lands II: Gold and Dispossession →':'← Cherokee Lands I: Sacred Geography','/appalachian-diaries?entry='+(key==='next'?'014':'013')));main.append(p);return true;}
+ if(key==='next'||key==='previous'){const p=make('p','tr-cherokee-related');p.append(link(key==='next'?'Continue to The Making of a Mineral Frontier →':'← The Land That Made a People','/appalachian-diaries?entry='+(key==='next'?'014':'013')));main.append(p);return true;}
  return false;
 }

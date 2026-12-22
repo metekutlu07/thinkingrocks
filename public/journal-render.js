@@ -1,4 +1,4 @@
-import {journalCherokeeLands} from './journal-cherokee-lands.js?v=6sacredpolish'
+import {journalCherokeeLands} from './journal-cherokee-lands.js?v=7mineralfrontier'
 import {journalSoundStudy} from './journal-sound.js?v=6'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
@@ -190,7 +190,7 @@ export function journalText(main,body){
 
 
 
-      const cherokeeLands = part.trim().match(/^\[gallery:cherokee-(opening|continental|appeal|homelands|survey|removal|retrospective|mountains|cosmology|timeline|hopewell|sacred-map|judaculla|shining|kuwohi|deep-creek|rivers|kituwah|origins-sources|resource-sources|next|previous|parcels|population)\]$/);
+      const cherokeeLands = part.trim().match(/^\[gallery:cherokee-(opening|continental|appeal|homelands|survey|removal|retrospective|town-network|cessions|phoenix|survey-context|bethune|removal-route|indian-territory|mountains|cosmology|timeline|hopewell|sacred-map|judaculla|shining|kuwohi|deep-creek|rivers|kituwah|origins-sources|resource-sources|next|previous|parcels|population)\]$/);
       if (cherokeeLands) {
         journalCherokeeLands(main, cherokeeLands[1], journalMedia);
         continue;
