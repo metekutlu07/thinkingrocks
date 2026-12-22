@@ -1,3 +1,4 @@
+import {journalDunite} from './journal-dunite.js?v=1'
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
 import {journalIdentityExchanges,journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=3'
@@ -169,10 +170,15 @@ function benchmarkTranscripts(main){
 export function journalText(main,body){
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
-      if(part.trim()==='[gallery:atlas-optical]'){journalMedia(main,[{url:'/assets/bg/06.jpg',caption:'Quartz porphyry · Polarised-light micrograph · [Alfred Pasieka / Science Photo Library](https://www.sciencephoto.com/contributor/apa/)'}]);continue}
-      if(part.trim()==='[gallery:atlas-chromatic]'){journalMedia(main,[{url:'/assets/diaries/entry010/chromatic.jpg',caption:'Chromatic mapping and local sampling · Mineral Atlas, Mete Kutlu, 2026'}]);continue}
-      if(part.trim()==='[gallery:atlas-mineral-map]'){journalMedia(main,[{url:'/assets/diaries/entry010/mineral-map.jpg',caption:'Isolation of the violet colour family · Interpretive mineral mapping'}]);continue}
-      if(part.trim()==='[gallery:atlas-elements]'){const gallery=journalMedia(main,[{url:'/assets/diaries/entry010/elements.jpg',caption:'Chromatic cells and corresponding chemical symbols · Computational representation'}]);const image=gallery?.querySelector('img');if(image){image.style.maxWidth='240px';image.style.marginInline='auto';image.style.display='block';}continue}
+
+
+
+
+      if(part.trim()==='[gallery:atlas-interface]'){journalMedia(main,[{url:'/assets/diaries/entry010/dunite-atlas.jpg',caption:'Dunite · [Mineral Atlas](https://thinkingrocks.net/mineral-atlas) interface by Mete Kutlu'}], 'stacked', {eager:true});continue}
+      if(['[gallery:atlas-optical]','[gallery:atlas-emergence]'].includes(part.trim())){journalDunite(main,'emergence');continue}
+      if(part.trim()==='[gallery:atlas-chromatic]'){journalDunite(main,'chromatic');continue}
+      if(part.trim()==='[gallery:atlas-mineral-map]'){journalDunite(main,'map');continue}
+      if(part.trim()==='[gallery:atlas-elements]'){journalDunite(main,'elements');continue}
       if(part.trim()==='[gallery:ulu-vision-quartz]'){journalMedia(main,[{url:'/assets/diaries/entry009/quartz.jpeg',caption:'Quartz crystal cluster · Specimen photograph'}]);continue}
       if(part.trim()==='[gallery:ulu-vision-micrograph]'){journalMedia(main,[{url:'/assets/diaries/entry009/micrograph.jpeg',caption:'Quartz-bearing rock · Polarized-light micrograph'}]);continue}
       if(part.trim()==='[gallery:ulu-vision-chip]'){journalMedia(main,[{url:'/assets/diaries/entry009/chip.jpeg',caption:'LM1117 voltage regulator · Silicon die micrograph · [ZeptoBars](https://commons.wikimedia.org/wiki/File:LM1117-HD.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · Reduced-resolution reference'}]);continue}
