@@ -4,11 +4,11 @@ const captions = {
   map: ['Interactive dunite mineral map', 'Dunite, interactive map of possible mineral associations'],
   elements: ['Animated dunite element symbols', 'Dunite, animated element symbols for olivine, phlogopite, chromite and calcite'],
 };
-const studies = new WeakMap();
 
 window.addEventListener('message', event => {
   if (event.origin !== location.origin || event.data?.type !== 'dunite-study-ready') return;
-  const frame = studies.get(event.source);
+  const frame = [...document.querySelectorAll('.tr-dunite-window iframe')]
+    .find(candidate => candidate.contentWindow === event.source);
   if (!frame?.isConnected) return;
   const height = event.data.height;
   if (Number.isFinite(height) && height > 0 && height < 1100) {
@@ -36,5 +36,4 @@ export function journalDunite(main, name) {
   label.textContent = caption;
   figure.append(windowFrame, label);
   main.append(figure);
-  studies.set(frame.contentWindow, frame);
 }
