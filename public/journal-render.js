@@ -1,4 +1,4 @@
-import {journalCherokeeLands} from './journal-cherokee-lands.js?v=4sacred'
+import {journalCherokeeLands} from './journal-cherokee-lands.js?v=5sacrededit'
 import {journalSoundStudy} from './journal-sound.js?v=6'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'

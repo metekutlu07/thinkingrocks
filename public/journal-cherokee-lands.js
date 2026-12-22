@@ -96,6 +96,18 @@ const siteSources = {
     "https://www.ucpress.edu/books/people-of-kituwah/hardcover"
   ],
   [
+    "Loftin, J. D., & Frey, B. E. (2019). Eastern Cherokee creation and subsistence narratives: A Cherokee and religious interpretation. American Indian Culture and Research Journal, 43(1), 83–98.",
+    "https://doi.org/10.17953/aicrj.43.1.loftin-frey"
+  ],
+  [
+    "Handwerk, B. (2023, January 12). Ancient DNA charts Native Americans’ journeys to Asia thousands of years ago. Smithsonian Magazine.",
+    "https://www.smithsonianmag.com/science-nature/ancient-dna-evidence-charts-native-american-migrations-back-across-the-bering-sea-180981435/"
+  ],
+  [
+    "U.S. Geological Survey. (2023, October 5). Study confirms age of oldest fossil human footprints in North America.",
+    "https://www.usgs.gov/news/national-news-release/study-confirms-age-oldest-fossil-human-footprints-north-america"
+  ],
+  [
     "Mooney, J. (1900). Myths of the Cherokee. Nineteenth Annual Report of the Bureau of American Ethnology, 1897–98, Part I. Smithsonian Institution. (Full text: creation, origin of corn and game, Nunnehi, Uktena, and Pilot Knob narratives.)",
     "https://www.gutenberg.org/files/45634/45634-h/45634-h.htm"
   ],
@@ -106,10 +118,6 @@ const siteSources = {
   [
     "Wright, A. P. (2014). History, monumentality, and interaction in the Appalachian Summit Middle Woodland. American Antiquity, 79(2), 277–294.",
     "https://doi.org/10.7183/0002-7316.79.2.277"
-  ],
-  [
-    "Wright, A. P., & Loveland, E. (2015). Ritualised craft production at the Hopewell periphery: New evidence from the Appalachian Summit. Antiquity, 89(343), 137–153.",
-    "https://doi.org/10.15184/aqy.2014.34"
   ],
   [
     "National Anthropological Archives. (2022). Cherokee archival subject guide. Smithsonian Institution.",
@@ -270,11 +278,10 @@ const sites=[
  ['Kuwohi',35.5629,-83.4985,'Sacred summit where medicine people sought guidance; a refuge in the era of forced removal. Cherokee name restored in 2024.','https://www.nps.gov/articles/000/ancient-name-returns-to-smokies-highest-peak.htm'],
  ['Nikwasi Mound',35.184827,-83.373264,'Ancient town and ceremonial mound; in Nunnehi narratives, a dwelling of spirit people beneath the earth.','https://www.dncr.nc.gov/blog/2024/01/23/nikwasi-q-9'],
  ['Deep Creek',35.4318,-83.4485,'Publicly shared narrative landscape of Uktena and the Ulunsuti.','https://visitcherokeenc.com/uktena/'],
- ['Oconaluftee River',35.48454,-83.31543,'A living river in Cherokee country; the marker locates the USGS monitoring station.','https://waterdata.usgs.gov/monitoring-location/USGS-03511000/'],
- ['Garden Creek',35.51025,-82.85053,'Historical marker near the Middle Woodland archaeological site; mineral working and Hopewell exchange.','https://www.dncr.nc.gov/blog/2024/01/22/garden-creek-p-83']
+ ['Oconaluftee River',35.48454,-83.31543,'A living river in Cherokee country; the marker locates the USGS monitoring station.','https://waterdata.usgs.gov/monitoring-location/USGS-03511000/']
 ];
 function sacredMap(main){
- const f=figure(main,'Publicly documented landmarks and approximate historical marker locations; not a map of all Cherokee sacred places. Select a numbered point or site name.');
+ const f=figure(main,'Sacred sites and ancestral towns of the Southern Appalachians. Select a location to read its description and open it in Google Maps.');
  const map=make('div','tr-cherokee-map');map.setAttribute('role','group');map.setAttribute('aria-label','Interactive map of Cherokee sacred geography');
  const tiles=make('div','tr-cherokee-tiles');for(let y=403;y<=404;y++)for(let x=274;x<=276;x++){const img=make('img');img.src='https://tile.openstreetmap.org/10/'+x+'/'+y+'.png';img.alt='';img.loading='lazy';img.addEventListener('error',()=>map.classList.add('tr-cherokee-map-unavailable'),{once:true});img.referrerPolicy='strict-origin-when-cross-origin';tiles.append(img)}map.append(tiles);
  const attr=link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright');attr.className='tr-cherokee-map-credit';map.append(attr);
