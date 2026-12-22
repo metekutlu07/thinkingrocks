@@ -639,6 +639,10 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 @media(max-width:620px) { .tr-dunite-embed-map iframe { height:440px; } }
 
 .tr-dunite-embed-emergence .tr-dunite-window { position:relative; aspect-ratio:1.39; }
+.tr-dunite-embed-emergence .tr-inline-dunite-stage::before { display:none; }
+.tr-inline-dunite-canvas { display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.tr-inline-dunite-error { position:absolute; inset:0; display:grid; place-items:center; padding:1rem; text-align:center; }
+
 .tr-dunite-embed-emergence iframe { position:absolute; inset:0; height:100%; }
 
 .tr-dunite-embed-elements { max-width:none; }
