@@ -1,3 +1,4 @@
+import {entry013Id, entry013Title, entry013Body} from './entry013.mjs'
 import {entry012Id, entry012Title, entry012Body, entry012Images} from './entry012.mjs'
 import {entry011Title,entry011Body,entry011OriginalBody,entry011RevisedBody,entry011ListeningBody,entry011RegionBody,entry011ChoicesBody} from './entry011.mjs'
 import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
@@ -205,7 +206,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11],[entry012Title,12]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11],[entry012Title,12],[entry013Title,13]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -765,5 +766,29 @@ export async function publishEntry012(store) {
   if (!publication) await store.setJSON(publicKey, await publicJournalSnapshot(store, entry, now));
   await refreshJournalMemory(store, entry012Id);
   await store.setJSON(marker, {id:entry012Id, completedAt:now});
+  return true;
+}
+
+export async function publishEntry013(store) {
+  const marker = 'journal-migrations/cherokee-lands-entry013-v1';
+  if (await store.get(marker, {type:'json'})) return false;
+
+  const draftKey = 'journal-drafts/' + entry013Id;
+  const publicKey = 'journal-public/' + entry013Id;
+  const [draft, publication] = await Promise.all([
+    store.get(draftKey, {type:'json'}), store.get(publicKey, {type:'json'}),
+  ]);
+  if ([draft, publication].some(record => record && record.title !== entry013Title)) return false;
+
+  const now = new Date().toISOString();
+  const entry = draft || {
+    id:entry013Id, title:entry013Title, body:entry013Body, highlights:'',
+    date:'2026-12-22', time:'', location:'', images:[], imageLayout:'stacked',
+    sourceIds:[], includeTranscripts:false, remember:false, createdAt:now, updatedAt:now,
+  };
+  if (!draft) await store.setJSON(draftKey, entry);
+  if (!publication) await store.setJSON(publicKey, await publicJournalSnapshot(store, entry, now));
+  await refreshJournalMemory(store, entry013Id);
+  await store.setJSON(marker, {id:entry013Id, completedAt:now});
   return true;
 }

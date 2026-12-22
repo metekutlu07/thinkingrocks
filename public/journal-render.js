@@ -1,3 +1,4 @@
+import {journalCherokeeLands} from './journal-cherokee-lands.js?v=1'
 import {journalSoundStudy} from './journal-sound.js?v=6'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
@@ -187,6 +188,12 @@ export function journalText(main,body){
 
 
 
+
+      const cherokeeLands = part.trim().match(/^\[gallery:cherokee-(appeal|homelands|survey|removal|retrospective)\]$/);
+      if (cherokeeLands) {
+        journalCherokeeLands(main, cherokeeLands[1], journalMedia);
+        continue;
+      }
 
       const soundStudy=part.trim().match(/^\[gallery:sound-(micrograph|opening|atlas|laboratory|resources)\]$/);
       if(soundStudy){journalSoundStudy(main,soundStudy[1]);continue}
