@@ -161,3 +161,9 @@ html body.archive-page.tr-atlas-study[data-atlas-embed=map] #minerals .tr-instru
 [data-atlas-embed=map] #minerals .tr-compact-map :is(#atlas-families,#atlas-map-status) {
   padding-inline: 14px !important;
 }
+
+html body.archive-page.tr-atlas-study[data-public-view="minerals"][data-atlas-embed="map"] main > section#minerals {
+  padding: 0 !important;
+  inset: 0 0 auto !important;
+  min-height: 0 !important;
+}
