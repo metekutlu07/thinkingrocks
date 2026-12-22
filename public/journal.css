@@ -590,3 +590,25 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 
 .tr-diary-layout > .tr-diary-set{position:relative;z-index:2;justify-content:center;margin:0 auto 12px;color:#b1abb9;font:400 .72rem/1.5 "Space Grotesk",sans-serif}
 .tr-diary-layout > .tr-diary-set select{min-width:145px}
+
+/* Public diary reading experience: compact captions and consistent navigation. */
+.tr-diary-return-wrap{max-width:730px;margin:15px auto 0}
+.tr-diary-return-wrap .tr-diary-return{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0 15px;border:1px solid #c5a5ef80;box-sizing:border-box}
+.tr-journal-post.tr-journal-public .tr-journal-date{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;margin:0 0 30px}
+.tr-journal-public .tr-journal-date-location{justify-content:flex-start;text-align:left}
+.tr-diary-nav .tr-diary-neighbor{display:block;line-height:1.55;font-size:inherit;color:#c5a5ef;padding:10px 0}
+.tr-diary-nav .tr-diary-next{text-align:right}
+.tr-diary-nav .tr-diary-all{font-size:inherit}
+.tr-terminal-question,.tr-benchmark-terminal .tr-terminal-question{color:#f4f0f7;font-weight:400}
+.tr-terminal-answer,.tr-benchmark-terminal .tr-terminal-answer{color:#c6a9ec;font-weight:400}
+.tr-terminal-frame{color:#eee;font-weight:400;font-size:.92em;opacity:.65}
+@media(max-width:680px){
+ html body.archive-page #research:not(.tr-diary-detail) .tr-research-intro{font-size:clamp(.65rem,3.35vw,.92rem)!important}
+ #research .tr-research-intro span{display:block}
+ .tr-diary-mosaic[data-layout="editorial"] .tr-diary-tile h3{display:block;min-height:0;margin-bottom:5px}
+ .tr-diary-mosaic[data-layout="editorial"] .tr-diary-tile-number{margin-top:0}
+ .tr-diary-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+ .tr-diary-nav .tr-diary-all{grid-row:2;grid-column:1/-1}
+ .tr-diary-nav .tr-diary-next{grid-row:1;grid-column:2}
+ .tr-diary-nav .tr-diary-previous{grid-row:1;grid-column:1}
+}

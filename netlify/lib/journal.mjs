@@ -2,7 +2,7 @@ import {entry009Body,entry009RevisedBody} from './entry009.mjs'
 import {refreshJournalMemory} from './research-memory.mjs'
 import {entry008Body,entry008RevisedBody} from './entry008.mjs'
 import {entry007Body,entry007RevisedBody} from './entry007.mjs'
-import {entry006Body,entry006RevisedBody,entry006FinalBody} from './entry006.mjs'
+import {entry006Body,entry006RevisedBody,entry006FinalBody,entry006EditorialBody} from './entry006.mjs'
 import {entry000Body,entry001Body,entry001FinalBody,entry001PolishedBody} from './entry000-revision.mjs'
 // Editorial drafts are independent of research records. Public snapshots never contain private notes or model reasoning.
 const idPattern=/^[a-f0-9-]{36}$/
@@ -455,12 +455,12 @@ export async function clarifyEntry005(store){
 
 // One-time publication of the author's curated model comparison.
 export async function publishEntry006(store){
- const key='journal-migrations/model-comparison-entry006-v3',id='20c6f4a8-1493-4f4e-9af0-202612210006';
+ const key='journal-migrations/model-comparison-entry006-v4',id='20c6f4a8-1493-4f4e-9af0-202612210006';
  if(await store.get(key,{type:'json'}))return false;
- const title='Can You Be a Thinking Rock?',body=entry006FinalBody;
- const [draft,pub,posts,previous]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/'),Promise.all(['v1','v2'].map(v=>store.get('journal-migrations/model-comparison-entry006-'+v,{type:'json'}))).then(markers=>markers.some(Boolean))]);
+ const title='Can You Be a Thinking Rock?',body=entry006EditorialBody;
+ const [draft,pub,posts,previous]=await Promise.all([store.get('journal-drafts/'+id,{type:'json'}),store.get('journal-public/'+id,{type:'json'}),listJournal(store,'journal-drafts/'),Promise.all(['v1','v2','v3'].map(v=>store.get('journal-migrations/model-comparison-entry006-'+v,{type:'json'}))).then(markers=>markers.some(Boolean))]);
  if(posts.some(p=>p.id!==id&&p.title===title))return false;
- const eligible=p=>!p||(p.title===title&&[entry006Body,entry006RevisedBody,body].includes(p.body));
+ const eligible=p=>!p||(p.title===title&&[entry006Body,entry006RevisedBody,entry006FinalBody,body].includes(p.body));
  if(!eligible(draft)||!eligible(pub))return false;
  if(previous&&!draft&&!pub)return false;
  const now=new Date().toISOString();
@@ -547,3 +547,4 @@ export async function reviseEntry009(store){
  await refreshJournalMemory(store,id);
  await store.setJSON(key,{id,completedAt:now});return true;
 }
+

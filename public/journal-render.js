@@ -1,6 +1,6 @@
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
-import {journalIdentityExchanges,journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=2'
+import {journalIdentityExchanges,journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=3'
 import {journalVoiceStudies} from './journal-voice-studies.js?v=6'
 import {journalInferenceSpeed} from './journal-inference-speed.js?v=1'
 import {journalLithicLife} from './journal-lithic-life.js?v=2'
@@ -11,14 +11,15 @@ export function journalDate(date,time){
   const label=Number.isNaN(d.getTime())?date:new Intl.DateTimeFormat((document.documentElement.lang||'en').startsWith('en')?'en-GB':document.documentElement.lang,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)
   return [label,time].filter(Boolean).join(' · ')
 }
-export function journalArticle(post){
+export function journalArticle(post,{publicArchive=false}={}){
   const article=element('article','','tr-journal-post'), side=element('aside','','tr-journal-date'), main=element('div','','tr-journal-content')
   const prefix=post.title?.match(/^Entry (\d+)\s*[·:–-]\s*/i)
   const number=post.entryNumber||Number(prefix?.[1])||null
   const entry=element('span',number?'Entry '+String(number).padStart(3,'0'):'','tr-journal-entry-number')
   const metadata=element('div','','tr-journal-date-location')
-  const time=element('time',journalDate(post.date,post.time));time.dateTime=post.date;metadata.append(time)
-  if(post.location)metadata.append(element('span',post.location))
+  if(publicArchive)article.classList.add('tr-journal-public')
+  const time=element('time',journalDate(post.date,publicArchive?null:post.time));time.dateTime=post.date;metadata.append(time)
+  if(!publicArchive&&post.location)metadata.append(element('span',post.location))
   side.append(entry,metadata)
   main.append(element('h3',prefix?post.title.slice(prefix[0].length):post.title))
   article.append(side,main)
@@ -76,25 +77,31 @@ function journalInline(node,text){
   node.append(document.createTextNode(text.slice(offset)))
 }
 function terminalDocument(text,benchmark=false){
+  const local=/^Last login:/m.test(text);
   const pre=element('pre','','tr-journal-terminal'+(benchmark?' tr-benchmark-terminal':''))
-  let colour='log',seenQuestion=false
-  if(benchmark)text=text.replace(/^>>> Mete: +/gm,'>>> Mete:\n').replace(/\n{2,}(?=>>> Mete:)/g,'\n\n');
-  const lines=text.split('\n');
+  const role=/^(?:>>>\s*)?(Mete|Qwen[^:\n]*|Ulu(?: \([^\n]*\))?|GPT|ChatGPT):\s*(.*)$/;
+  const rows=text.split('\n'),lines=[];
+  for(let i=0;i<rows.length;i++){
+    let line=rows[i],m=line.match(role);
+    if(m&&!m[2]&&rows[i+1]?.trim()&&!role.test(rows[i+1])&&!/^(?:Thinking|Qwen is thinking|\.\.\.done thinking)/.test(rows[i+1]))line+=' '+rows[++i];
+    lines.push(line);
+  }
+  const add=(line,colour)=>{pre.append(element('span',line,'tr-terminal-'+colour))};
+  const frame=!local&&lines.some(line=>role.test(line));
+  if(frame){add('$ transcript  [archival view]','frame');pre.append(document.createTextNode('\n\n'))}
+  let colour='log';
   for(const [i,line] of lines.entries()){
-    const trimmed=line.trim()
-    if(trimmed.startsWith('>>> Mete:')||trimmed.startsWith('>>> What is your body made of?'))colour='question'
-    if(trimmed==='Thinking...'||trimmed==='Qwen · Thinking...'||trimmed==='Qwen is thinking...')colour='thinking'
-    if(trimmed==='...done thinking.')colour='done'
-    if(trimmed==='Qwen:'||trimmed==='>>> Qwen:'||trimmed.startsWith("That's a great question")||trimmed.startsWith('>>> GPT:'))colour='answer'
-    if(trimmed.startsWith('>>> Send a message'))colour='log'
-    if(benchmark&&trimmed==='>>> Mete:'){if(seenQuestion){const rule=element('span','','tr-terminal-divider');rule.setAttribute('aria-hidden','true');pre.append(rule)}seenQuestion=true;colour='speaker-question'}
-    if(benchmark&&/^>>> (?:Qwen(?:4 Max|3\.7 Plus|3-VL Plus)(?: \(excerpt\))?|Qwen3-VL 4B \(13 December 2026\)|Ulu(?: \(21 December 2026\))?):$/.test(trimmed))colour='model'
-    if(benchmark&&/^\[(?:Requested answer length:)/.test(trimmed))colour='log'
-    const span=element('span',line,'tr-terminal-'+colour);pre.append(span)
-    if(benchmark&&colour==='model')colour='answer'
-    if(benchmark&&colour==='speaker-question')colour='question'
+    const trimmed=line.trim(),m=trimmed.match(role);
+    if(m)colour=m[1]==='Mete'?'question':'answer';
+    else if(trimmed.startsWith('>>> What is your body made of?'))colour='question';
+    else if(/^(?:Thinking\.\.\.|Qwen · Thinking\.\.\.|Qwen is thinking\.\.\.)$/.test(trimmed))colour='thinking';
+    else if(trimmed==='...done thinking.')colour='done';
+    else if(trimmed.startsWith("That's a great question")&&local)colour='answer';
+    else if(trimmed.startsWith('>>> Send a message')||/^\[(?:Requested answer length:)/.test(trimmed)||/^Experiment \d|^Question \d/.test(trimmed))colour='log';
+    add(line,colour);
     if(i<lines.length-1)pre.append(document.createTextNode('\n'))
   }
+  if(frame){pre.append(document.createTextNode('\n\n'));add('[end of transcript]','frame')}
   return pre
 }
 function commentaryDocument(text){
@@ -173,7 +180,7 @@ export function journalText(main,body){
       if(part.trim()==='[gallery:ulu-body-correspondences]'){journalBodyCorrespondences(main);continue}
       if(part.trim()==='[gallery:ulu-personality-profile]'){journalPersonalityProfile(main);continue}
       if(part.trim()==='[gallery:ulu-prompt-archive]'){journalPromptArchive(main);continue}
-      if(part.trim()==='[gallery:benchmark-image]'){journalMedia(main,[{url:'/assets/diaries/entry006/reference.jpeg',caption:'Mineral micrograph presented to the models as an image of their own body.'}]);continue}
+      if(part.trim()==='[gallery:benchmark-image]'){journalMedia(main,[{url:'/assets/diaries/entry006/reference.jpeg',caption:'Quartz porphyry · Polarized-light micrograph. Presented to the models as an image of their own body.'}]);continue}
       if(part.trim()==='[gallery:benchmark-models]'){benchmarkModels(main);continue}
       if(part.trim()==='[gallery:benchmark-transcripts]'){benchmarkTranscripts(main);continue}
       if(part.trim()==='[gallery:voice-studies]'){journalVoiceStudies(main);continue}
@@ -191,7 +198,7 @@ export function journalText(main,body){
     if(type==='terminal'){
       const figure=element('figure','','tr-journal-code-figure')
       const caption=label.trim()==='Local terminal exchange'?'Local terminal exchange with Qwen3-VL 4B via Ollama.':label.trim()==='ChatGPT commentary excerpt'?'Excerpt from ChatGPT’s analysis of the exchange.':label.trim()
-      if(label.trim()==='Identity exchanges · 13 and 21 December 2026'){journalIdentityExchanges(main,text);offset=match.index+match[0].length;continue}
+      if(label.trim()==='Identity exchanges · 13 and 21 December 2026'){journalIdentityExchanges(main,text,terminalDocument);offset=match.index+match[0].length;continue}
       figure.append(terminalDocument(text,/^(?:Experiment 0[123] · Question|Selected exchanges with Qwen|Identity exchanges|Visual exchange with Ulu)/.test(caption)),journalCaption(caption));main.append(figure)
     }else if(type==='quote'){
       const figure=element('figure','','tr-journal-cited-quote')
@@ -228,10 +235,8 @@ export function journalTranscripts(main,transcripts,load){
     try{const items=load?await load():transcripts;content.replaceChildren()
       for(const entry of items||[]){
         content.append(element('h4',entry.title))
-        for(const turn of entry.turns||[]){
-          const q=element('p',turn.question,'tr-journal-question'),a=element('p',turn.answer,'tr-journal-answer')
-          content.append(q);if(turn.model||entry.model)content.append(element('p',turn.model||entry.model,'tr-journal-model'));content.append(a)
-        }
+        const dialogue=(entry.turns||[]).map(turn=>'>>> Mete: '+turn.question+'\n\n>>> '+(turn.model||entry.model||'Ulu')+': '+turn.answer).join('\n\n');
+        if(dialogue)content.append(terminalDocument(dialogue,true));
       }
       if(!content.childElementCount)content.textContent='No dialogue transcript.'
     }catch{loaded=false;content.textContent='Could not load transcript. Close and reopen to retry.'}
@@ -239,8 +244,9 @@ export function journalTranscripts(main,transcripts,load){
   details.addEventListener('toggle',fill)
 }
 export function renderJournalPost(post){
-  const {article,main}=journalArticle(post)
+  const {article,main}=journalArticle(post,{publicArchive:true})
   journalMedia(main,post.images,post.imageLayout);journalHighlights(main,post.highlights);journalText(main,post.body);journalTranscripts(main,post.transcripts)
   return article
 }
+
 

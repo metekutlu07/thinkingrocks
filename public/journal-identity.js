@@ -47,11 +47,11 @@ export function journalPromptArchive(main){
  }
 }
 
-export function journalIdentityExchanges(main,text){
- const fig=el('figure','','tr-identity-figure tr-identity-exchanges'),panel=el('div','','tr-identity-exchange-panel');
+export function journalIdentityExchanges(main,text,terminalDocument){
+ const fig=el('figure','','tr-journal-code-figure'),exchanges=[];
  for(const part of text.trim().split(/\n\s*\n/)){
-  const [date,question,...answer]=part.split('\n'),row=el('div','','tr-identity-exchange');
-  row.append(el('div',date,'tr-identity-exchange-date'),el('code',question,'tr-identity-exchange-question'),el('div',answer.join('\n'),'tr-identity-exchange-answer'));panel.append(row)
+  const [date,question,...answer]=part.split('\n'),model=date.split(' · ').at(-1);
+  exchanges.push(date+'\n'+question+'\n\n>>> '+model+': '+answer.join('\n'))
  }
- fig.append(panel,el('figcaption','Two exchanges before and after the development of Ulu’s mineral identity.'));main.append(fig)
+ fig.append(terminalDocument(exchanges.join('\n\n'),true),el('figcaption','Two exchanges before and after the development of Ulu’s mineral identity.'));main.append(fig)
 }

@@ -83,7 +83,7 @@ const refreshJournalFeed=()=>{if(routeView()!=='research')return;const key=new U
 document.addEventListener('tr-diary-route',()=>void refreshJournalFeed());syncPublicRoute();
 
 import { referenceGallery } from './collection.js'
-import { renderJournalFeed } from './journal-feed.js?v=mosaic15'
+import { renderJournalFeed } from './journal-feed.js?v=mosaic16'
 
 import { homepageBasketry } from "./homepage-basketry.js?v=21";
 import { opticalLab } from "./optics.js?v=28";

@@ -4,10 +4,10 @@ const num=p=>String(p.entryNumber||0).padStart(3,'0')
 const title=p=>p.title.replace(/^Entry \d+\s*[·:–-]\s*/i,'')
 export const diaryURL=p=>'/appalachian-diaries'+(p?'?entry='+num(p):'')
 function link(label,p,cls){const a=element('a',label,cls);a.href=diaryURL(p);a.dataset.diaryRoute='';return a}
-export function diaryReturn(){const a=link('Back',null,'tr-diary-return');a.setAttribute('aria-label','Back to Appalachian Diaries');return a}
+export function diaryReturn(){const wrap=element('div','','tr-diary-return-wrap'),a=link('← Back',null,'tr-diary-return');a.setAttribute('aria-label','Back to Appalachian Diaries');wrap.append(a);return wrap}
 export function diaryNavigation(posts,p){
  const nav=element('nav','','tr-diary-nav');nav.setAttribute('aria-label','Diary entries');const i=posts.indexOf(p);
- function neighbor(post,next){if(!post)return element('span');const a=link('',post,'tr-diary-neighbor '+(next?'tr-diary-next':'tr-diary-previous'));a.append(element('span',next?num(post)+' ›':'‹ '+num(post),'tr-diary-nav-number'),element('span',title(post),'tr-diary-nav-title'));return a}
+ function neighbor(post,next){if(!post)return element('span');const a=link('',post,'tr-diary-neighbor '+(next?'tr-diary-next':'tr-diary-previous'));a.textContent=next?title(post)+' · '+num(post)+' →':'← '+num(post)+' · '+title(post);return a}
  nav.append(neighbor(posts[i+1],false),link('All entries',null,'tr-diary-all'),neighbor(posts[i-1],true));return nav
 }
 class DiaryLife extends HTMLElement{

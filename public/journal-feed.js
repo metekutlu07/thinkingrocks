@@ -1,7 +1,7 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=26eyes1'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=27diary'
 
-import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=14'
+import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=15'
 import {journalReferences} from './journal-references.js?v=1'
 
 const revisions=new WeakMap();
@@ -33,7 +33,7 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false}={}
       if(!selected){fragment.append(element('p','Entry unavailable.','tr-diary-empty'));archive.replaceChildren(fragment);return}
     }
     for(const [index,post] of (publicArchive?[selected]:posts).entries()){
-      const {article,main}=journalArticle(post)
+      const {article,main}=journalArticle(post,{publicArchive})
       article.dataset.postId=post.id
       const media=element('div','','tr-journal-hydrate')
       if(post.imageCount||!post.editorial)main.append(media)
