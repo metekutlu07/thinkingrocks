@@ -13,7 +13,8 @@ function stopAtlasSound(){++atlasRequest;atlasRouter?.stopAtlasSound()}
 let audio,homeCtx,homeGain,installed=false,mode='',homeTimer=0,homeRamp=0,routeReady=!document.documentElement.classList.contains('tr-route-boot'),routeLeaving=false;
 function enabled(){try{return localStorage.getItem('tr-sound')==='on'}catch{return false}}
 function isAtlas(){return document.body.dataset.publicView==='minerals'}
-function wanted(){return enabled()&&!document.hidden&&document.body.classList.contains('archive-page')&&routeReady&&!routeLeaving}
+let diaryListening=false;
+function wanted(){return enabled()&&!diaryListening&&!document.hidden&&document.body.classList.contains('archive-page')&&routeReady&&!routeLeaving}
 function player(){
  if(audio)return audio;
  const primed=window.__trPrimedHome;
@@ -48,6 +49,11 @@ export function installSoundscape(){
   if(enabled()&&isAtlas()){try{const ctx=sharedAudioContext();if(ctx&&ctx.state!=='running')void ctx.resume().catch(()=>{})}catch{}atlasRouter?.unlockAtlasSound();}
   sync();
  },{passive:true,capture:true});
+ document.addEventListener('tr-journal-audio-focus',e=>{
+  diaryListening=Boolean(e.detail);
+  if(diaryListening){mode='';fadeHome(.08)}
+  else sync(.3)
+ });
  document.addEventListener('tr-route-audio-prepare',()=>{routeReady=false;routeLeaving=false});
  document.addEventListener('tr-route-audio-out',e=>{routeLeaving=true;routeReady=false;const seconds=(e.detail?.duration||420)/1000;mode='';fadeHome(seconds);fadeAtlasSound(seconds)});
  document.addEventListener('tr-route-audio-in',e=>{routeLeaving=false;routeReady=true;sync((e.detail?.duration||850)/1000)});

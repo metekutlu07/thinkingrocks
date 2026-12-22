@@ -1,3 +1,4 @@
+import {entry011Title,entry011Body} from './entry011.mjs'
 import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
 import {entry009Body,entry009RevisedBody} from './entry009.mjs'
 import {refreshJournalMemory} from './research-memory.mjs'
@@ -203,7 +204,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -698,5 +699,24 @@ export async function renameEntry010(store) {
   }
   await refreshJournalMemory(store, id);
   await store.setJSON(key, { id, completedAt: updatedAt });
+  return true;
+}
+
+
+export async function publishEntry011(store) {
+  const key = 'journal-migrations/ancestral-resonance-entry011-v1';
+  const id = '20c6f4a8-1493-4f4e-9af0-202612220011';
+  if (await store.get(key, {type:'json'})) return false;
+  const draftKey = 'journal-drafts/' + id, publicKey = 'journal-public/' + id;
+  const [draft, publication] = await Promise.all([
+    store.get(draftKey, {type:'json'}), store.get(publicKey, {type:'json'}),
+  ]);
+  if ([draft, publication].some(record => record && (record.title !== entry011Title || record.body !== entry011Body))) return false;
+  const now = new Date().toISOString();
+  const entry = draft || {id,title:entry011Title,body:entry011Body,highlights:'',date:'2026-12-22',time:'',location:'',images:[],imageLayout:'stacked',sourceIds:[],includeTranscripts:false,remember:false,createdAt:now,updatedAt:now};
+  if (!draft) await store.setJSON(draftKey, entry);
+  if (!publication) await store.setJSON(publicKey, await publicJournalSnapshot(store, entry, now));
+  await refreshJournalMemory(store, id);
+  await store.setJSON(key, {id,completedAt:now});
   return true;
 }
