@@ -144,9 +144,11 @@ export function mountChromaticCanvas(frame, scrolling) {
     if (samples && active()) paint();
   }
 
+  let wasConnected = false;
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (!visible && !frame.isConnected) {
+    if (frame.isConnected) wasConnected = true;
+    if (!visible && wasConnected && !frame.isConnected) {
       observer.disconnect();
       document.removeEventListener('visibilitychange', update);
       reduced.removeEventListener('change', update);

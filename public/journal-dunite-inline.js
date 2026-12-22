@@ -358,9 +358,11 @@ export function mountReconstruction(frame, specimen, scrolling) {
     }
   },{rootMargin:'900px 0px'});
   warmup.observe(frame);
+  let wasConnected=false;
   const viewportObserver=new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;
-    if(!visible&&!frame.isConnected){
+    if(frame.isConnected)wasConnected=true;
+    if(!visible&&wasConnected&&!frame.isConnected){
       viewportObserver.disconnect();
       sizeObserver.disconnect();
       warmup.disconnect();

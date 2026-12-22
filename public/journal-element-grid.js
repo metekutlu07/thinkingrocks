@@ -81,9 +81,11 @@ export function mountElementGrid(frame, scrolling) {
     if (width > 0 && height > 0) draw();
     update();
   });
+  let wasConnected = false;
   const visibilityObserver = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (!visible && !frame.isConnected) {
+    if (frame.isConnected) wasConnected = true;
+    if (!visible && wasConnected && !frame.isConnected) {
       sizeObserver.disconnect();
       visibilityObserver.disconnect();
       document.removeEventListener('visibilitychange', update);
