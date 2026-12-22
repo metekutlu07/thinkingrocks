@@ -1,3 +1,4 @@
+import {entry012Id, entry012Title, entry012Body, entry012Images} from './entry012.mjs'
 import {entry011Title,entry011Body,entry011OriginalBody,entry011RevisedBody,entry011ListeningBody,entry011RegionBody,entry011ChoicesBody} from './entry011.mjs'
 import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
 import {entry009Body,entry009RevisedBody} from './entry009.mjs'
@@ -204,7 +205,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11],[entry012Title,12]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -740,5 +741,29 @@ export async function reviseEntry011(store) {
   }
   await refreshJournalMemory(store, id);
   await store.setJSON(key, {id,completedAt:updatedAt});
+  return true;
+}
+
+export async function publishEntry012(store) {
+  const marker = 'journal-migrations/talking-to-ulu-entry012-v1';
+  if (await store.get(marker, {type:'json'})) return false;
+
+  const draftKey = 'journal-drafts/' + entry012Id;
+  const publicKey = 'journal-public/' + entry012Id;
+  const [draft, publication] = await Promise.all([
+    store.get(draftKey, {type:'json'}), store.get(publicKey, {type:'json'}),
+  ]);
+  if ([draft, publication].some(record => record && record.title !== entry012Title)) return false;
+
+  const now = new Date().toISOString();
+  const entry = draft || {
+    id:entry012Id, title:entry012Title, body:entry012Body, highlights:'',
+    date:'2026-12-22', time:'', location:'', images:entry012Images, imageLayout:'paired',
+    sourceIds:[], includeTranscripts:false, remember:false, createdAt:now, updatedAt:now,
+  };
+  if (!draft) await store.setJSON(draftKey, entry);
+  if (!publication) await store.setJSON(publicKey, await publicJournalSnapshot(store, entry, now));
+  await refreshJournalMemory(store, entry012Id);
+  await store.setJSON(marker, {id:entry012Id, completedAt:now});
   return true;
 }
