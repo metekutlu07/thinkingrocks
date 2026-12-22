@@ -63,15 +63,15 @@ export function journalMicrographs(main) {
 export function journalContourStills(main) {
   const group = document.createElement('div');
   group.className = 'tr-contour-stills';
-  for (const file of ['07.jpg', '01.jpg', '11v.jpg']) {
+  for (const file of ['07.jpg', '12.jpg', '11v.jpg']) {
     const [, name] = referenceMicrographs.find(specimen => specimen[0] === file);
     const figure = document.createElement('figure');
     figure.className = 'tr-dunite-embed';
     const image = document.createElement('img');
-    image.src = '/assets/diaries/entry010/contours/' + file.replace(/\.jpg$/, '.webp');
+    image.src = '/assets/diaries/entry010/contours-fine/' + file.replace(/\.jpg$/, '.webp');
     image.alt = 'Completed coloured pixel contours over dimmed ' + name.toLowerCase();
-    image.width = 600;
-    image.height = 387;
+    image.width = 800;
+    image.height = 516;
     image.loading = 'lazy';
     image.decoding = 'async';
     const caption = document.createElement('figcaption');

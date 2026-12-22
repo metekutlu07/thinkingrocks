@@ -1,5 +1,5 @@
 import { api, element, renderEntry } from './transcript.js?v=messageimages1'
-import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=35diary'
+import { journalArticle,journalMedia,journalHighlights,journalText,journalTranscripts,revealJournal,decodeJournalMedia } from './journal-render.js?v=36diary'
 
 import {diaryMosaic,diaryReturn,diaryNavigation} from './journal-mosaic.js?v=17'
 import {journalReferences} from './journal-references.js?v=1'
@@ -18,8 +18,9 @@ function publicPost(path){
  if(!publicPostCache.has(path)){const pending=api(path).catch(err=>{publicPostCache.delete(path);throw err});publicPostCache.set(path,pending)}
  return publicPostCache.get(path);
 }
-// Provisional editorial titles, shared by the public mosaic and article view.
-const diaryTitles={2:'The Synthetic Face',4:'Accelerated Thought',5:'Speech Optimization',8:'Memory Architecture',9:'Material Self-Recognition'};
+// Editorial labels used consistently in the public index and entry pages.
+const diaryTitles={2:'Designing Ulu’s Character',4:'Accelerated Thought',5:'Speech Optimization',8:'Memory Architecture',9:'Material Self-Recognition'};
+const diaryDays={1:13,2:14,3:16,4:17,5:17,6:18,7:19,8:20,9:21,10:22};
 export async function renderJournalFeed(archive,{focusId,publicArchive=false,transitioned=false}={}){
   if(!archive)return;
   const rev=(revisions.get(archive)||0)+1;revisions.set(archive,rev);
@@ -36,7 +37,11 @@ export async function renderJournalFeed(archive,{focusId,publicArchive=false,tra
     const journal=journalResult.status==='fulfilled'?journalResult.value:[]
     const legacy=legacyResult.status==='fulfilled'?legacyResult.value:[]
     const posts=[...journal.map(p=>({...p,editorial:true})),...legacy.filter(p=>!journal.some(j=>j.id===p.id)).map(p=>({...p,date:p.entryDate||p.createdAt.slice(0,10),time:'',editorial:false}))]
-    if(publicArchive)for(const p of posts){const revised=diaryTitles[Number(p.entryNumber)];if(revised)p.title=revised}
+    if(publicArchive)for(const post of posts){
+      const entryNumber=Number(post.entryNumber),title=diaryTitles[entryNumber],day=diaryDays[entryNumber];
+      if(title)post.title=title;
+      if(day)post.date='2026-12-'+day;
+    }
     posts.sort((a,b)=>(Number(b.entryNumber)||0)-(Number(a.entryNumber)||0)||(b.date+'T'+(b.time||'00:00')+' '+b.createdAt).localeCompare(a.date+'T'+(a.time||'00:00')+' '+a.createdAt))
     const selected=entry?posts.find(p=>String(p.entryNumber).padStart(3,'0')===entry):null;
     if(publicArchive){

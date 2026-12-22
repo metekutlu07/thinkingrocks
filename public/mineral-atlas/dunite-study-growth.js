@@ -1,4 +1,4 @@
-import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from './dunite-study-atlas.js?v=5';
+import {installMineralAtlas,mineralFormula,specimenCandidates,hasChemicalFormula} from './dunite-study-atlas.js?v=6';
 import {formulas} from '/mineral-map.js?v=1';
 import {installSoundscape,startSoundscape} from '/public-soundtrack.js?v=11';
 // Each cell belongs to exactly one optical colour family. These classes are
@@ -407,8 +407,11 @@ function createStudy(root){
    const x=Math.max(0,Math.min(rw-1,Math.floor(u*rw))),y=Math.max(0,Math.min(rh-1,Math.floor(v*rh))),t=stats[ids[y*rw+x]];
    t.names.set(group.name,(t.names.get(group.name)||0)+1);
   }
-  const raw=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
-  return {w:rw,h:rh,total,ids,tiles,arrival,stats,swatches:representativeSwatches(raw,source.width,source.height,classifyFine)};
+  const swatches=root.dataset.atlasEmbed==='emergence' ? [] : representativeSwatches(
+   source.getContext('2d').getImageData(0,0,source.width,source.height).data,
+   source.width,source.height,classifyFine
+  );
+  return {w:rw,h:rh,total,ids,tiles,arrival,stats,swatches};
  }
  function prepare(source,groups,selection=null,chunkState=null,entryDelay=0){
   resetSelectionGrowth();reverseTime=null;resetDropouts();sourceRef=source;groupsRef=groups;resetChunks();cluster=null;schedule=null;lastFrame=textureFrame=-1;

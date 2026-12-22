@@ -1,5 +1,5 @@
-import {journalDunite} from './journal-dunite.js?v=7'
-import {journalMicrographs,journalContourStills} from './journal-micrographs.js?v=2'
+import {journalDunite} from './journal-dunite.js?v=8'
+import {journalMicrographs,journalContourStills} from './journal-micrographs.js?v=3'
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
 import {journalIdentityExchanges,journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=3'
@@ -171,9 +171,9 @@ function benchmarkTranscripts(main){
 export function journalText(main,body){
   const input=(body||'').replace(
     /^\[gallery:atlas-interface\][ \t]*\r?\n\s*([\s\S]*?)^(\[gallery:atlas-(?:emergence|optical)\])/m,
-    (_,intro,reconstruction)=>intro
+    (_,intro,reconstruction)=>'[gallery:atlas-interface]\n\n'+intro
       .replace(' I began developing the Mineral Atlas as an experimental instrument for the computational exploration of petrographic images.','')
-      +'[gallery:atlas-contour-study]\n\n[gallery:atlas-interface]\n\n'+reconstruction
+      +'[gallery:atlas-contour-study]\n\n'+reconstruction
   ).replace(
     'The chromatic study follows a moving window across the dunite micrograph, sampling its colours as it travels.',
     'The figure samples the colours in one area of the dunite micrograph.'

@@ -8,6 +8,27 @@ const captions = {
 };
 
 let scrollQuietTimer;
+const pendingFrames = new Map();
+let mountTimer;
+function loadNextStudy() {
+  clearTimeout(mountTimer);
+  if (scrolling || !pendingFrames.size) return;
+  for (const [frame, url] of pendingFrames) {
+    pendingFrames.delete(frame);
+    if (!frame.isConnected || frame.hasAttribute('src')) continue;
+    frame.src = url;
+    break;
+  }
+  if (pendingFrames.size) mountTimer = setTimeout(loadNextStudy, 180);
+}
+const nearbyStudies = 'IntersectionObserver' in window ? new IntersectionObserver(entries=>{
+  for (const entry of entries) {
+    const frame = entry.target;
+    if (entry.isIntersecting) pendingFrames.set(frame, frame.dataset.studySource);
+    else pendingFrames.delete(frame);
+  }
+  loadNextStudy();
+}, {rootMargin:'300px 0px'}) : null;
 let scrolling = false;
 function sendScrollState(frame) {
   frame.contentWindow?.postMessage({type:'diary-scroll', scrolling}, location.origin);
@@ -15,10 +36,11 @@ function sendScrollState(frame) {
 function setScrolling(next) {
   if (next === scrolling) return;
   scrolling = next;
-  document.querySelectorAll('.tr-dunite-window iframe[data-painted]').forEach(sendScrollState);
+  document.querySelectorAll('.tr-dunite-window iframe[src]').forEach(sendScrollState);
+  if(!next)loadNextStudy();
 }
 window.addEventListener('scroll', () => {
-  if (!document.querySelector('.tr-dunite-window iframe')) return;
+  if (!document.querySelector('.tr-dunite-window iframe, .tr-dunite-window [data-study-source]')) return;
   setScrolling(true);
   clearTimeout(scrollQuietTimer);
   scrollQuietTimer = setTimeout(() => setScrolling(false), 130);
@@ -31,7 +53,8 @@ window.addEventListener('message', event => {
   if (!frame?.isConnected) return;
   const height = event.data.height;
   if (Number.isFinite(height) && height > 0 && height < 1100) {
-    frame.style.height = height + 'px';
+    const size = height + 'px';
+    if (frame.style.height !== size) frame.style.height = size;
   }
   if (!frame.hasAttribute('data-painted')) {
     frame.setAttribute('data-painted', '');
@@ -78,13 +101,21 @@ export function journalDunite(main, name) {
   else {
     const frame = document.createElement('iframe');
     frame.title = title;
-    frame.loading = name === 'emergence' ? 'eager' : 'lazy';
+    if (name==='emergence'||name==='garnet'||name==='elements') frame.tabIndex=-1;
     frame.style.width = '1px';
     frame.style.minWidth = '100%';
     frame.style.maxWidth = '100%';
     frame.style.opacity = '0';
-    frame.src = name==='contours' ? '/mineral-atlas/diary-contours/?v=3' : '/mineral-atlas/dunite-study.html?v=8&view=' + (name==='garnet'?'emergence&sample=garnet':name);
+    const source = name==='contours' ? '/mineral-atlas/diary-contours/?v=3' : '/mineral-atlas/dunite-study.html?v=9&view=' + (name==='garnet'?'emergence&sample=garnet':name);
     windowFrame.append(frame);
+    frame.addEventListener('load', () => sendScrollState(frame));
+    if(nearbyStudies){
+      frame.dataset.studySource = source;
+      nearbyStudies.observe(frame);
+      frame.addEventListener('load', () => {
+        if(frame.hasAttribute('src'))nearbyStudies.unobserve(frame);
+      });
+    }else frame.src=source;
   }
   const label = document.createElement('figcaption');
   label.textContent = caption;
