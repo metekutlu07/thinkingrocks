@@ -41,7 +41,7 @@ export function journalMicrographs(main) {
     button.type = 'button';
     button.setAttribute('aria-haspopup', 'dialog');
     const thumbnail = document.createElement('img');
-    thumbnail.src = '/assets/diaries/entry010/micrographs/' + file.replace(/\.jpe?g$/, '.webp');
+    thumbnail.src = '/assets/diaries/entry010/micrograph-thumbs/' + file.replace(/\.jpe?g$/, '.webp');
     thumbnail.alt = name;
     thumbnail.loading = 'lazy';
     thumbnail.decoding = 'async';

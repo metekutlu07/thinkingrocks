@@ -1,7 +1,7 @@
-import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=1'
-import {journalContourStudy} from './journal-contour-study.js?v=1'
-import {journalDunite} from './journal-dunite.js?v=10'
-import {journalMicrographs,journalContourStills} from './journal-micrographs.js?v=3'
+import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=2'
+import {journalContourStudy} from './journal-contour-study.js?v=2'
+import {journalDunite} from './journal-dunite.js?v=11'
+import {journalMicrographs,journalContourStills} from './journal-micrographs.js?v=4'
 import {journalMemoryLayers,journalMemoryTable,journalMemoryOperation,journalMemoryRetrieval} from './journal-memory.js?v=1'
 // Safe rendering for both the public feed and the private preview.
 import {journalIdentityExchanges,journalFourBodies,journalBodyCorrespondences,journalPersonalityProfile,journalPromptArchive} from './journal-identity.js?v=3'
@@ -179,6 +179,9 @@ export function journalText(main,body){
   ).replace(
     'The chromatic study follows a moving window across the dunite micrograph, sampling its colours as it travels.',
     'The figure samples the colours in one area of the dunite micrograph.'
+  ).replace(
+    'A separate grid animates the elements in the idealised formula of olivine, a mineral in the dunite sample.',
+    'A separate grid shows the elements in the idealised formula of olivine, a mineral in the dunite sample.'
   )
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
@@ -195,7 +198,7 @@ export function journalText(main,body){
         main.append(element('p','This experiment led to the Mineral Atlas. I developed it to explore the relationship between the colours and outlines visible under polarised light and the minerals that might produce them.','tr-journal-paragraph'))
         continue
       }
-      if(['[gallery:atlas-optical]','[gallery:atlas-emergence]'].includes(part.trim())){journalDunite(main,'emergence');journalDunite(main,'garnet');continue}
+      if(['[gallery:atlas-optical]','[gallery:atlas-emergence]'].includes(part.trim())){journalDunite(main,'emergence');continue}
       if(part.trim()==='[gallery:atlas-chromatic]'){journalDunite(main,'chromatic');continue}
       if(part.trim()==='[gallery:atlas-mineral-map]'){journalMineralMap(main);continue}
       if(part.trim()==='[gallery:atlas-elements]'){journalDunite(main,'elements');continue}
