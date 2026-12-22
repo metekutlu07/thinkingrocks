@@ -26,15 +26,24 @@ export function journalMicrographs(main) {
   const close = document.createElement('button');
   close.type = 'button';
   close.textContent = 'Close';
-  const large = document.createElement('img');
-  large.decoding = 'async';
+  let large;
+  let request = 0;
+  let opener;
   const label = document.createElement('p');
   const credit = document.createElement('p');
   credit.className = 'tr-micrograph-credit';
-  viewer.append(close, large, label, credit);
+  const status = document.createElement('p');
+  status.className = 'tr-micrograph-load-status';
+  status.setAttribute('role', 'status');
+  status.hidden = true;
+  viewer.append(close, label, credit);
   close.addEventListener('click', () => viewer.close());
   viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
-  viewer.addEventListener('close', () => large.removeAttribute('src'));
+  viewer.addEventListener('close', () => {
+    large?.remove();
+    large = null;
+    opener?.focus({preventScroll:true});
+  });
 
   for (const [file, name, photographer] of referenceMicrographs) {
     const button = document.createElement('button');
@@ -46,36 +55,58 @@ export function journalMicrographs(main) {
     thumbnail.loading = 'lazy';
     thumbnail.decoding = 'async';
     button.append(thumbnail);
-    button.addEventListener('click', () => {
-      viewer.setAttribute('aria-label', name);
-      large.alt = name + ', polarized-light micrograph';
-      large.src = '/assets/bg/' + file;
-      label.textContent = name;
-      credit.textContent = photographer || 'Image credit not recorded';
-      viewer.showModal();
+    button.addEventListener('click', async () => {
+      const current = ++request;
+      opener?.removeAttribute('aria-busy');
+      opener = button;
+      button.setAttribute('aria-busy', 'true');
+      status.hidden = true;
+      const image = new Image();
+      image.decoding = 'async';
+      image.alt = name + ', polarized-light micrograph';
+      image.src = '/assets/bg/' + file;
+      try {
+        await image.decode();
+        if (current !== request || !viewer.isConnected) return;
+        viewer.setAttribute('aria-label', name);
+        label.textContent = name;
+        credit.textContent = photographer || 'Image credit not recorded';
+        large?.remove();
+        large = image;
+        viewer.insertBefore(image, label);
+        viewer.showModal();
+      } catch {
+        if (current !== request || !viewer.isConnected) return;
+        status.textContent = 'The full image could not be loaded. Select the thumbnail to try again.';
+        status.hidden = false;
+      } finally {
+        if (current === request) button.removeAttribute('aria-busy');
+      }
     });
     grid.append(button);
   }
-  figure.append(grid, caption, viewer);
+  figure.append(grid, caption, status, viewer);
   main.append(figure);
 }
 
 export function journalContourStills(main) {
   const group = document.createElement('div');
   group.className = 'tr-contour-stills';
-  for (const file of ['07.jpg', '12.jpg', '11v.jpg']) {
-    const [, name] = referenceMicrographs.find(specimen => specimen[0] === file);
+  for (const [index, [file, name]] of referenceMicrographs.entries()) {
     const figure = document.createElement('figure');
     figure.className = 'tr-dunite-embed';
     const image = document.createElement('img');
-    image.src = '/assets/diaries/entry010/contours-fine/' + file.replace(/\.jpg$/, '.webp');
+    image.src = '/assets/diaries/entry010/contours-fine/' + file.replace(/\.jpe?g$/, '.webp');
     image.alt = 'Completed coloured pixel contours over dimmed ' + name.toLowerCase();
-    image.width = 800;
-    image.height = 516;
+    image.width = 900;
+    image.height = 581;
     image.loading = 'lazy';
     image.decoding = 'async';
     const caption = document.createElement('figcaption');
-    caption.textContent = name + ', completed pixel contours';
+    const number = document.createElement('span');
+    number.className = 'tr-specimen-number';
+    number.textContent = 'Specimen ' + String(index + 1).padStart(2, '0');
+    caption.append(number, name + ', completed pixel contours');
     figure.append(image, caption);
     group.append(figure);
   }

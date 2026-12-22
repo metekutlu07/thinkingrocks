@@ -1,14 +1,69 @@
 import { homepageBasketry } from './homepage-basketry.js?v=22';
-import { referenceMicrographs } from './journal-micrographs.js?v=3';
+import { referenceMicrographs } from './journal-micrographs.js?v=4';
 
 const settings = {enabled:true,res:92,tol:45,count:8,visible:3,rotate:true,rotation:4,colour:'bright',motion:'snake',speed:14,length:65,interval:1,opacity:88,glow:0};
 
 export function journalContourStudy(main) {
   const figure = document.createElement('figure');
   figure.className = 'tr-dunite-embed tr-diary-contours-inline';
-  const select = document.createElement('select');
-  select.setAttribute('aria-label', 'Specimen');
-  for (const [file, name] of referenceMicrographs) select.add(new Option(name,file));
+  const picker = document.createElement('details');
+  picker.className = 'tr-diary-specimen-picker';
+  const trigger = document.createElement('summary');
+  trigger.setAttribute('aria-label', 'Specimen, ' + referenceMicrographs[0][1]);
+  trigger.textContent = referenceMicrographs[0][1];
+  const options = document.createElement('ul');
+  options.className = 'tr-diary-specimen-options';
+  const buttons = [];
+  let selected = 0;
+  for (const [index, [, name]] of referenceMicrographs.entries()) {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    if (index === selected) button.setAttribute('aria-current', 'true');
+    button.addEventListener('click', () => {
+      picker.open = false;
+      trigger.focus({preventScroll:true});
+      if (index === selected) return;
+      buttons[selected].removeAttribute('aria-current');
+      selected = index;
+      button.setAttribute('aria-current', 'true');
+      trigger.textContent = name;
+      trigger.setAttribute('aria-label', 'Specimen, ' + name);
+      void start();
+    });
+    buttons.push(button);
+    row.append(button);
+    options.append(row);
+  }
+  picker.append(trigger, options);
+  function closeOutside(event) {
+    if (picker.contains(event.target)) return;
+    picker.open = false;
+    document.removeEventListener('pointerdown', closeOutside);
+  }
+  picker.addEventListener('toggle', () => {
+    if (picker.open) document.addEventListener('pointerdown', closeOutside);
+    else document.removeEventListener('pointerdown', closeOutside);
+  });
+  picker.addEventListener('focusout', event => {
+    if (event.relatedTarget && !picker.contains(event.relatedTarget)) picker.open = false;
+  });
+  picker.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && picker.open) {
+      event.preventDefault();
+      picker.open = false;
+      trigger.focus({preventScroll:true});
+      return;
+    }
+    const index = buttons.indexOf(event.target);
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    picker.open = true;
+    const target = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
+      index < 0 ? selected : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[target].focus();
+  });
   const hero = document.createElement('div');
   hero.className = 'tr-diary-contour-image';
   const photo = document.createElement('img');
@@ -22,7 +77,7 @@ export function journalContourStudy(main) {
   status.setAttribute('role','status');
   const caption = document.createElement('figcaption');
   caption.textContent = 'Interpretive contour mapping, a visual experiment from the Thinking Rocks homepage';
-  figure.append(select, hero, status, caption);
+  figure.append(picker, hero, status, caption);
   main.append(figure);
 
   let renderer, ready = false, started = false, visible = false, scrolling = false, request = 0;
@@ -33,7 +88,7 @@ export function journalContourStudy(main) {
   async function show() {
     started = true;
     const token = ++request;
-    const [file,name] = referenceMicrographs.find(item => item[0] === select.value);
+    const [file,name] = referenceMicrographs[selected];
     const image = new Image();
     image.src = '/assets/bg/' + file;
     try {
@@ -65,7 +120,7 @@ export function journalContourStudy(main) {
       .catch(() => settings);
     return show();
   }
-  select.addEventListener('change', () => { void start(); });
+
   const visibility = new IntersectionObserver(([entry])=>{
     visible = entry.isIntersecting;
     if (visible && !scrolling && !started) void start();

@@ -1,3 +1,6 @@
+import { referenceMicrographs } from './journal-micrographs.js?v=4';
+import { specimenLayerMaps } from './journal-specimen-layer-maps.js?v=1';
+
 const assets = '/assets/diaries/entry010/study/';
 const families = ['Pink', 'Green', 'Yellow', 'Red', 'Orange', 'Cyan', 'Blue', 'Violet', 'Brown', 'Neutral', 'Dark'];
 let catalogueRequest;
@@ -57,32 +60,39 @@ export function journalMineralReference(main) {
   const section = el('section', '', 'tr-mineral-reference');
   section.append(el('h4', 'Mineral Atlas colour reference'));
   section.append(el('p', 'Explore the Atlas’s colour families by specimen and mineral. The swatches show sampled hues, the percentages show their share of each image, and the formulas identify the elements in the associated minerals. Colour assignments are interpretive.'));
-  const expand = el('button', 'Expand all specimens', 'tr-mineral-control');
-  expand.type = 'button';
-  expand.disabled = true;
   const list = el('div', '', 'tr-mineral-reference-list');
-  section.append(expand, list);
+  section.append(list);
   main.append(section);
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
     loadCatalogue().then(catalogue => {
-      const blocks = catalogue.map(specimen => {
-        const panel = el('details');
-        panel.open = specimen.file === '01.jpg';
-        const summary = el('summary', specimen.title);
-        panel.append(summary, groupList(specimen.groups, swatch => swatchChip(swatch, false)));
-        panel.addEventListener('toggle', () => {
-          expand.textContent = blocks.every(item => item.open) ? 'Collapse all specimens' : 'Expand all specimens';
-        });
-        return panel;
+      if (!section.isConnected) return;
+      const byFile = new Map(catalogue.map(specimen => [specimen.file, specimen]));
+      const blocks = referenceMicrographs.flatMap(([file, title], index) => {
+        const specimen = byFile.get(file);
+        const layerMap = specimenLayerMaps[file];
+        if (!specimen || !layerMap) return [];
+        const panel = el('section', '', 'tr-mineral-specimen');
+        const heading = el('header');
+        heading.append(
+          el('span', 'Specimen ' + String(index + 1).padStart(2, '0'), 'tr-specimen-number'),
+          el('h5', title),
+        );
+        const figure = el('figure', '', 'tr-mineral-layer-map');
+        const image = el('img');
+        const colours = new Intl.ListFormat('en').format(layerMap.colours);
+        image.src = assets + 'layer-maps/' + file.replace(/\.jpe?g$/, '.webp');
+        image.alt = title + ', ' + colours + ' colour layers over the dimmed micrograph';
+        image.width = layerMap.width;
+        image.height = layerMap.height;
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        figure.append(image, el('figcaption', 'High-resolution colour layers, ' + colours));
+        panel.append(heading, figure, groupList(specimen.groups, swatch => swatchChip(swatch, false)));
+        return [panel];
       });
       list.append(...blocks);
-      expand.disabled = false;
-      expand.addEventListener('click', () => {
-        const open = !blocks.every(item => item.open);
-        for (const panel of blocks) panel.open = open;
-      });
     }).catch(() => list.append(el('p', 'The colour reference could not be loaded.')));
   }, {rootMargin:'240px 0px'});
   observer.observe(section);
