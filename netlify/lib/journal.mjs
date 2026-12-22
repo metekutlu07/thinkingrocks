@@ -203,7 +203,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['Anatomy of a Mineral',10]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -666,5 +666,29 @@ export async function labelOlivineInEntry010(store) {
   }
   await refreshJournalMemory(store, id);
   await store.setJSON(key, { id, completedAt: now });
+  return true;
+}
+
+
+export async function renameEntry010(store) {
+  const key = 'journal-migrations/atlas-entry010-title-v1';
+  const id = '20c6f4a8-1493-4f4e-9af0-202612220010';
+  const title = 'A Mineral in Pixels';
+  const oldTitle = 'Anatomy of a Mineral';
+  if (await store.get(key, { type: 'json' })) return false;
+
+  const draftKey = 'journal-drafts/' + id;
+  const publicKey = 'journal-public/' + id;
+  const [draft, publication] = await Promise.all([
+    store.get(draftKey, { type: 'json' }),
+    store.get(publicKey, { type: 'json' }),
+  ]);
+  if (!publication || ![oldTitle, title].includes(publication.title)) return false;
+
+  const updatedAt = new Date().toISOString();
+  if (draft?.title === oldTitle) await store.setJSON(draftKey, { ...draft, title, updatedAt });
+  if (publication.title === oldTitle) await store.setJSON(publicKey, { ...publication, title, updatedAt });
+  await refreshJournalMemory(store, id);
+  await store.setJSON(key, { id, completedAt: updatedAt });
   return true;
 }

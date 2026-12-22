@@ -654,10 +654,12 @@ html body.archive-page[data-public-view]:not([data-public-view="public-home"]) #
 .tr-micrograph-viewer .tr-micrograph-credit { margin-top:.22rem; color:#aaa; font-size:.8rem; }
 
 .tr-dunite-embed-chromatic .tr-dunite-window {
-  display:grid; place-items:center; box-sizing:border-box; aspect-ratio:1.2;
+  position:relative; display:grid; place-items:center; box-sizing:border-box; aspect-ratio:1.2;
   padding:0 7%; border:1px solid rgba(255,255,255,.62);
 }
 .tr-dunite-embed-chromatic picture, .tr-diary-chromatic { display:block; width:100%; height:auto; }
+.tr-diary-chromatic-canvas { position:absolute; inset:7%; width:86%; height:86%; image-rendering:pixelated; pointer-events:none; }
+.tr-diary-chromatic-canvas[hidden] { display:none; }
 .tr-contour-stills figure { min-width:0; margin-top:0; }
 .tr-contour-stills img { display:block; width:100%; height:auto; }
 
@@ -733,7 +735,6 @@ button.tr-study-swatch::before { width:25px; height:16px; }
 .tr-mineral-reference h4 { margin:0 0 .6rem; font-size:1.25rem; }
 .tr-mineral-reference-list { margin-top:.8rem; border:1px solid #564b5d; background:#0b090d; }
 .tr-mineral-specimen { padding:1rem; content-visibility:auto; contain-intrinsic-block-size:auto 770px; }
-.tr-mineral-specimen-comparison { contain-intrinsic-block-size:auto 1250px; }
 .tr-mineral-specimen + .tr-mineral-specimen { border-top:1px solid #564b5d; }
 .tr-mineral-specimen header { display:block; margin:0 0 .8rem; text-align:left; }
 .tr-mineral-specimen h5 { margin:.25rem 0 0; color:#f3f0f5; font-size:1.04rem; }

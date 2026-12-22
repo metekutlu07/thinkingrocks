@@ -1,14 +1,15 @@
+import { mountChromaticCanvas } from './journal-chromatic-canvas.js?v=1';
 import { mountElementGrid } from './journal-element-grid.js?v=1';
 import { mountReconstruction } from './journal-dunite-inline.js?v=2';
 
 const captions = {
   emergence: ['Dunite reconstruction', 'Dunite, animated reconstruction'],
   garnet: ['Garnet mica schist reconstruction', 'Garnet mica schist, animated reconstruction'],
-  chromatic: ['Dunite chromatic map', 'Dunite chromatic map, colours sampled from one area of the micrograph'],
+  chromatic: ['Dunite chromatic map', 'Dunite chromatic map, colours sampled along a path across the micrograph'],
   elements: ['Animated dunite element symbols', 'Olivine in dunite, (Mg,Fe)₂SiO₄'],
 };
 
-const animatedStudies = '.tr-diary-contours-inline, .tr-inline-reconstruction-stage, .tr-inline-element-grid';
+const animatedStudies = '.tr-diary-contours-inline, .tr-inline-reconstruction-stage, .tr-inline-element-grid, .tr-inline-chromatic-stage';
 let scrollQuietTimer;
 let scrolling = false;
 
@@ -52,6 +53,8 @@ export function journalDunite(main, name) {
     image.height = 1000;
     picture.append(mobile, image);
     windowFrame.append(picture);
+    windowFrame.classList.add('tr-inline-chromatic-stage');
+    mountChromaticCanvas(windowFrame, scrolling);
   } else {
     mountElementGrid(windowFrame, scrolling);
   }

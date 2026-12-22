@@ -56,16 +56,14 @@ function groupList(groups, makeSwatch) {
   return list;
 }
 
-const fineComparisons = new Set(['07.jpg', '01.jpg', '11v.jpg']);
 const colourList = new Intl.ListFormat('en');
 
-function layerFigure(file, title, layerMap, fine = false) {
+function layerFigure(file, title, layerMap) {
   const figure = el('figure', '', 'tr-mineral-layer-map');
   const image = el('img');
   const colours = colourList.format(layerMap.colours);
-  const view = fine ? 'Atlas High mode, fine-pixel mask' : 'Colour layers with enhanced contours';
-  const directory = fine ? 'fine-maps/' : 'layer-maps/';
-  image.src = assets + directory + file.replace(/\.jpe?g$/, '.webp');
+  const view = 'Atlas High mode, fine-pixel mask';
+  image.src = assets + 'fine-maps/' + file.replace(/\.jpe?g$/, '.webp');
   image.alt = title + ', ' + view.toLowerCase() + ' in ' + colours + ' over the dimmed micrograph';
   image.width = layerMap.width;
   image.height = layerMap.height;
@@ -99,10 +97,6 @@ export function journalMineralReference(main) {
           el('h5', title),
         );
         panel.append(heading, layerFigure(file, title, layerMap));
-        if (fineComparisons.has(file)) {
-          panel.classList.add('tr-mineral-specimen-comparison');
-          panel.append(layerFigure(file, title, layerMap, true));
-        }
         panel.append(groupList(specimen.groups, swatch => swatchChip(swatch, false)));
         return [panel];
       });
