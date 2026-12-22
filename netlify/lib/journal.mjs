@@ -1,4 +1,4 @@
-import {entry013Id, entry013Title, entry013Body, entry013OriginalBody, entry013OriginsTitle, entry013OriginsBody, entry014Id, entry014Title, entry014Body} from './entry013.mjs'
+import {entry013Id, entry013Title, entry013Body, entry013OriginalBody, entry013OriginsTitle, entry013OriginsBody, entry013RichBody, entry014Id, entry014Title, entry014Body} from './entry013.mjs'
 import {entry012Id, entry012Title, entry012Body, entry012Images} from './entry012.mjs'
 import {entry011Title,entry011Body,entry011OriginalBody,entry011RevisedBody,entry011ListeningBody,entry011RegionBody,entry011ChoicesBody} from './entry011.mjs'
 import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
@@ -839,5 +839,19 @@ export async function splitCherokeeLands(store) {
   }
   for(const id of [entry013Id,entry014Id])await refreshJournalMemory(store,id);
   await store.setJSON(marker,{completedAt:now,ids:[entry013Id,entry014Id]});
+  return true;
+}
+
+export async function reviseSacredGeography(store) {
+  const marker='journal-migrations/cherokee-sacred-geography-rich-v4';
+  const options={type:'json'};
+  if(await store.get(marker,options))return false;
+  const keys=['journal-drafts/'+entry013Id,'journal-public/'+entry013Id];
+  const records=await Promise.all(keys.map(key=>store.get(key,options)));
+  if(!records.every(record=>record?.title===entry013OriginsTitle&&[entry013OriginsBody,entry013RichBody].includes(record.body)))return false;
+  const now=new Date().toISOString();
+  for(let i=0;i<keys.length;i++)if(records[i].body!==entry013RichBody)await store.setJSON(keys[i],{...records[i],body:entry013RichBody,updatedAt:now});
+  await refreshJournalMemory(store,entry013Id);
+  await store.setJSON(marker,{completedAt:now,id:entry013Id});
   return true;
 }

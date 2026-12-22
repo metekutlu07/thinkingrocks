@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="690" viewBox="0 0 1000 690" role="img" aria-labelledby="title desc">
+<title id="title">The making of the world in a Cherokee creation account</title><desc id="desc">The upper world is above a rocky vault. Four cords suspend an emerging island above primordial waters. A beetle brings mud from the depths, and the great buzzard shapes the soft earth into mountains and valleys.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#14242e"/><stop offset="1" stop-color="#080f18"/></linearGradient>
+ <linearGradient id="rock" x2=".2" y2="1"><stop stop-color="#b6a48b"/><stop offset=".45" stop-color="#6e6964"/><stop offset="1" stop-color="#2b3441"/></linearGradient>
+ <linearGradient id="earth" x2="0" y2="1"><stop stop-color="#b2ac84"/><stop offset=".4" stop-color="#766e52"/><stop offset="1" stop-color="#373d3c"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#284957"/><stop offset="1" stop-color="#0b1821"/></linearGradient>
+ <pattern id="waves" width="88" height="29" patternUnits="userSpaceOnUse"><path d="M0 13 Q22 2 44 13 T88 13" fill="none" stroke="#719aab" stroke-opacity=".3" stroke-width="1"/></pattern>
+ <pattern id="stone" width="45" height="25" patternUnits="userSpaceOnUse"><path d="M-5 9 10 5 31 8 50 2 M0 20 25 17 45 21" fill="none" stroke="#d7c6a9" stroke-opacity=".22" stroke-width="1.2"/></pattern>
+ <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6" fill="#d9b879"/></marker>
+</defs>
+<rect width="1000" height="690" fill="url(#sky)"/>
+<g font-family="system-ui, sans-serif" fill="#e6e1d3">
+ <text x="500" y="46" font-size="26" text-anchor="middle" letter-spacing="2">GALUN'LATI · UPPER WORLD</text>
+ <text x="500" y="75" font-size="18" fill="#b9c9cf" text-anchor="middle">The animals dwell above the rock vault</text>
+ <!-- rock cupola -->
+ <path d="M70 282 Q125 101 500 95 Q875 101 930 282 L890 270 Q825 148 500 148 Q175 148 110 270Z" fill="url(#rock)" stroke="#b3a68f" stroke-width="1.5"/>
+ <path d="M70 282 Q125 101 500 95 Q875 101 930 282 L890 270 Q825 148 500 148 Q175 148 110 270Z" fill="url(#stone)"/>
+ <g stroke="#d4c3a9" stroke-width="1.3" opacity=".55" fill="none"><path d="M110 245 Q180 126 500 123 Q820 126 890 245"/><path d="M207 157 226 185 M325 118 335 159 M500 95 500 148 M676 119 666 159 M797 158 774 185"/></g>
+ <path d="M822 153 884 117 H962" stroke="#c6bdab" fill="none"/><text x="962" y="108" text-anchor="end" font-size="19">Vault of rock</text>
+ <!-- cords behind the island: four -->
+ <g fill="none" stroke="#ddc78d" stroke-width="2.8" stroke-dasharray="6 4" opacity=".84"><path d="M268 171 189 397"/><path d="M407 151 391 341"/><path d="M593 151 609 341"/><path d="M732 171 811 397"/></g>
+ <g fill="#e3c88a"><circle cx="268" cy="171" r="4"/><circle cx="407" cy="151" r="4"/><circle cx="593" cy="151" r="4"/><circle cx="732" cy="171" r="4"/></g>
+ <text x="500" y="190" font-size="17" text-anchor="middle" fill="#e1c98f">Four cords suspend the earth</text>
+ <!-- sea -->
+ <path d="M0 429 Q240 409 500 424 T1000 429 V690 H0Z" fill="url(#water)"/>
+ <path d="M0 429 Q240 409 500 424 T1000 429 V690 H0Z" fill="url(#waves)"/>
+ <!-- island -->
+ <ellipse cx="500" cy="450" rx="340" ry="31" fill="#16292f" opacity=".7"/>
+ <path d="M189 397 Q235 355 294 349 L336 303 373 337 419 275 461 322 494 291 548 341 595 282 650 331 681 311 724 354 Q774 372 811 397 Q764 450 650 468 Q500 493 350 468 Q236 450 189 397Z" fill="url(#earth)" stroke="#c0b79b" stroke-width="2"/>
+ <g stroke="#b8b196" stroke-width="1.2" fill="none" opacity=".8"><path d="M189 397 Q298 364 373 386 T564 380 T811 397"/><path d="M225 429 Q325 400 415 427 T615 425 T785 421"/><path d="M336 303 350 359 373 337 391 365 419 275 432 350 461 322 477 365 494 291 516 354 548 341 563 369 595 282 616 359 650 331 663 374 681 311 705 366 724 354"/><path d="M350 468 415 447 485 473 561 449 650 468"/></g>
+ <g fill="#e5c992"><circle cx="189" cy="397" r="5"/><circle cx="391" cy="341" r="5"/><circle cx="609" cy="341" r="5"/><circle cx="811" cy="397" r="5"/></g>
+ <!-- buzzard silhouette -->
+ <path d="M503 233 Q467 215 435 243 L452 239 471 250 489 248 500 258 511 248 529 250 550 239 567 243 Q535 215 503 233Z" fill="#ded7be"/>
+ <path d="M503 251 Q512 268 529 277" fill="none" stroke="#d9b879" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+ <text x="500" y="220" font-size="20" text-anchor="middle">Great Buzzard</text>
+ <path d="M701 340 810 308 H960" stroke="#c2bea9" fill="none"/><text x="960" y="298" text-anchor="end" font-size="20">Mountains and valleys</text>
+ <text x="500" y="421" text-anchor="middle" font-size="21" font-weight="600" fill="#f3eddc">The emergent island</text>
+ <!-- beetle -->
+ <g transform="translate(280 560)" stroke="#d1ba7e" fill="#b6a47b" stroke-width="2"><ellipse rx="11" ry="17"/><circle cy="-19" r="5.5"/><path d="M0 -13V16 M-10 -10 -23 -17 M-11 0-25 1 M-10 10-22 20 M10 -10 23 -17 M11 0 25 1 M10 10 22 20" fill="none"/></g>
+ <path d="M0 640 Q80 631 165 640 T330 640 T495 640 T660 640 T825 640 T1000 640 V690 H0Z" fill="#5c5544"/>
+ <path d="M0 640 Q80 631 165 640 T330 640 T495 640 T660 640 T825 640 T1000 640 V690 H0Z" fill="url(#stone)"/>
+ <path d="M280 583 Q289 614 322 631" fill="none" stroke="#d9b879" stroke-dasharray="4 5" marker-end="url(#arrow)"/>
+ <path d="M280 529 Q310 506 344 485" fill="none" stroke="#d9b879" stroke-dasharray="4 5" marker-end="url(#arrow)"/>
+ <text x="317" y="554" font-size="20">Dâyuni’sï</text><text x="317" y="578" font-size="17" fill="#b8c5c6">Water beetle brings up mud</text>
+ <text x="950" y="520" text-anchor="end" font-size="24" letter-spacing="1.5" fill="#b4ccd2">PRIMORDIAL WATER</text>
+ <text x="950" y="666" text-anchor="end" font-size="19" fill="#e3d6b3">Mud beneath the waters</text>
+</g></svg>

@@ -83,19 +83,71 @@ export function journalCherokeeLands(main, key, journalMedia) {
 
 const siteSources = {
   origins: [
-    ['Museum of the Cherokee People — Cherokee history','https://motcp.org/learn/cherokee-history/'],
-    ['Loftin & Frey, People of Kituwah (2024)','https://www.ucpress.edu/books/people-of-kituwah/hardcover'],
-    ['James Mooney, Myths of the Cherokee — creation and Kanati & Selu (historical account)','https://www.gutenberg.org/files/45634/45634-h/45634-h.htm'],
-    ['Alice P. Wright, Appalachian Summit chronology','https://deepblue.lib.umich.edu/bitstream/handle/2027.42/107046/apwright_1.pdf?sequence=1'],
-    ['Smithsonian, Cherokee archival subject guide (2022)','https://www.si.edu/media/NMNH/NMNH-NAASubjectGuide_Cherokee_2022.pdf'],
-    ['Wright & Loveland, Ritualised craft production at the Hopewell periphery (2015)','https://doi.org/10.15184/aqy.2014.34'],
-    ['Eastern Band of Cherokee Indians — publicly shared legends','https://visitcherokeenc.com/cherokee-legends/'],
-    ['USGS, Mineral resource potential of Shining Rock Wilderness','https://pubs.usgs.gov/publication/mf1290C'],
-    ['NC Department of Natural and Cultural Resources — Judaculla Rock','https://www.dncr.nc.gov/blog/2024/01/23/judaculla-rock-q-4'],
-    ['National Park Service — restoration of Kuwohi','https://www.nps.gov/articles/000/ancient-name-returns-to-smokies-highest-peak.htm'],
-    ['National Endowment for the Humanities — Cherokee rivers','https://www.neh.gov/article/rivers-held-spiritual-place-lives-cherokee'],
-    ['Eastern Band — Kituwah Mother Town','https://visitcherokeenc.com/blog/discover-kituwah-mound-cherokee-mother-town/']
+  [
+    "Museum of the Cherokee People. (n.d.). Cherokee history.",
+    "https://motcp.org/learn/cherokee-history/"
   ],
+  [
+    "Duncan, B. R., & Riggs, B. H. (2003). Cherokee Heritage Trails Guidebook. University of North Carolina Press.",
+    "https://uncpress.org/9780807854570/cherokee-heritage-trails-guidebook/"
+  ],
+  [
+    "Loftin, J. D., & Frey, B. E. (2024). People of Kituwah: The Old Ways of the Eastern Cherokees. University of California Press.",
+    "https://www.ucpress.edu/books/people-of-kituwah/hardcover"
+  ],
+  [
+    "Mooney, J. (1900). Myths of the Cherokee. Nineteenth Annual Report of the Bureau of American Ethnology, 1897–98, Part I. Smithsonian Institution. (Full text: creation, origin of corn and game, Nunnehi, Uktena, and Pilot Knob narratives.)",
+    "https://www.gutenberg.org/files/45634/45634-h/45634-h.htm"
+  ],
+  [
+    "Wright, A. P. (2014). Inscribing interaction: Middle Woodland monumentality in the Appalachian Summit, 100 B.C.–A.D. 400 [Doctoral dissertation, University of Michigan].",
+    "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/107046/apwright_1.pdf?sequence=1"
+  ],
+  [
+    "Wright, A. P. (2014). History, monumentality, and interaction in the Appalachian Summit Middle Woodland. American Antiquity, 79(2), 277–294.",
+    "https://doi.org/10.7183/0002-7316.79.2.277"
+  ],
+  [
+    "Wright, A. P., & Loveland, E. (2015). Ritualised craft production at the Hopewell periphery: New evidence from the Appalachian Summit. Antiquity, 89(343), 137–153.",
+    "https://doi.org/10.15184/aqy.2014.34"
+  ],
+  [
+    "National Anthropological Archives. (2022). Cherokee archival subject guide. Smithsonian Institution.",
+    "https://www.si.edu/media/NMNH/NMNH-NAASubjectGuide_Cherokee_2022.pdf"
+  ],
+  [
+    "Eastern Band of Cherokee Indians. (n.d.). Uktena: The great horned serpent. Visit Cherokee NC.",
+    "https://visitcherokeenc.com/uktena/"
+  ],
+  [
+    "Eastern Band of Cherokee Indians. (n.d.). Tsul’kalu: The slant-eyed giant. Visit Cherokee NC.",
+    "https://visitcherokeenc.com/tsul-kalu/"
+  ],
+  [
+    "Lesure, F. G., & Dunn, M. L. (1982). Mineral resource potential map of the Shining Rock Wilderness, Haywood County, North Carolina. US Geological Survey, MF-1290-C.",
+    "https://pubs.usgs.gov/publication/mf1290C"
+  ],
+  [
+    "North Carolina Department of Natural and Cultural Resources. (2024). Judaculla Rock (Q-4).",
+    "https://www.dncr.nc.gov/blog/2024/01/23/judaculla-rock-q-4"
+  ],
+  [
+    "National Park Service. (2024). Ancient name returns to Smokies’ highest peak.",
+    "https://www.nps.gov/articles/000/ancient-name-returns-to-smokies-highest-peak.htm"
+  ],
+  [
+    "Dembling, S. (2019). Rivers held a spiritual place in the lives of the Cherokee. Humanities, 40(3). National Endowment for the Humanities.",
+    "https://www.neh.gov/article/rivers-held-spiritual-place-lives-cherokee"
+  ],
+  [
+    "Eastern Band of Cherokee Indians. (n.d.). Discover Kituwah Mound: Cherokee Mother Town. Visit Cherokee NC.",
+    "https://visitcherokeenc.com/blog/discover-kituwah-mound-cherokee-mother-town/"
+  ],
+  [
+    "North Carolina Department of Natural and Cultural Resources. (2024). Nikwasi (Q-9).",
+    "https://www.dncr.nc.gov/blog/2024/01/23/nikwasi-q-9"
+  ]
+],
   resource: [
     ['Georgia Archives — 1832 Gold Lottery','https://www.georgiaarchives.org/research/1832_gold_lottery/'],
     ['Georgia Department of Transportation — Mining and Mineral Industries of North Georgia','https://www.dot.ga.gov/InvestSmart/Environment/CulturalResources/Pubs/MiningContextFinalReduced.pdf'],
@@ -111,16 +163,87 @@ const siteSources = {
 };
 const commons='https://commons.wikimedia.org/wiki/File:';
 const newPlates={
-  mountains:[['https://upload.wikimedia.org/wikipedia/commons/a/aa/Clingmans-dome-view-east-tn1.jpg',1037,589,'The Great Smoky Mountains from Kuwohi, 2006. [Brian Stansberry]('+commons+'Clingmans-dome-view-east-tn1.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).']],
-  hopewell:[['https://upload.wikimedia.org/wikipedia/commons/2/26/Hand_Hopewell_mica.jpg',190,300,'Cut mica hand from the Hopewell Mound Group, Ohio. An example of Hopewell mineral working, not an artifact excavated at Garden Creek. [National Park Service, public domain]('+commons+'Hand_Hopewell_mica.jpg).']],
-  judaculla:[['https://upload.wikimedia.org/wikipedia/commons/f/f9/JudaCulla_Rock.JPG',1600,1200,'Judaculla Rock, Jackson County, North Carolina, 2010. [Spjctim, public domain]('+commons+'JudaCulla_Rock.JPG).']],
-  shining:[['https://upload.wikimedia.org/wikipedia/commons/0/05/Shining_Rock_from_Black_Balsam_Knob_%28cropped%29.jpg',752,536,'Shining Rock region, photographed in 1990. [Robert Badgett, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Shining_Rock_from_Black_Balsam_Knob_%28cropped%29.jpg), [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/).']],
-  kituwah:[['https://upload.wikimedia.org/wikipedia/commons/e/eb/Kittuwa-mound-cherokee-nc1.jpg',null,null,'Kituwah Mound in the Tuckasegee River valley, 2008. [Brian Stansberry]('+commons+'Kittuwa-mound-cherokee-nc1.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).']]
+  "mountains": [
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Great_Smoky_Mountains_National_Park_03.jpg/1280px-Great_Smoky_Mountains_National_Park_03.jpg",
+      4917,
+      1951,
+      "The southern Appalachian ridges emerging from a sea of cloud, seen from Kuwohi. Photograph: [Niagara66](https://commons.wikimedia.org/wiki/File:Great_Smoky_Mountains_National_Park_03.jpg), 2012, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)."
+    ]
+  ],
+  "hopewell": [
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Serpent_effigy%2C_Hopewell_culture%2C_Turner_Group%2C_Mound_4%2C_altar%2C_Little_Miami_Valley%2C_Ohio%2C_200_BC_to_500_AD%2C_mica_-_Native_American_collection_-_Peabody_Museum%2C_Harvard_University_-_DSC06095.jpg/1280px-Serpent_effigy%2C_Hopewell_culture%2C_Turner_Group%2C_Mound_4%2C_altar%2C_Little_Miami_Valley%2C_Ohio%2C_200_BC_to_500_AD%2C_mica_-_Native_American_collection_-_Peabody_Museum%2C_Harvard_University_-_DSC06095.jpg",
+      4473,
+      3283,
+      "Cut mica serpent effigy with a pearl eye, Hopewell culture, Turner Group, Ohio. [Peabody Museum, Harvard University](https://collections.peabody.harvard.edu/objects/details/229474). Photograph: [Daderot](https://commons.wikimedia.org/wiki/File:Serpent_effigy,_Hopewell_culture,_Turner_Group,_Mound_4,_altar,_Little_Miami_Valley,_Ohio,_200_BC_to_500_AD,_mica_-_Native_American_collection_-_Peabody_Museum,_Harvard_University_-_DSC06095.jpg), public domain. This is an example of Hopewell mica craftsmanship, not an object found at Garden Creek."
+    ]
+  ],
+  "judaculla": [
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/f/f9/JudaCulla_Rock.JPG",
+      1600,
+      1200,
+      "Judaculla Rock, Jackson County, North Carolina. [Spjctim](https://commons.wikimedia.org/wiki/File:JudaCulla_Rock.JPG), public domain."
+    ],
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Judaculla_Rock_Detail.jpg/960px-Judaculla_Rock_Detail.jpg",
+      2592,
+      3872,
+      "Detail of the carved soapstone surface, showing the dense accumulation of petroglyphs. [QueenOfFrogs](https://commons.wikimedia.org/wiki/File:Judaculla_Rock_Detail.jpg), 2014, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)."
+    ]
+  ],
+  "shining": [
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/ShiningRockWilderness.jpg/1280px-ShiningRockWilderness.jpg",
+      2200,
+      1800,
+      "Rock outcrop in the Shining Rock Wilderness. [National Scenic Byways Program, US Department of Transportation](https://commons.wikimedia.org/wiki/File:ShiningRockWilderness.jpg), public domain. The photograph shows the wider landscape of the Balsam Mountains; the USGS report documents the monumental white quartz exposure at Shining Rock summit."
+    ]
+  ],
+  "kuwohi": [
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/7/71/Andrews-bald-from-clingmans-dome.jpg",
+      1198,
+      894,
+      "Andrews Bald and the cloud-filled valleys below Kuwohi. [Brian Stansberry](https://commons.wikimedia.org/wiki/File:Andrews-bald-from-clingmans-dome.jpg), 2006, [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/)."
+    ]
+  ],
+  "deep-creek": [
+    [
+      "https://www.nps.gov/common/uploads/cropped_image/primary/81604C07-939B-9E0D-B38580AA6DB2A580.jpg?width=1600&quality=90&mode=crop",
+      1600,
+      900,
+      "Indian Creek Falls in the Deep Creek area, where water descends over sandstone into a pool. [Emma Oxford, National Park Service](https://www.nps.gov/places/indian-creek-falls.htm). A photograph of the narrative landscape, not of a specific location of Uktena."
+    ],
+    [
+      "/assets/diaries/entry009/quartz.jpeg",
+      null,
+      null,
+      "Quartz crystal cluster, a mineral specimen from the Thinking Rocks image archive. An optical analogy, not a depiction or identification of the Ulunsuti."
+    ]
+  ],
+  "rivers": [
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/d/d6/OcanalufteeRiver.jpg",
+      1167,
+      793,
+      "The Oconaluftee River at Cherokee, North Carolina. [Jan Kronsell](https://commons.wikimedia.org/wiki/File:OcanalufteeRiver.jpg), 2000, public domain."
+    ]
+  ],
+  "kituwah": [
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/e/eb/Kittuwa-mound-cherokee-nc1.jpg",
+      null,
+      null,
+      "Kituwah Mound in the Tuckasegee River valley, 2008. [Brian Stansberry](https://commons.wikimedia.org/wiki/File:Kittuwa-mound-cherokee-nc1.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)."
+    ]
+  ]
 };
 const make=(tag,cls='',value='')=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value)el.textContent=value;return el};
 function link(label,url){const a=make('a','',label);a.href=url;if(url.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer'}return a;}
 function figure(main,caption){const f=make('figure','tr-cherokee-figure');main.append(f);if(caption)f.append(make('figcaption','',caption));return f;}
-function sourceList(main,key){const f=make('section','tr-cherokee-sources');f.append(make('h4','','Sources and further reading'));const list=make('ul');for(const [label,url] of siteSources[key]){const li=make('li');li.append(link(label,url));list.append(li)}f.append(list);main.append(f)}
+function sourceList(main,key){const f=make('section','tr-cherokee-sources');f.classList.toggle('tr-cherokee-essential',key==='origins');f.append(make('h4','',key==='origins'?'Essential readings and sources':'Sources and further reading'));const list=make('ul');for(const [label,url] of siteSources[key]){const li=make('li');li.append(link(label,url));list.append(li)}f.append(list);main.append(f)}
 const phases=[
  ['Before 8000 BCE','Paleoindian','Early human occupation of the Southern Appalachians.'],
  ['8000–1000 BCE','Archaic','Regional hunter-gatherer communities; stone technologies.'],
@@ -135,22 +258,19 @@ function chronology(main){const f=figure(main,'Approximate regional sequence. Th
  const rows=make('ol','tr-cherokee-timeline');
  for(const [date,title,desc] of phases){const li=make('li');const content=make('div');content.append(make('strong','',title),make('p','',desc));li.append(make('time','',date),content);rows.append(li)}
  f.prepend(rows);}
-function cosmology(main){const f=figure(main,'Conceptual diagram after a publicly recorded Cherokee creation account, not a traditional Cherokee illustration.');
- const layers=make('div','tr-cherokee-cosmos');
- for(const [title,sub] of [['UPPER WORLD','Galun’lati · animals above the vault of rock'],['PRIMORDIAL WATER','Dâyuni’sï dives into the depths'],['EMERGING EARTH','Mud spreads and becomes an island'],['RELIEF','The Great Buzzard shapes mountains and valleys']]){const layer=make('div','tr-cherokee-cosmos-layer');layer.append(make('strong','',title),make('span','',sub));layers.append(layer)}
- f.prepend(layers);}
+function cosmology(main){const f=figure(main,'Diagram of the elements and sequence of creation in James Mooney’s historical transcription of How the World Was Made (1900). An editorial visualization, not a traditional Cherokee image.');const img=make('img','tr-cherokee-cosmology-image');img.src=assetRoot+'cherokee-cosmology.svg';img.alt='The upper world and rock vault, the island suspended from four cords, mountains shaped by the Great Buzzard, and the water beetle bringing up mud from the primordial waters.';img.width=1000;img.height=690;const a=link('',img.src);a.setAttribute('aria-label','Open the full-size cosmology diagram');a.append(img);f.prepend(a);}
 function parcels(main){const f=figure(main,'Area comparison, not a historical survey drawing. Georgia Archives: 1832 land and gold lotteries. Grid units each represent 40 acres; farm lots had four times the area of gold lots.');
  const g=make('div','tr-cherokee-parcels');for(const [name,value,count] of [['Farm lot','160 acres',4],['Gold lot','40 acres',1]]){const card=make('div');const visual=make('div','tr-cherokee-parcel-grid');for(let i=0;i<4;i++){const square=make('span',i<count?'filled':'');visual.append(square)}card.append(make('strong','',value),make('p','',name),visual);g.append(card)}f.prepend(g);}
 function population(main){const f=figure(main,'Approximate enrollment figures from tribal and North Carolina government sources available December 2026. Definitions and reporting dates differ.');
  const g=make('div','tr-cherokee-population');for(const [number,nation,place] of [['450,000+','Cherokee Nation','Oklahoma'],['16,000+','Eastern Band of Cherokee Indians','North Carolina'],['14,000+','United Keetoowah Band','Oklahoma']]){const card=make('div');card.append(make('strong','',number),make('p','',nation),make('span','',place));g.append(card)}f.prepend(g);}
 const sites=[
  ['Kituwah',35.43955,-83.4034,'Mother town and sacred fire, in the Tuckasegee valley. Marker location.','https://visitcherokeenc.com/blog/discover-kituwah-mound-cherokee-mother-town/'],
- ['Judaculla Rock',35.3041,-83.1463,'Soapstone petroglyph site associated with Tsul’kalu, master of game animals.','https://visitcherokeenc.com/tsul-kalu/'],
- ['Shining Rock',35.368,-82.8622,'A large quartz exposure; the surrounding region includes Pilot Knob, associated with Kanati and Selu.','https://pubs.usgs.gov/publication/mf1290C'],
- ['Kuwohi',35.5629,-83.4985,'Sacred summit and refuge during forced removal. Original name restored in 2024.','https://www.nps.gov/articles/000/ancient-name-returns-to-smokies-highest-peak.htm'],
- ['Nikwasi Mound',35.184827,-83.373264,'Approximate marker location for an ancient Cherokee ceremonial center on the Little Tennessee River.','https://www.dncr.nc.gov/blog/2024/01/23/nikwasi-q-9'],
+ ['Judaculla Rock',35.301246,-83.110127,'Soapstone petroglyph site associated with Tsul’kalu, master of game animals.','https://visitcherokeenc.com/tsul-kalu/'],
+ ['Shining Rock',35.368,-82.8622,'The white quartz summit; the surrounding region includes Pilot Knob, home of the primordial human couple Kanati and Selu.','https://pubs.usgs.gov/publication/mf1290C'],
+ ['Kuwohi',35.5629,-83.4985,'Sacred summit where medicine people sought guidance; a refuge in the era of forced removal. Cherokee name restored in 2024.','https://www.nps.gov/articles/000/ancient-name-returns-to-smokies-highest-peak.htm'],
+ ['Nikwasi Mound',35.184827,-83.373264,'Ancient town and ceremonial mound; in Nunnehi narratives, a dwelling of spirit people beneath the earth.','https://www.dncr.nc.gov/blog/2024/01/23/nikwasi-q-9'],
  ['Deep Creek',35.4318,-83.4485,'Publicly shared narrative landscape of Uktena and the Ulunsuti.','https://visitcherokeenc.com/uktena/'],
- ['Oconaluftee River',35.48454,-83.31543,'A river flowing through the Qualla Boundary; location of a USGS monitoring station.','https://waterdata.usgs.gov/monitoring-location/USGS-03511000/'],
+ ['Oconaluftee River',35.48454,-83.31543,'A living river in Cherokee country; the marker locates the USGS monitoring station.','https://waterdata.usgs.gov/monitoring-location/USGS-03511000/'],
  ['Garden Creek',35.51025,-82.85053,'Historical marker near the Middle Woodland archaeological site; mineral working and Hopewell exchange.','https://www.dncr.nc.gov/blog/2024/01/22/garden-creek-p-83']
 ];
 function sacredMap(main){

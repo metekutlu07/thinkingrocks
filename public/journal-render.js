@@ -1,4 +1,4 @@
-import {journalCherokeeLands} from './journal-cherokee-lands.js?v=3twoessays'
+import {journalCherokeeLands} from './journal-cherokee-lands.js?v=4sacred'
 import {journalSoundStudy} from './journal-sound.js?v=6'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
@@ -183,13 +183,14 @@ export function journalText(main,body){
     'The chromatic study follows a moving window across the dunite micrograph, sampling its colours as it travels.',
     'The figure samples the colours in one area of the dunite micrograph.'
   )
+  const richCherokee=input.includes('**Of the Land**')&&input.includes('[gallery:cherokee-sacred-map]');
   const prose=text=>{
     for(const part of text.split(/\n\s*\n/).filter(p=>p.trim())){
 
 
 
 
-      const cherokeeLands = part.trim().match(/^\[gallery:cherokee-(opening|continental|appeal|homelands|survey|removal|retrospective|mountains|cosmology|timeline|hopewell|sacred-map|judaculla|shining|kituwah|origins-sources|resource-sources|next|previous|parcels|population)\]$/);
+      const cherokeeLands = part.trim().match(/^\[gallery:cherokee-(opening|continental|appeal|homelands|survey|removal|retrospective|mountains|cosmology|timeline|hopewell|sacred-map|judaculla|shining|kuwohi|deep-creek|rivers|kituwah|origins-sources|resource-sources|next|previous|parcels|population)\]$/);
       if (cherokeeLands) {
         journalCherokeeLands(main, cherokeeLands[1], journalMedia);
         continue;
@@ -228,6 +229,8 @@ export function journalText(main,body){
       if(part.trim()==='[gallery:inference-speed]'){journalInferenceSpeed(main);continue}
       if(part.trim()==='[gallery:lithic-life]'){journalLithicLife(main);continue}
       if(part.trim()==='[gallery:ulu-character-studies]'){journalGallery(main);continue}
+      if(richCherokee&&/^\*\*[^*\n]+\*\*$/.test(part.trim())){main.append(element('h3',part.trim().slice(2,-2),'tr-cherokee-section-heading'));continue;}
+      if(richCherokee&&part.trim().split('\n').every(line=>line.startsWith('- '))){const ul=element('ul','','tr-cherokee-conclusions');for(const line of part.trim().split('\n')){const li=element('li');journalInline(li,line.slice(2));ul.append(li)}main.append(ul);continue;}
       const p=element('p','','tr-journal-paragraph');journalInline(p,part);main.append(p)
     }
   }
