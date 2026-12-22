@@ -1,4 +1,4 @@
-import {entry013Id, entry013Title, entry013Body, entry013OriginalBody, entry013OriginsTitle, entry013OriginsBody, entry013RichBody, entry013SacredBody, entry013FinalSacredBody, entry013ConciseSacredBody, entry013PolishedSacredBody, entry014Id, entry014Title, entry014Body, entry014PolishedBody, entry013FinalTitle, entry014FinalTitle, entry014ExpandedBody} from './entry013.mjs'
+import {entry013Id, entry013Title, entry013Body, entry013OriginalBody, entry013OriginsTitle, entry013OriginsBody, entry013RichBody, entry013SacredBody, entry013FinalSacredBody, entry013ConciseSacredBody, entry013PolishedSacredBody, entry014Id, entry014Title, entry014Body, entry014PolishedBody, entry013FinalTitle, entry014FinalTitle, entry014ExpandedBody, entry014MapEssayBody} from './entry013.mjs'
 import {entry012Id, entry012Title, entry012Body, entry012Images} from './entry012.mjs'
 import {entry011Title,entry011Body,entry011OriginalBody,entry011RevisedBody,entry011ListeningBody,entry011RegionBody,entry011ChoicesBody} from './entry011.mjs'
 import {entry010Body,entry010RevisedBody,entry010AtlasBody,entry010MobileBody,entry010ScanBody,entry010OlivineBody} from './entry010.mjs'
@@ -847,7 +847,7 @@ export async function reviseSacredGeography(store) {
   let changed=false;
   for(const [id,titles,previous,title,body,marker] of [
     [entry013Id,[entry013OriginsTitle,entry013FinalTitle],[entry013OriginsBody,entry013RichBody,entry013SacredBody,entry013FinalSacredBody,entry013ConciseSacredBody,entry013PolishedSacredBody],entry013FinalTitle,entry013PolishedSacredBody,'journal-migrations/cherokee-sacred-title-v9'],
-    [entry014Id,[entry014Title,entry014FinalTitle],[entry014Body,entry014PolishedBody,entry014ExpandedBody],entry014FinalTitle,entry014ExpandedBody,'journal-migrations/cherokee-resource-essay-editorial-v2']
+    [entry014Id,[entry014Title,entry014FinalTitle],[entry014Body,entry014PolishedBody,entry014ExpandedBody,entry014MapEssayBody],entry014FinalTitle,entry014MapEssayBody,'journal-migrations/cherokee-resource-map-essay-v3']
   ]){
     if(await store.get(marker,options))continue;
     const keys=['journal-drafts/'+id,'journal-public/'+id];

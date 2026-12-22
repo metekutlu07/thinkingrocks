@@ -65,6 +65,7 @@ const editorialPlates={
 };
 
 export function journalCherokeeLands(main, key, journalMedia) {
+  if (frontierGallery(main,key,journalMedia)) return;
   if (extraGallery(main,key,journalMedia)) return;
   if (key === 'appeal') {
     const scan = 'https://dlg.usg.edu/images/iiif/2/dlg%2Fdlg%2Fzlna%2Fdlg_zlna_pam005%2Fdlg_zlna_pam005-00001.jp2/full/full/0/default.jpg';
@@ -171,6 +172,16 @@ const siteSources = {
   ]
 ],
   resource: [
+    ["South Carolina Department of Archives and History. (2026). Treaty of DeWitt’s Corner, May 20, 1777 [Transcription].","https://scdah.sc.gov/index.php/news/2026-03/transcription-treaty-dewitts-corner-may-20-1777"],
+    ["Royce, C. C. (1884). Map of the former territorial limits of the Cherokee Nation of Indians [Map]. Library of Congress.","https://www.loc.gov/resource/g3861e.np000155/"],
+    ["Mooney, J. (1900). The Cherokee Country [Map]. Nineteenth Annual Report of the Bureau of American Ethnology, plate III.","https://www.gutenberg.org/files/45634/45634-h/images/pl-03h.jpg"],
+    ["Green, O. (c. 1832). A map of the first section of the Cherokee Territory [Map]. Hargrett Library, University of Georgia.","https://dlg.usg.edu/record/guan_hmap_hmap1833g6a"],
+    ["Green, O. (c. 1832). A map of the second section of the Cherokee Territory [Map]. Library of Congress.","https://www.loc.gov/item/82690523/"],
+    ["Georgia Archives. (n.d.). 1832 Land Lottery.","https://www.georgiaarchives.org/research/1832_land_lottery/"],
+    ["National Park Service. (n.d.). History and culture: Trail of Tears National Historic Trail.","https://www.nps.gov/trte/learn/historyculture/index.htm"],
+    ["Georgia Department of Natural Resources. (n.d.). New Echota State Historic Site.","https://gastateparks.org/newechota"],
+    ["Cherokee Phoenix. (1832, January 21). Georgia laws: An act to lay out the Gold region [Historical newspaper]. Western Carolina University.","https://www.wcu.edu/library/DigitalCollections/CherokeePhoenix/Vol4/no27/georgia-laws-page-2-column-3b-page-3-column-1a.html"],
+
     ['Georgia Archives — 1832 Gold Lottery','https://www.georgiaarchives.org/research/1832_gold_lottery/'],
     ['Georgia Department of Transportation — Mining and Mineral Industries of North Georgia','https://www.dot.ga.gov/InvestSmart/Environment/CulturalResources/Pubs/MiningContextFinalReduced.pdf'],
     ['Library of Congress — John Bethune’s 1831 survey','https://www.loc.gov/item/2004633028/'],
@@ -289,8 +300,8 @@ function chronology(main){const f=figure(main,'Approximate regional sequence. Th
  for(const [date,title,desc] of phases){const li=make('li');const content=make('div');content.append(make('strong','',title),make('p','',desc));li.append(make('time','',date),content);rows.append(li)}
  f.prepend(rows);}
 function cosmology(main){const f=figure(main,'Diagram of the elements and sequence of creation in James Mooney’s historical transcription of How the World Was Made (1900). An editorial visualization, not a traditional Cherokee image.');const img=make('img','tr-cherokee-cosmology-image');img.src=assetRoot+'cherokee-cosmology.svg';img.alt='The upper world and rock vault, the island suspended from four cords, mountains shaped by the Great Buzzard, and the water beetle bringing up mud from the primordial waters.';img.width=1000;img.height=690;const a=link('',img.src);a.setAttribute('aria-label','Open the full-size cosmology diagram');a.append(img);f.prepend(a);}
-function parcels(main,journalMedia){const row=make('div','tr-cherokee-lottery-comparison');main.append(row);const [file,width,height,caption]=plates.survey[3];const plate=journalMedia(row,[{url:assetRoot+file,width,height,caption}]);const pic=plate.querySelector('img');const full=link('',pic.src);full.setAttribute('aria-label','Open full-size survey cartouche');pic.replaceWith(full);full.append(pic);const f=figure(row,'Area comparison, not a historical survey drawing. Georgia Archives: 1832 land and gold lotteries. Grid units each represent 40 acres; farm lots had four times the area of gold lots.');
- const g=make('div','tr-cherokee-parcels');for(const [name,value,count] of [['Farm lot','160 acres',4],['Gold lot','40 acres',1]]){const card=make('div');const visual=make('div','tr-cherokee-parcel-grid');for(let i=0;i<4;i++){const square=make('span',i<count?'filled':'');visual.append(square)}card.append(make('strong','',value),make('p','',name),visual);g.append(card)}f.prepend(g);}
+function parcels(main,journalMedia){const f=figure(main,'Area comparison based on Georgia’s 1832 lotteries. Each square represents 40 acres; agricultural lots had four times the area of gold lots. Not a historical survey drawing.');
+ const g=make('div','tr-cherokee-parcels');for(const [name,value,count] of [['Agricultural lot','160 acres',4],['Gold lot','40 acres',1]]){const card=make('div');const visual=make('div','tr-cherokee-parcel-grid');for(let i=0;i<4;i++){const square=make('span',i<count?'filled':'');visual.append(square)}card.append(make('strong','',value),make('p','',name),visual);g.append(card)}f.prepend(g);}
 function population(main){const f=figure(main,'Cherokee Nation: January 2026 citizenship report. Eastern Band: North Carolina Department of Administration. United Keetoowah Band: tribal website. Reporting dates differ.');
  const g=make('div','tr-cherokee-population');for(const [number,nation,place] of [['477,673','Cherokee Nation','Tahlequah, Oklahoma'],['16,000+','Eastern Band of Cherokee Indians','Qualla Boundary, North Carolina'],['14,000+','United Keetoowah Band','Tahlequah, Oklahoma']]){const card=make('div');card.append(make('strong','',number),make('p','',nation),make('span','',place));g.append(card)}f.prepend(g);}
 const sites=[
@@ -325,5 +336,66 @@ function extraGallery(main,key,journalMedia){
  if(key==='population'){population(main);return true;}
  if(key==='origins-sources'||key==='resource-sources'){sourceList(main,key.split('-')[0]);return true;}
  if(key==='next'||key==='previous'){const p=make('p','tr-cherokee-related');p.append(link(key==='next'?'Continue to The Making of a Mineral Frontier →':'← The Land That Made a People','/appalachian-diaries?entry='+(key==='next'?'014':'013')));main.append(p);return true;}
+ return false;
+}
+
+const greenFirstBase='https://dlg.usg.edu/images/iiif/2/dlg%2Fguan%2Fhmap%2Fguan_hmap_hmap1833g6a%2Fguan_hmap_hmap1833g6a-00001.jp2';
+const greenSecondImage='https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/A_map_of_the_second_section_of_that_part_of_Georgia_now_known_as_the_Cherokee_Territory_in_which_are_delineated_all_the_districts_%26_lots_which_by_an_act_of_the_General_Assembly_were_designated_the_LOC_82690523.jpg/1920px-thumbnail.jpg';
+const greenSecondFull='https://www.loc.gov/item/82690523/';
+const greenFirstRecord='https://dlg.usg.edu/record/guan_hmap_hmap1833g6a';
+const appealTranscript="AN APPEAL OF THE CHEROKEES, TO THE PEOPLE OF THE UNITED STATES.\n\nThe Cherokee Phoenix of September 11th, contains the proceedings of a meeting in Agnohee District, Cherokee Nation, viz: resolutions of thanks to \"William Penn,\" and to those Senators, Representatives, Editors, memorialists and other citizens, who have taken an interest in their behalf, -- appended to which is the following ADDRESS:\n\nFriends and Brethren: --\n\nThe occasion of our present Address, is one which affects, not only the well-being, but the very existence of our country.\n\nA course of policy, has of late been pursued with relation to us, which we consider to be at variance with the most solemn treaties, and which has filled our minds with painful anxiety.\n\nOppression is at this moment vigorous operation, under the appellation of 'Laws of Georgia.' These overbearing and cruel edicts, are evidently designed, to exterminate us from the earth. Under the sable banners of these pretended laws, are already marshalled, for the purposes of rapine and plunder, a host of the most abandoned characters, who drive off our property, brake the repose of our families, imprison our persons, and threaten our lives. But these laws grant us no hearing, they afford us no redress.\n\nWe consider these doings to be flagrant violations of those indentical [identical] treaties, by virtue of which millions of acres of land, once ours, are now vested in the United States, as the price of protection against these very evils.\n\nWe have asked your Executive, for the stipulated protection, but it is not granted. We have petitioned Congress; but without success. We have assumed the attitude of abject suppliants, in soliciting that, for which we have paid, in full tale; but we have met nothing but mortifying repulses. -- We are grieved. We are oppressed. What are we to do? Where shall we look for succour [succor] ? The arm of your President, heretofore potent, to enforce justice, has lost its wonted energy; he cannot help us.\n\nThe State of Georgia, in the vehemence of her thirst for sovereignty, has overleaped her bounds. She tramples on our dearest rights, and frowns to silence the interrogatories of Justice.\n\nPeople of America, where shall we look? Republicans, we appeal to you. Christians, we appeal to you. We need the exertion of your strong arm; we need the utterance of your commanding voice: we need the aid of your prevailing prayers.\n\nIn times past, your compassions yearned over our moral desolations, and the misery which was spreading amongst us, through the failure of game, our ancient resource. The cry of our wretchedness reached your hearts, you supplied us with implements of husbandry, and domestic industry, which enabled us to provide food and clothing for ourselves. You sent us instruction in letters and the true religion, which has chased away much of our mental and moral darkness.\n\nYour wise President Jefferson, tool much pains to instruct us in the science of civilized government, and recommended the government of the United States and of the several States, as models for our imitation. He urged us also to industry and the acquisition of property. His letter was read in out towns; and we received it as the counsel of a friend. -- We commenced farming. We commenced improving our government. And by gradual advances we have attained our present station.\n\nBut our venerable father, Jefferson, never intimated, that whenever we should arrive at a certain point, in the science of government and the knowledge of the civilized arts, that then our rights would be forfeited; our treaties become obsolete; the protection guarantied by them withdrawn; our property confiscated to lawless banditti, and our necks placed under the foot of Georgia.\n\nThe improvements we have made, we attribute in a great degree to the measures originated and carried on, under the fostering care of your enlightened Presidents, and associations of pious individuals among your citizens.\n\nIf your benevolence responded to our silent petitions, when we possessed no other claims than our wretchedness, and no other advocate than the generous emotions of your own breasts, we feel assured that our appeal will not be disavowed, when we ask for justice at your hands.\n\nMuch industry has been employed to misrepresent our condition. Our faults and our misfortunes and our defects, have been magnified; and unfounded odium has been cast upon our name, as if the worthlessness of our character, and the degradation of our condition, could exonerate the United States government from her engagements, and annul the binding force of the treaties.\n\nSometimes our untamable barbarism and deplorable degradation, are urged against us; and at others, our civilization and our cultivation of the domestic and social advantages, resulting therefrom, are charged upon us, as unpardonable crimes.\n\nIt has been frequently asserted, that we are willing and even desirous, to go on to the west! We assure our friends it is not so. We love our homes: we love our families: we love to dwell by our father's graves. We love to think that this land is our Great Creator's gift to them, that he has permitted us to enjoy it after them, and that our offspring are preparing to succeed us in the inheritance.\n\nThis land is our last refuge; and it is our own. Our title to it has no defect but the inferiority of our physical force, and this defect is amply supplied by our compacts with the powerful and magnanimous government of the United States.\n\nRespected and honored friends, permit us to speak plainly. Much has been done against us. Promises, threats, and stratagems have been employed. But we are still unshaken in our attachment to the land of our birth, and we do solemnly protest against the exercise of oppressive measures to effect our removal.\n\nWe protest against the extension of the laws of Georgia, over any part of our territory; against the occupancy of our lands, by United States citizens, in virtue of compacts between the United States government and another nation, with which we have no political connexion [connection], and which possesses no rights, within our territory against the removal of our boundary lines; and against the employment of money or other bribes, to corrupt our citizens and induce them to become traitors to their country; and against the distribution of our annuities amongst individuals, as, being all contrary to the letter and spirit of our treaties.\n\nWe are greatly encouraged, in bearing up under accumulated wrongs, to know, that our rights are acknowledged and our claims advocated, by a great majority, of the wise, the honorable, and the virtuous among the citizens of the United States.\n\nBrethren, while we beg your acceptance of the imperfect expression of our unfeigned gratitude, for your past exertions, we ask, with the most earnest solicitude and respect, the continuance of your aid, in every way, which your wisdom and philanthropy may dictate.\n\nAnd trusting to the guidance of an all wise Providence, we are encouraged to look forward, through generations yet to come, in the hope that the Cherokees will be still known on their native soil, that the light of truth which already illuminates our horizon, will advance to meridian splendor, and that the magnanimous deeds of the vindicators of our rights will live in the memory and the veneration of our posterity, long after our bodies shall have mingled with the dust.\n\nSigned by order and on behalf of the meeting.\n\nCHOSTOSA, Chairman.\nJOHN WICKLIFF, Clerk.\nJOHN TIMSON,\nSWEETWATER.\nSITUAGI,\nKANEEDA.";
+const frontierTimeline=[
+ ['1825','New Echota','The Cherokee national capital is established.'],
+ ['1827–1828','Constitution and press','The Cherokee Nation adopts its constitution; the Cherokee Phoenix begins publication.'],
+ ['1828–1829','Georgia Gold Rush','Gold discoveries accelerate pressure on Cherokee land.'],
+ ['1830','Removal Act and Cherokee appeal','Congress passes the Removal Act; Cherokee signatories protest Georgia’s laws.'],
+ ['1831','Bethune’s survey','Georgia measures and divides 4,366,554 acres; lawmakers designate gold districts.'],
+ ['1832','Land and gold lotteries','Georgia allocates 160-acre land lots and 40-acre gold lots; Worcester v. Georgia affirms Cherokee sovereignty.'],
+ ['1835–1836','Treaty of New Echota','A minority faction signs; the Senate ratifies despite Cherokee opposition.'],
+ ['1838–1839','Forced removal','Cherokee families are forcibly displaced to Indian Territory.'],
+ ['1839','Reconstitution in Indian Territory','The Cherokee Nation adopts a new constitution.']
+];
+function frontierGallery(main,key,journalMedia){
+ const local=(plate,full)=>({url:assetRoot+plate[0],width:plate[1],height:plate[2],caption:plate[3],full});
+ const entries={
+  'timberlake':local(plates.homelands[0]),
+  'cession-1777':local(plates.homelands[1],'https://www.loc.gov/item/73691572/'),
+  'cary':local(plates.homelands[2]),
+  'royce':local(plates.retrospective[0],'https://www.loc.gov/resource/g3861e.np000155/'),
+  'mooney':{url:assetRoot+'mooney-cherokee-country-clean.webp',width:1800,height:1226,caption:'James Mooney, The Cherokee Country (1900). Plate III, Nineteenth Annual Report of the Bureau of American Ethnology. Original claims (blue), boundary at the close of the Revolution (red), final cession (green). [Project Gutenberg, full-resolution plate](https://www.gutenberg.org/files/45634/45634-h/images/pl-03h.jpg).',full:'https://www.gutenberg.org/files/45634/45634-h/images/pl-03h.jpg'},
+  'finley':local(plates.survey[1]),
+  'cartouche':local(plates.survey[3],bethune),
+  'green-first':{url:greenFirstBase+'/full/1200,/0/default.jpg',width:1200,height:2427,caption:'Orange Green, A Map of the First Section of that part of Georgia now known as the Cherokee Territory, c. 1832. Hargrett Rare Book and Manuscript Library, University of Georgia. [Archival viewer and original scan]('+greenFirstRecord+'). Public domain.',full:greenFirstRecord},
+  'green-second':{url:greenSecondImage,width:1920,height:3038,caption:'Orange Green, A Map of the Second Section of that part of Georgia now known as the Cherokee Territory, c. 1832. Library of Congress, Geography and Map Division, G3921.B5 183- .G71. [High-resolution original]('+greenSecondFull+'). Public domain.',full:greenSecondFull}
+ };
+ if(entries[key]){
+  const item=entries[key],g=journalMedia(main,[item]);const pic=g.querySelector('img');const a=link('',item.full||item.url);
+  a.setAttribute('aria-label','Open original map');pic.replaceWith(a);a.append(pic);
+  pic.addEventListener('error',()=>{a.replaceChildren(make('span','','Open the archival map'));},{once:true});
+  return true;
+ }
+ if(key==='removal-timeline'){
+  const f=figure(main,'Chronology of Cherokee sovereignty, the gold rush, surveying and removal. Sources: Georgia Archives and National Park Service.');
+  const rows=make('ol','tr-cherokee-timeline');
+  for(const [date,title,desc] of frontierTimeline){const li=make('li'),content=make('div');content.append(make('strong','',title),make('p','',desc));li.append(make('time','',date),content);rows.append(li)}
+  f.prepend(rows);return true;
+ }
+ if(key==='appeal-annex'){
+  const section=make('section','tr-cherokee-sources');section.append(make('h4','','Documentary annex'));
+  const detail=make('details','tr-cherokee-appeal-annex'),summary=make('summary','','An Appeal of the Cherokees, to the People of the United States (1830) — full text');
+  detail.append(summary);
+  const note=make('p','','Transcription of the historical pamphlet, preserving the Digital Library of Georgia transcription’s spelling and editorial brackets. Hargrett Rare Book and Manuscript Library, E78 .G3 A6. ');
+  note.append(link('Read the archival record and transcription',georgiaArchive));detail.append(note);
+  for(const p of appealTranscript.split(/\n\n/)){const para=make('p','',p);if(p.includes('\n'))para.style.whiteSpace='pre-line';detail.append(para);}
+  const fac=make('details','tr-cherokee-appeal-facsimile');fac.append(make('summary','','View the four original pages'));
+  fac.append(make('p','','The surviving digitized facsimile is 800 × 800 pixels per page; the complete text above is provided for comfortable reading.'));
+  for(let n=1;n<=4;n++){
+    const url='https://dlg.usg.edu/images/iiif/2/dlg%2Fdlg%2Fzlna%2Fdlg_zlna_pam005%2Fdlg_zlna_pam005-0000'+n+'.jp2/full/full/0/default.jpg';
+    const g=journalMedia(fac,[{url,width:800,height:800,caption:'An Appeal of the Cherokees, page '+n+' (1830). [Hargrett Library]('+georgiaArchive+').'}]);
+    const img=g.querySelector('img'),a=link('',url);img.replaceWith(a);a.append(img);a.setAttribute('aria-label','Open page '+n);
+    img.addEventListener('error',()=>{a.href=georgiaArchive;a.replaceChildren(make('span','','Open page '+n+' in the archive'));},{once:true});
+  }
+  detail.append(fac);section.append(detail);main.append(section);return true;
+ }
  return false;
 }
