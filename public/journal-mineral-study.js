@@ -1,7 +1,20 @@
-import { mineralCatalogue } from './journal-mineral-data.js?v=1';
-
 const assets = '/assets/diaries/entry010/study/';
 const families = ['Pink', 'Green', 'Yellow', 'Red', 'Orange', 'Cyan', 'Blue', 'Violet', 'Brown', 'Neutral', 'Dark'];
+let catalogueRequest;
+
+function loadCatalogue() {
+  catalogueRequest ??= fetch(assets + 'catalogue.json')
+    .then(response => {
+      if (!response.ok) throw new Error('Colour catalogue unavailable');
+      return response.json();
+    })
+    .catch(error => {
+      catalogueRequest = null;
+      throw error;
+    });
+  return catalogueRequest;
+}
+
 function el(tag, label, className) {
   const node = document.createElement(tag);
   if (label) node.textContent = label;
@@ -44,15 +57,35 @@ export function journalMineralReference(main) {
   const section = el('section', '', 'tr-mineral-reference');
   section.append(el('h4', 'Mineral Atlas colour reference'));
   section.append(el('p', 'Explore the Atlas’s colour families by specimen and mineral. The swatches show sampled hues, the percentages show their share of each image, and the formulas identify the elements in the associated minerals. Colour assignments are interpretive.'));
+  const expand = el('button', 'Expand all specimens', 'tr-mineral-control');
+  expand.type = 'button';
+  expand.disabled = true;
   const list = el('div', '', 'tr-mineral-reference-list');
-  for (const specimen of mineralCatalogue) {
-    const panel = el('section');
-    panel.append(el('h5', specimen.title, 'tr-mineral-reference-title'),
-      groupList(specimen.groups, swatch => swatchChip(swatch, false)));
-    list.append(panel);
-  }
-  section.append(list);
+  section.append(expand, list);
   main.append(section);
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    loadCatalogue().then(catalogue => {
+      const blocks = catalogue.map(specimen => {
+        const panel = el('details');
+        panel.open = specimen.file === '01.jpg';
+        const summary = el('summary', specimen.title);
+        panel.append(summary, groupList(specimen.groups, swatch => swatchChip(swatch, false)));
+        panel.addEventListener('toggle', () => {
+          expand.textContent = blocks.every(item => item.open) ? 'Collapse all specimens' : 'Expand all specimens';
+        });
+        return panel;
+      });
+      list.append(...blocks);
+      expand.disabled = false;
+      expand.addEventListener('click', () => {
+        const open = !blocks.every(item => item.open);
+        for (const panel of blocks) panel.open = open;
+      });
+    }).catch(() => list.append(el('p', 'The colour reference could not be loaded.')));
+  }, {rootMargin:'240px 0px'});
+  observer.observe(section);
 }
 
 export function journalMineralMap(main) {
@@ -82,16 +115,14 @@ export function journalMineralMap(main) {
   modes.setAttribute('role', 'group');
   modes.setAttribute('aria-label', 'Map display');
   controls.append(resolution,modes);
-  const panel = el('div', '', 'tr-mineral-map-panel');
-  panel.append(stage, guide, palette, controls, status);
-  figure.append(panel, el('figcaption', 'Dunite, interactive map of possible mineral associations'));
+  figure.append(stage, guide, palette, controls, status, el('figcaption', 'Dunite, interactive map of possible mineral associations'));
   main.append(figure);
 
   let level = 'low';
   let view = 'micrograph';
   let multiple = false;
   let swatches = [];
-  let masksRequest;
+  let masks;
   let paintId = 0;
   const selected = new Set();
   const cachedImages = new Map();
@@ -108,6 +139,7 @@ export function journalMineralMap(main) {
   function button(parent, label, action) {
     const node = el('button', label, 'tr-mineral-control');
     node.type = 'button';
+    node.disabled = true;
     node.addEventListener('click', action);
     parent.append(node);
     return node;
@@ -147,10 +179,9 @@ export function journalMineralMap(main) {
       return;
     }
     try {
-      const key = level;
-      const [img, grids] = await Promise.all([levelImage(key), view==='selection' ? getMasks() : null]);
+      const img = await levelImage(level);
       if (token !== paintId) return;
-      const width = img.naturalWidth, height = img.naturalHeight;
+      const {width,height,labels} = masks[level];
       if (map.width !== width || map.height !== height) {
         map.width = width;
         map.height = height;
@@ -158,7 +189,6 @@ export function journalMineralMap(main) {
       const ctx = map.getContext('2d', {willReadFrequently:true});
       ctx.drawImage(img, 0, 0);
       if (view === 'selection') {
-        const labels = grids[key].labels;
         const active = new Set([...selected].map(name => families.indexOf(name)));
         const pixels = ctx.getImageData(0, 0, width, height);
         for (let i=0; i<labels.length; i++) {
@@ -180,30 +210,35 @@ export function journalMineralMap(main) {
     }
   }
 
-  function getMasks() {
-    masksRequest ??= fetch(assets + 'dunite-masks.json').then(response=>{
-      if(!response.ok)throw new Error('Colour masks unavailable');
-      return response.json();
-    }).then(grids=>{
-      for(const grid of Object.values(grids))grid.labels=Uint8Array.from(atob(grid.labels),byte=>byte.charCodeAt(0));
-      return grids;
-    }).catch(error=>{masksRequest=null;throw error;});
-    return masksRequest;
-  }
-
-  const specimen = mineralCatalogue.find(item => item.file === '01.jpg');
-  palette.append(groupList(specimen.groups.filter(group => group.swatches.length), swatch => {
-    const chip = swatchChip(swatch, true);
-    swatches.push({swatch, chip});
-    chip.addEventListener('click', () => {
-      const wasSelected = selected.has(swatch.name);
-      if (!multiple) selected.clear();
-      if (!wasSelected) selected.add(swatch.name);
-      else selected.delete(swatch.name);
-      view = 'selection';
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    Promise.all([
+      loadCatalogue(),
+      fetch(assets + 'dunite-masks.json').then(response => {
+        if (!response.ok) throw new Error('Colour masks unavailable');
+        return response.json();
+      }),
+    ]).then(([catalogue, grids]) => {
+      for (const grid of Object.values(grids)) grid.labels = Uint8Array.from(atob(grid.labels), byte => byte.charCodeAt(0));
+      masks = grids;
+      const specimen = catalogue.find(item => item.file === '01.jpg');
+      palette.append(groupList(specimen.groups.filter(group => group.swatches.length), swatch => {
+        const chip = swatchChip(swatch, true);
+        swatches.push({swatch, chip});
+        chip.addEventListener('click', () => {
+          const wasSelected = selected.has(swatch.name);
+          if (!multiple) selected.clear();
+          if (!wasSelected) selected.add(swatch.name);
+          else selected.delete(swatch.name);
+          view = 'selection';
+          void paint();
+        });
+        return chip;
+      }));
+      for (const control of [low,high,original,single,multi]) control.disabled = false;
       void paint();
-    });
-    return chip;
-  }));
-  void paint();
+    }).catch(() => { status.textContent = 'The mineral controls could not be loaded.'; });
+  }, {rootMargin:'240px 0px'});
+  observer.observe(figure);
 }
