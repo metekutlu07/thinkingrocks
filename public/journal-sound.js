@@ -119,7 +119,9 @@ function controller(main) {
   function fail(status, token) {
     if (token !== request) return;
     stop();
-    status.textContent = 'Playback could not start. Press Play to try again.';
+    status.textContent = status.dataset.probe
+      ? 'Playback could not start. Choose a score or tap a region to try again.'
+      : 'Playback could not start. Press Play to try again.';
   }
   function playClip(title, source, status, transport) {
     const token = begin(status, title);
@@ -171,7 +173,7 @@ function controller(main) {
       try {
         if (version === 'current') void sharedAudioContext()?.resume().catch(() => {});
         const module = version === 'early'
-          ? await import('/sound-lab/pre-slice-result.js')
+          ? await import('/sound-lab/pre-slice-result.js?v=wave')
           : await import('/mineral-atlas-live.js?v=1');
         if (token !== request) return;
         engine = module;
@@ -214,7 +216,10 @@ function controller(main) {
       } catch { fail(status, token); }
     }
   }
-  const result = {playClip, playAtlas, playLab, toggle};
+  const result = {playClip, playAtlas, playLab, toggle,
+    isActive: status => currentStatus === status,
+    stopIfActive: status => { if (currentStatus === status) stop(); },
+  };
   controllers.set(main, result);
   return result;
 }
@@ -247,30 +252,10 @@ function numberedStudy(player, index) {
     () => player.playLab(index, player.status)).classList.add('tr-sound-numbered-study');
 }
 
-function paletteStyles(main) {
-  const selector = node('fieldset', '', 'tr-sound-palette-styles');
-  selector.append(node('legend', 'Colour card styles'));
-  const choices = [
-    ['soft-outline', 'Soft outline'],
-    ['weight-and-colour', 'Heavy outline'],
-    ['tinted-surface', 'Muted fill'],
-    ['solid-surface', 'Solid fill'],
-  ];
-  for (const [value, label] of choices) {
-    const item = node('label');
-    const radio = node('input');
-    radio.type = 'radio';
-    radio.name = 'tr-diary-colour-card-style';
-    radio.value = value;
-    radio.checked = value === choices[0][0];
-    radio.addEventListener('change', () => { if (radio.checked) main.dataset.soundPalette = value; });
-    item.append(radio, node('span', label));
-    selector.append(item);
-  }
-  main.dataset.soundPalette = choices[0][0];
+function recordingsLink(main) {
   const recordings = link('Hear the source recordings', '#entry011-source-recordings');
   recordings.className = 'tr-sound-recordings-link';
-  main.append(selector, recordings);
+  main.append(recordings);
 }
 
 function renderResources(main) {
@@ -307,6 +292,10 @@ function renderResources(main) {
     link('Beach Stones Percussion','https://signaturesounds.org/store/p/beach-rocks-percussion-samples-free-download-cc0-wav-sample-pack-'),
     ' by Signature Sounds, and tones generated in the scores.');
   sources.panel.append(banks);
+  const reference = node('p', '', 'tr-listening-note');
+  reference.append('Cherokee account of Judaculla Rock, ',
+    link('Eastern Band of Cherokee Indians','https://visitcherokeenc.com/tsul-kalu/'), '.');
+  sources.panel.append(reference);
 
 }
 
@@ -376,7 +365,10 @@ function renderMicrograph(main) {
   wave.height = 54;
   wave.setAttribute('aria-hidden','true');
   wave.hidden = true;
+  const display = node('div', '', 'tr-sound-wave-display');
+  display.append(wave, readout);
 
+  let version = 'current';
   let grid, send, cursor = [.5,.5], lastColour, audibleColour, imageSample, selected = -1;
   function show(audible) {
     audibleColour = audible;
@@ -450,26 +442,56 @@ function renderMicrograph(main) {
       sampleAt(...cursor);
     } catch { colourName.textContent = 'Region selection is unavailable'; }
   })();
+  function listen() {
+    if (!imageSample || player.isActive(player.status)) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      player.status.textContent = 'Click or tap a region to enable sound.';
+      return;
+    }
+    send = player.playAtlas(version, player.status, wave, show, imageSample);
+  }
   function point(event) {
     const box = surface.getBoundingClientRect();
+    if (!box.width || !box.height) return;
     sampleAt((event.clientX-box.left)/box.width, (event.clientY-box.top)/box.height);
   }
-  surface.addEventListener('pointermove', point);
-  surface.addEventListener('pointerdown', point);
+  surface.addEventListener('pointermove', event => {
+    point(event);
+    if (event.pointerType === 'mouse') listen();
+  });
+  surface.addEventListener('click', event => { point(event); listen(); });
+  surface.addEventListener('pointerleave', event => {
+    if (event.pointerType === 'mouse') player.stopIfActive(player.status);
+  });
   const keys = {ArrowLeft:[-.032,0], ArrowRight:[.032,0], ArrowUp:[0,-.045], ArrowDown:[0,.045]};
   surface.addEventListener('keydown', event => {
     const delta = keys[event.key];
     if (!delta) return;
     event.preventDefault();
     sampleAt(cursor[0]+delta[0], cursor[1]+delta[1]);
+    listen();
   });
-  const start = version => {
-    send = player.playAtlas(version, player.status, wave, show, imageSample || {rgb:colours.violet});
-  };
-  track(player.buttons, atlasTitles.current, 'Recorded colour mixes', player, () => start('current'));
-  track(player.buttons, atlasTitles.early, 'Live synthesis and cedar flute', player, () => start('early'));
-  player.panel.prepend(heading, directions, figure);
-  player.panel.append(readout, wave);
+  player.buttons.classList.add('tr-sound-score-options');
+  player.buttons.setAttribute('role','group');
+  player.buttons.setAttribute('aria-label','Listening score');
+  const scores = new Map(Object.entries(atlasTitles).reverse().map(([key,title]) => {
+    const option = node('button', title);
+    option.type = 'button';
+    option.setAttribute('aria-pressed', String(version === key));
+    option.addEventListener('click', () => {
+      if (version !== key) {
+        player.stopIfActive(player.status);
+        version = key;
+        for (const [id,button] of scores) button.setAttribute('aria-pressed', String(id === version));
+      }
+      listen();
+    });
+    player.buttons.append(option);
+    return [key,option];
+  }));
+  player.panel.prepend(heading, directions);
+  player.status.before(display);
+  player.panel.append(figure);
 }
 
 export function journalSoundStudy(main, type) {
@@ -491,7 +513,7 @@ export function journalSoundStudy(main, type) {
     return;
   }
   if (type === 'atlas') {
-    paletteStyles(main);
+    recordingsLink(main);
     renderAtlasPalette(main, 'early');
     renderAtlasPalette(main, 'current');
     return;

@@ -1,4 +1,4 @@
-import {journalSoundStudy} from './journal-sound.js?v=5'
+import {journalSoundStudy} from './journal-sound.js?v=6'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
 import {journalDunite} from './journal-dunite.js?v=18'

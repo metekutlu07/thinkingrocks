@@ -136,7 +136,34 @@ Lithic Metamorphosis generates music in real time. Each colour family changes te
 
 [gallery:sound-resources]`;
 
-export const entry011Body = entry011RegionBody
+export const entry011ChoicesBody = entry011RegionBody
   .replace('**What a stone remembers**\n\n', '')
   .replaceAll('Playtree', 'Lytic Breath 3')
   .replaceAll('Lithic Breath', 'Lytic Breath');
+
+const homepageTracks = entry011ChoicesBody.slice(
+  entry011ChoicesBody.indexOf('**Composing around the instrument**'),
+  entry011ChoicesBody.indexOf('**A score in the colours**')
+).trim();
+
+export const entry011Body = `A stone can carry the memory of a world no one was there to see. In a thin section of rock, bands of colour follow the growth of a crystal and fractures mark the forces that later broke it. What seems still in the hand has a history of movement. Much of that history unfolds too slowly for us to notice.
+
+Matter carries memory in different ways. The elements that make up a mineral have a cosmic history older than Earth. In living organisms, amino-acid sequences carry biological information. Ground into pigments, minerals carry cultural memory in the images and objects people make. Refined into silicon and patterned into circuits, they provide a material basis for digital memory. Ancestral Resonance brings these layers together to reorient how we perceive what we call inert matter. The experiment asks what happens when we listen to stones as active participants in the histories of life and culture.
+
+The mountains and rocks of the southern Appalachians have helped shape Cherokee cultural life and storytelling. At Judaculla Rock in North Carolina, a Cherokee story connects marks on a soapstone boulder to Tsul ‘Kalu, a figure whose hand is said to have left an impression on the stone. The rock gives the story a place in the landscape, and the story gives people a reason to return to the rock. Ancestral Resonance takes up that relationship. Listening to stones becomes a way to bring the memories of a place back into attention, including the stories that people have carried forward through encounters with the land.
+
+[gallery:sound-micrograph]
+
+Resonance here has a physical meaning. Atoms in a crystal vibrate in characteristic modes shaped by their masses, bonds and arrangement. Those vibrations inspired the compositions. The sonification follows the colours of the micrograph, with musical associations composed by ear. As the listener moves across the mosaic, each fragment can open into a different voice or story. In *Lithic Metamorphosis*, a change in colour redirects a score generated live. In *Chromatic Voices*, it brings in a different arrangement of recorded sounds.
+
+The musical aim was to bring sounds from Native American traditions, with a particular interest in Cherokee music, into dialogue with electronic rhythms and synthesis. Along the listener’s path, Tchin’s recorded cedar flute, other voices and stone percussion enter and recede among the electronic sounds. The experiment explores how these sounds can renew attention to the land and the stories that gather around it.
+
+${homepageTracks}
+
+**A score in the colours**
+
+[gallery:sound-atlas]
+
+**Recordings and samples**
+
+[gallery:sound-resources]`;

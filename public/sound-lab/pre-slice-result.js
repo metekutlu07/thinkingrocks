@@ -1,7 +1,7 @@
 // Mineral Atlas: Lithic Metamorphosis. Artistic audiovisual sonification,
 // not a measurement of mineral vibrations. Cedar flute recordings: Tchin,
 // engineer Omisha Chaitanya, Berklee Intersectional Soundbox Archive (CC BY).
-let ctx,master,mix,foundation,noiseBuffer,airBus,voices=[],timer,active=false,stopTimer=0,request=0,wanted=false,droneGains=[];
+let ctx,master,mix,foundation,noiseBuffer,airBus,analyser,waveform,voices=[],timer,active=false,stopTimer=0,request=0,wanted=false,droneGains=[];
 let scene=null,sceneSince=0,nextBeat=0,currentMode='violet',targetMode='violet',stateBuses=new Set(),lastTexture={brightness:.5,contrast:.5},stepCounts={};
 const clamp=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:.5));
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -86,7 +86,7 @@ function flute(i,t,d,dest,level=1,kind=''){
 function init(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
- ctx=new AC();master=gain(0);const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=5;limiter.knee.value=12;limiter.attack.value=.004;limiter.release.value=.16;master.connect(limiter).connect(ctx.destination);
+ ctx=new AC();master=gain(0);const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=5;limiter.knee.value=12;limiter.attack.value=.004;limiter.release.value=.16;analyser=ctx.createAnalyser();analyser.fftSize=256;waveform=new Uint8Array(analyser.fftSize);master.connect(limiter).connect(analyser).connect(ctx.destination);
  mix=gain(.78);mix.connect(master);foundation=gain(.48);foundation.connect(mix);
  noiseBuffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  const ir=ctx.createBuffer(2,ctx.sampleRate*2.2,ctx.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.8)*.28}
@@ -177,3 +177,9 @@ export async function startAtlasSound(duration=.9){wanted=true;clearTimeout(stop
 export function fadeAtlasSound(duration=.42){wanted=false;++request;clearTimeout(stopTimer);if(!active){stopNow();return}ramp(0,duration);stopTimer=setTimeout(stopNow,duration*1000+30)}
 export function stopAtlasSound(){wanted=false;++request;stopNow()}
 export function atlasSoundStatus(){return {active,context:ctx?.state||'uninitialized',samples:sampleBank.size,profile:{mode:currentMode,target:targetMode,bpm:scores[currentMode].bpm,voices:voices.length,...lastTexture}}}
+
+export function atlasWaveform(){
+ if(!active||!analyser)return null;
+ analyser.getByteTimeDomainData(waveform);
+ return waveform;
+}
