@@ -1,5 +1,5 @@
 import {api,element} from './transcript.js?v=messageimages1'
-import {renderJournalPost,revealJournal} from './journal-render.js?v=62goldmica'
+import {renderJournalPost,revealJournal} from './journal-render.js?v=63sacredphotos'
 
 export function createJournalEditor(panel,{studyImage,onPublished}){
   panel.innerHTML=`

@@ -206,6 +206,12 @@ const commons='https://commons.wikimedia.org/wiki/File:';
 const newPlates={
   "mountains": [
     [
+      "/assets/diaries/entry013/blueridgeparkway.webp",
+      1023,
+      770,
+      "Cloud-filled valleys and autumn ridges along the Blue Ridge Parkway, Southern Appalachians. Photograph: David Allen."
+    ],
+    [
       "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Great_Smoky_Mountains_National_Park_03.jpg/1280px-Great_Smoky_Mountains_National_Park_03.jpg",
       4917,
       1951,
@@ -222,27 +228,39 @@ const newPlates={
   ],
   "judaculla": [
     [
-      "https://upload.wikimedia.org/wikipedia/commons/f/f9/JudaCulla_Rock.JPG",
-      1600,
-      1200,
-      "Judaculla Rock, Jackson County, North Carolina. [Spjctim](https://commons.wikimedia.org/wiki/File:JudaCulla_Rock.JPG), public domain."
-    ],
-    [
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Judaculla_Rock_Detail.jpg/960px-Judaculla_Rock_Detail.jpg",
-      2592,
-      3872,
-      "Detail of the carved soapstone surface, showing the dense accumulation of petroglyphs. [QueenOfFrogs](https://commons.wikimedia.org/wiki/File:Judaculla_Rock_Detail.jpg), 2014, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)."
+      "/assets/diaries/entry013/judaculla-rock.webp",
+      2048,
+      1304,
+      "Historic postcard of Judaculla Rock near Sylva, Jackson County, North Carolina, showing the dense accumulation of petroglyphs across the soapstone surface. Photograph: Larry W. Mull (postcard credit)."
     ]
   ],
   "shining": [
     [
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/ShiningRockWilderness.jpg/1280px-ShiningRockWilderness.jpg",
-      2200,
-      1800,
-      "Rock outcrop in the Shining Rock Wilderness. [National Scenic Byways Program, US Department of Transportation](https://commons.wikimedia.org/wiki/File:ShiningRockWilderness.jpg), public domain. The photograph shows the wider landscape of the Balsam Mountains; the USGS report documents the monumental white quartz exposure at Shining Rock summit."
+      "/assets/diaries/entry013/shining-rock01.webp",
+      1300,
+      859,
+      "White quartz outcrops at Shining Rock, looking across the surrounding Balsam Mountains. Photograph: Jerry Whaley."
+    ],
+    [
+      "/assets/diaries/entry013/shining-02.webp",
+      866,
+      1298,
+      "White quartz exposed in the forest of Shining Rock Wilderness. Photograph: Jerry Whaley."
+    ],
+    [
+      "/assets/diaries/entry013/shining-03.webp",
+      866,
+      1296,
+      "Massive white quartz outcrops at Shining Rock. Photograph: Jerry Whaley."
     ]
   ],
   "kuwohi": [
+    [
+      "/assets/diaries/entry013/fromkuwohi.webp",
+      1280,
+      853,
+      "View from Kuwohi: mountain ridges emerging from a sea of cloud in the Great Smoky Mountains. Photograph: Getty Images."
+    ],
     [
       "https://upload.wikimedia.org/wikipedia/commons/7/71/Andrews-bald-from-clingmans-dome.jpg",
       1198,

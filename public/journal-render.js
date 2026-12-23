@@ -1,5 +1,5 @@
 import {journalMicaRoad} from './journal-mica-road.js?v=2optics'
-import {journalCherokeeLands} from './journal-cherokee-lands.js?v=9golddistricts'
+import {journalCherokeeLands} from './journal-cherokee-lands.js?v=10sacredphotos'
 import {journalSoundStudy} from './journal-sound.js?v=6'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
