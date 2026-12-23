@@ -1,5 +1,5 @@
-import {journalMicaRoad} from './journal-mica-road.js?v=1'
-import {journalCherokeeLands} from './journal-cherokee-lands.js?v=8frontiermaps'
+import {journalMicaRoad} from './journal-mica-road.js?v=2optics'
+import {journalCherokeeLands} from './journal-cherokee-lands.js?v=9golddistricts'
 import {journalSoundStudy} from './journal-sound.js?v=6'
 import {journalMineralMap,journalMineralReference} from './journal-mineral-study.js?v=6'
 import {journalContourStudy} from './journal-contour-study.js?v=2'
@@ -191,9 +191,9 @@ export function journalText(main,body){
 
 
 
-      const micaRoad=part.trim().match(/^\[gallery:mica-(network|mineral|garden|serpent|hand|claw|survey|capacitors|sources)\]$/);
+      const micaRoad=part.trim().match(/^\[gallery:mica-(network|mineral|garden|serpent|hand|claw|survey|capacitors|sources|pegmatite|quartz|garden-quartz|sheet|polarized)\]$/);
       if(micaRoad){journalMicaRoad(main,micaRoad[1],journalMedia);continue;}
-      const cherokeeLands = part.trim().match(/^\[gallery:cherokee-(opening|continental|appeal|homelands|survey|removal|retrospective|timberlake|cession-1777|cary|royce|mooney|finley|cartouche|green-first|green-second|removal-timeline|appeal-annex|town-network|cessions|phoenix|survey-context|bethune|removal-route|indian-territory|mountains|cosmology|timeline|hopewell|sacred-map|judaculla|shining|kuwohi|deep-creek|rivers|kituwah|origins-sources|resource-sources|next|previous|parcels|population)\]$/);
+      const cherokeeLands = part.trim().match(/^\[gallery:cherokee-(opening|continental|appeal|homelands|survey|removal|retrospective|timberlake|cession-1777|cary|royce|mooney|finley|cartouche|green-first|green-second|gold-districts|gold-engraving|gold-grant|smith-district|removal-timeline|appeal-annex|town-network|cessions|phoenix|survey-context|bethune|removal-route|indian-territory|mountains|cosmology|timeline|hopewell|sacred-map|judaculla|shining|kuwohi|deep-creek|rivers|kituwah|origins-sources|resource-sources|next|previous|parcels|population)\]$/);
       if (cherokeeLands) {
         journalCherokeeLands(main, cherokeeLands[1], journalMedia);
         continue;

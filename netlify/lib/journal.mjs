@@ -1,3 +1,4 @@
+import {revised014Title,revised014Body,revised015Body} from './entry014-015-revision.mjs'
 import {entry015Id,entry015Title,entry015Body} from './entry015.mjs'
 import {entry013Id, entry013Title, entry013Body, entry013OriginalBody, entry013OriginsTitle, entry013OriginsBody, entry013RichBody, entry013SacredBody, entry013FinalSacredBody, entry013ConciseSacredBody, entry013PolishedSacredBody, entry014Id, entry014Title, entry014Body, entry014PolishedBody, entry013FinalTitle, entry014FinalTitle, entry014ExpandedBody, entry014MapEssayBody} from './entry013.mjs'
 import {entry012Id, entry012Title, entry012Body, entry012Images} from './entry012.mjs'
@@ -207,7 +208,7 @@ export async function journalEntryNumbers(store,editorial,legacy){
   published.sort((a,b)=>(a.date||a.entryDate||a.createdAt.slice(0,10)).localeCompare(b.date||b.entryDate||b.createdAt.slice(0,10))||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
   // The two authored research entries have explicit numbers; move a displaced legacy
   // record to the next vacant number without removing its archival content.
-  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11],[entry012Title,12],[entry013Title,13],[entry013OriginsTitle,13],[entry014Title,14],[entry015Title,15]]
+  const pinned=[['The Denial of the Body',1],['Giving a Rock a Face',2],['Ulunsuti, a Game of Life',3],['The Speed of Thought',4],['Giving a Rock a Voice',5],['Can You Be a Thinking Rock?',6],['Programming a Personality',7],['Giving a Rock a Memory',8],['Giving a Rock Eyes',9],['A Mineral in Pixels',10],[entry011Title,11],[entry012Title,12],[entry013Title,13],[entry013OriginsTitle,13],[entry014Title,14],[entry014FinalTitle,14],[revised014Title,14],[entry015Title,15]]
   const assignments=pinned.map(([title,n])=>[editorial.find(p=>p.title===title)?.id,n]).filter(([id])=>id)
   const displaced=[]
   for(const [id,n] of assignments){
@@ -878,4 +879,15 @@ export async function publishEntry015(store) {
   await refreshJournalMemory(store,entry015Id);
   await store.setJSON(marker,{id:entry015Id,completedAt:now});
   return true;
+}
+
+export async function reviseGoldAndMica(store){
+ const options={type:'json'};let changed=false;
+ for(const [id,oldTitle,oldBody,title,body,marker] of [[entry014Id,entry014FinalTitle,entry014MapEssayBody,revised014Title,revised014Body,'journal-migrations/gold-districts-v1'],[entry015Id,entry015Title,entry015Body,entry015Title,revised015Body,'journal-migrations/mica-optics-v1']]){
+  if(await store.get(marker,options))continue;
+  const keys=['journal-drafts/'+id,'journal-public/'+id],records=await Promise.all(keys.map(k=>store.get(k,options)));
+  if(!records.every(r=>r&&((r.title===oldTitle&&r.body===oldBody)||(r.title===title&&r.body===body))))continue;
+  const now=new Date().toISOString();for(let i=0;i<keys.length;i++)if(records[i].title!==title||records[i].body!==body)await store.setJSON(keys[i],{...records[i],title,body,updatedAt:now});
+  await refreshJournalMemory(store,id);await store.setJSON(marker,{id,completedAt:now});changed=true;
+ }return changed;
 }

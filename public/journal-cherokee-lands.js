@@ -335,7 +335,7 @@ function extraGallery(main,key,journalMedia){
  if(key==='parcels'){parcels(main,journalMedia);return true;}
  if(key==='population'){population(main);return true;}
  if(key==='origins-sources'||key==='resource-sources'){sourceList(main,key.split('-')[0]);return true;}
- if(key==='next'||key==='previous'){const p=make('p','tr-cherokee-related');p.append(link(key==='next'?'Continue to The Making of a Mineral Frontier →':'← The Land That Made a People','/appalachian-diaries?entry='+(key==='next'?'014':'013')));main.append(p);return true;}
+ if(key==='next'||key==='previous'){const p=make('p','tr-cherokee-related');p.append(link(key==='next'?'Continue to The Cherokee Gold Districts →':'← The Land That Made a People','/appalachian-diaries?entry='+(key==='next'?'014':'013')));main.append(p);return true;}
  return false;
 }
 
@@ -358,6 +358,10 @@ const frontierTimeline=[
 function frontierGallery(main,key,journalMedia){
  const local=(plate,full)=>({url:assetRoot+plate[0],width:plate[1],height:plate[2],caption:plate[3],full});
  const entries={
+  'gold-engraving':{url:assetRoot+'gold-districts-engraving.webp',width:710,height:592,caption:'Diagram of original Cherokee County in 1832, with stippled gold districts, reproduced from a supplied reference image. [Compare the historical district diagram and county boundaries](https://cherokee.thegaproject.org/map-original-counties/).',full:'https://cherokee.thegaproject.org/map-original-counties/'},
+  'gold-districts':{url:assetRoot+'gold-districts.webp',width:1284,height:935,caption:'Brenda Hawkins, Original Cherokee County, 1832 (2001). Gold districts in yellow; land districts in white. Supplied reference image. [Georgia Archives: list of 33 gold districts](https://www.georgiaarchives.org/research/1832_gold_lottery/).',full:'https://www.georgiaarchives.org/research/1832_gold_lottery/'},
+  'smith-district':{url:assetRoot+'smith-district.webp',width:710,height:981,caption:'James F. Smith, The Cherokee Land Lottery (1838), p. 51, District 9, Section 4, Walker County. Supplied reproduction from [Case Auctions, lot 490](https://caseantiques.com/item/lot-490-cherokee-land-lottery-book-1838/). [Digitized original book](https://archive.org/details/cherokeelandlott00smit).',full:'https://archive.org/details/cherokeelandlott00smit'},
+  'gold-grant':{url:assetRoot+'gold-grant.webp',width:710,height:1076,caption:'State of Georgia, 1836, forty-acre gold-lottery land grant under Governor William Schley. Supplied reproduction from an Invaluable auction listing. [Georgia Archives: land lottery grant books](https://georgiaarchives.as.atlas-sys.com/repositories/2/resources/789). [Comparable 1832 grant at the Digital Library of Georgia](https://dlg.usg.edu/record/satp_hrl_hrl003).',full:'https://dlg.usg.edu/record/satp_hrl_hrl003'},
   'timberlake':local(plates.homelands[0]),
   'cession-1777':local(plates.homelands[1],'https://www.loc.gov/item/73691572/'),
   'cary':local(plates.homelands[2]),
