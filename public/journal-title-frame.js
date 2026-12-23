@@ -44,31 +44,80 @@ class DiaryTitleFrame extends HTMLElement {
    const put=(x,y,c)=>{if(x>0&&x<w-1&&y>0&&y<h-1){pattern.set(y*w+x,[x,y,c]);}};
    // Mirror each small bead across the long and short axes.
    const mirror=(x,y,c)=>{put(x,y,c);put(w-1-x,y,c);put(x,h-1-y,c);put(w-1-x,h-1-y,c)};
-   // Stepped outline, tapering into faceted ends rather than a rectangular box.
-   const slope=Math.min(side-2,rim-1);
-   for(let x=2;x<=cx;x++){
-    const y=2+Math.max(0,slope-(x-2));
-    mirror(x,y,2);if(x%3===0)mirror(x,y+2,1);
-   }
-   for(let y=2+slope;y<=cy;y++){
-    mirror(2,y,2);if(y%3===0)mirror(4,y,1);
-   }
-   // Repeated angled diamonds in the top and bottom band.
-   const motifR=Math.max(2,Math.min(4,rim-3));
-   for(let x=side+motifR+2;x<=cx-motifR-1;x+=motifR*2+7){
-    for(let d=-motifR;d<=motifR;d++){
-     const q=motifR-Math.abs(d);mirror(x+d,rim-q,3);mirror(x+d,rim+q,3);
+   // A woven silhouette without a continuous rectangular contour. The
+   // central crown, angled wings and staggered motifs are the outline.
+   const band=Math.min(18,Math.max(7,Math.floor(h*.24)));
+   const r=Math.max(2,Math.min(w<100?4:7,Math.floor((band-4)/2)));
+   const topY=Math.max(r+2,Math.floor(band*.53));
+   const stroke=(points,c)=>{
+    for(let i=1;i<points.length;i++){
+     const [a,b]=points[i-1],[u,v]=points[i],n=Math.max(Math.abs(u-a),Math.abs(v-b));
+     for(let j=0;j<=n;j++)mirror(Math.round(a+(u-a)*j/Math.max(1,n)),Math.round(b+(v-b)*j/Math.max(1,n)),c);
     }
-    mirror(x,rim,4);
-    if(x+motifR+3<cx-3){mirror(x+motifR+3,rim-1,2);mirror(x+motifR+3,rim+1,2);}
+   };
+   const diamond=(x,y,n,c)=>stroke([[x,y-n],[x+n,y],[x,y+n],[x-n,y],[x,y-n]],c);
+   const cross=(x,y,n,c)=>{
+    stroke([[x-n,y],[x+n,y]],c);stroke([[x,y-n],[x,y+n]],c);
+   };
+   const stair=(x,y,n,dir,c)=>{
+    const points=[[x,y]];
+    for(let i=1;i<=n;i++){points.push([x+i*dir,y-i+1],[x+i*dir,y-i])}
+    stroke(points,c);
+   };
+   // Double crown: the central diamond extends outward and inward in
+   // angular rays, with smaller diagonal arms at either shoulder.
+   const cr=Math.min(r+2,topY-2);
+   diamond(cx,topY,cr,2);diamond(cx,topY,Math.max(1,cr-3),1);
+   cross(cx,topY,Math.max(1,cr-2),4);
+   stroke([[cx-cr-2,topY],[cx-cr-5,topY-3],[cx-cr-5,topY-5]],5);
+   if(cr>=4)stroke([[cx-cr,topY+2],[cx-cr-3,topY+5],[cx-cr-5,topY+5]],3);
+   // Alternate diamonds, cross-centred squares and nested arrowheads.
+   // Their varied heights produce the stepped, serrated outer silhouette.
+   const first=Math.max(r+4,Math.min(side+5,Math.round(w*.075)));
+   const last=cx-cr-9;
+   const count=last>=first?Math.max(1,Math.floor((last-first)/(r*2+9))+1):0;
+   for(let i=0;i<count;i++){
+    const x=Math.round(count===1?(first+last)/2:first+(last-first)*i/(count-1));
+    const y=topY+(i%2===0?0:Math.min(3,Math.max(0,band-topY-r-1)));
+    const kind=i%3,accent=[3,5,6][kind];
+    if(kind===0){
+     diamond(x,y,r,accent);if(r>=4)diamond(x,y,r-2,1);cross(x,y,Math.max(1,r-3),4);
+     for(const d of [-1,1]){stroke([[x+d*r,y],[x+d*(r+3),y-3],[x+d*(r+3),y-5]],2)}
+    }else if(kind===1){
+     const q=Math.max(2,r-1);
+     stroke([[x-q,y-q],[x+q,y-q],[x+q,y+q],[x-q,y+q],[x-q,y-q]],accent);
+     cross(x,y,q+2,1);
+     for(const d of [-1,1]){mirror(x+d*(q+1),y-q-1,4);mirror(x+d*(q+1),y+q+1,4)}
+    }else{
+     for(let j=0;j<2;j++)stroke([[x-r,y+j*3],[x,y-r+j*3],[x+r,y+j*3]],j?4:accent);
+     stroke([[x-r+1,y+3],[x,y+r],[x+r-1,y+3]],2);mirror(x,y,1);
+    }
+    // Small sawtooth connections, not a continuous horizontal rule.
+    if(i<count-1){
+     const next=Math.round(first+(last-first)*(i+1)/(count-1)), gap=next-x;
+     if(gap>2*r+4){
+      const m=Math.round((x+next)/2);
+      stroke([[x+r+2,topY],[m,topY-3],[next-r-2,topY]],2);
+      mirror(m,topY-5,1);
+     }
+    }
    }
-   // Central crown and lateral arrowheads, all on the same square grid.
-   for(let d=0;d<=Math.min(5,rim-2);d++){
-    mirror(cx-d,3+d,1);mirror(cx-d,5+d,5);
+   // Stepped corner wings lead into open lateral arrowheads and rosettes.
+   // No straight vertical side; the title is surrounded by angular islands.
+   const sr=Math.max(2,Math.min(w<100?3:6,Math.floor(h*.12),side-3));
+   const sx=Math.max(sr+3,Math.floor(side*.65));
+   diamond(sx,cy,sr,3);diamond(sx,cy,Math.max(1,sr-2),4);
+   cross(sx,cy,Math.max(1,sr-2),1);
+   if(sr>=3&&w>=100){
+    stroke([[sx-sr,cy],[sx-sr-2,cy-2],[sx-sr-2,cy-4]],2);
+    stroke([[sx+sr+2,cy-3],[sx+sr+4,cy],[sx+sr+2,cy+3]],5);
    }
-   const r=Math.min(w<100?3:5,Math.floor(h*.13),side-3);
-   for(let d=-r;d<=r;d++){
-    const q=r-Math.abs(d);mirror(3+q,cy+d,3);mirror(5+q,cy+d,4);
+   const wingY=Math.round((topY+cy)/2);
+   if(wingY-topY>=sr+3){
+    const rr=Math.min(sr,4);
+    stroke([[3,wingY-rr],[3+rr,wingY],[3,wingY+rr]],2);
+    stroke([[6,wingY-rr],[6+rr,wingY],[6,wingY+rr]],1);
+    stair(3,wingY-rr-2,Math.min(4,Math.max(2,rr)),1,3);
    }
    // Keep all newly born cells near woven strands, away from the typography.
    seed=[...pattern.values()];

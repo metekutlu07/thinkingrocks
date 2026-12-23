@@ -1,4 +1,4 @@
-import './journal-title-frame.js?v=2';
+import './journal-title-frame.js?v=3';
 import { installSoundscape, startSoundscape } from "/public-soundtrack.js?v=13";
 installSoundscape();
 document.addEventListener('public-access',()=>void startSoundscape());
