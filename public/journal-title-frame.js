@@ -40,89 +40,78 @@ class DiaryTitleFrame extends HTMLElement {
    w=nw;h=nh;step=s;canvas.width=w;canvas.height=h;
    world=new LithicLife(w,h,{mode:'weave',landscape:true,regenerate:false,symmetry:false}).reset({empty:true});
    cells=new Uint8Array(w*h);const pattern=new Map();
-   const cx=Math.floor((w-1)/2),cy=Math.floor((h-1)/2),side=Math.min(11,Math.floor(w*.12)),rim=Math.min(10,Math.floor(h*.22));
-   const put=(x,y,c)=>{if(x>0&&x<w-1&&y>0&&y<h-1){pattern.set(y*w+x,[x,y,c]);}};
-   // Mirror each small bead across the long and short axes.
+   const cx=Math.floor((w-1)/2),cy=Math.floor((h-1)/2);
+   const rx=cx-3,ry=cy-3,compact=w<110;
+   // The reference informs the stepped geometry, not an imitation of a
+   // particular beadwork design. Preserve the journal's own mineral palette.
+   const clearBoxes=[...this.querySelectorAll('h2,p')].map(el=>{
+    const q=el.getBoundingClientRect(),pad=compact?5:12;
+    return {l:(q.left-a.left-ox-pad)/s,r:(q.right-a.left-ox+pad)/s,t:(q.top-a.top-oy-pad)/s,b:(q.bottom-a.top-oy+pad)/s};
+   });
+   const clear=(x,y)=>clearBoxes.some(q=>x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b);
+   const put=(x,y,c)=>{if(x>0&&x<w-1&&y>0&&y<h-1&&!clear(x,y))pattern.set(y*w+x,[x,y,c]);};
    const mirror=(x,y,c)=>{put(x,y,c);put(w-1-x,y,c);put(x,h-1-y,c);put(w-1-x,h-1-y,c)};
-   // A woven silhouette without a continuous rectangular contour. The
-   // central crown, angled wings and staggered motifs are the outline.
-   const band=Math.min(18,Math.max(7,Math.floor(h*.24)));
-   const r=Math.max(2,Math.min(w<100?4:7,Math.floor((band-4)/2)));
-   const topY=Math.max(r+2,Math.floor(band*.53));
-   const stroke=(points,c)=>{
+   // All points are expressed outward from the central opening. The silhouette
+   // has a tall crown, deep valleys, two angular wings and a single pointed tip
+   // at either end. Neither horizontal nor vertical rails enclose the title.
+   const p=(u,v)=>[cx-Math.round(rx*u),cy-Math.round(ry*v)];
+   const stroke=(points,c,thickness=1)=>{
     for(let i=1;i<points.length;i++){
      const [a,b]=points[i-1],[u,v]=points[i],n=Math.max(Math.abs(u-a),Math.abs(v-b));
-     for(let j=0;j<=n;j++)mirror(Math.round(a+(u-a)*j/Math.max(1,n)),Math.round(b+(v-b)*j/Math.max(1,n)),c);
-    }
-   };
-   const diamond=(x,y,n,c)=>stroke([[x,y-n],[x+n,y],[x,y+n],[x-n,y],[x,y-n]],c);
-   const cross=(x,y,n,c)=>{
-    stroke([[x-n,y],[x+n,y]],c);stroke([[x,y-n],[x,y+n]],c);
-   };
-   const stair=(x,y,n,dir,c)=>{
-    const points=[[x,y]];
-    for(let i=1;i<=n;i++){points.push([x+i*dir,y-i+1],[x+i*dir,y-i])}
-    stroke(points,c);
-   };
-   // Double crown: the central diamond extends outward and inward in
-   // angular rays, with smaller diagonal arms at either shoulder.
-   const cr=Math.min(r+2,topY-2);
-   diamond(cx,topY,cr,2);diamond(cx,topY,Math.max(1,cr-3),1);
-   cross(cx,topY,Math.max(1,cr-2),4);
-   stroke([[cx-cr-2,topY],[cx-cr-5,topY-3],[cx-cr-5,topY-5]],5);
-   if(cr>=4)stroke([[cx-cr,topY+2],[cx-cr-3,topY+5],[cx-cr-5,topY+5]],3);
-   // Alternate diamonds, cross-centred squares and nested arrowheads.
-   // Their varied heights produce the stepped, serrated outer silhouette.
-   const first=Math.max(r+4,Math.min(side+5,Math.round(w*.075)));
-   const last=cx-cr-9;
-   const count=last>=first?Math.max(1,Math.floor((last-first)/(r*2+9))+1):0;
-   for(let i=0;i<count;i++){
-    const x=Math.round(count===1?(first+last)/2:first+(last-first)*i/(count-1));
-    const y=topY+(i%2===0?0:Math.min(3,Math.max(0,band-topY-r-1)));
-    const kind=i%3,accent=[3,5,6][kind];
-    if(kind===0){
-     diamond(x,y,r,accent);if(r>=4)diamond(x,y,r-2,1);cross(x,y,Math.max(1,r-3),4);
-     for(const d of [-1,1]){stroke([[x+d*r,y],[x+d*(r+3),y-3],[x+d*(r+3),y-5]],2)}
-    }else if(kind===1){
-     const q=Math.max(2,r-1);
-     stroke([[x-q,y-q],[x+q,y-q],[x+q,y+q],[x-q,y+q],[x-q,y-q]],accent);
-     cross(x,y,q+2,1);
-     for(const d of [-1,1]){mirror(x+d*(q+1),y-q-1,4);mirror(x+d*(q+1),y+q+1,4)}
-    }else{
-     for(let j=0;j<2;j++)stroke([[x-r,y+j*3],[x,y-r+j*3],[x+r,y+j*3]],j?4:accent);
-     stroke([[x-r+1,y+3],[x,y+r],[x+r-1,y+3]],2);mirror(x,y,1);
-    }
-    // Small sawtooth connections, not a continuous horizontal rule.
-    if(i<count-1){
-     const next=Math.round(first+(last-first)*(i+1)/(count-1)), gap=next-x;
-     if(gap>2*r+4){
-      const m=Math.round((x+next)/2);
-      stroke([[x+r+2,topY],[m,topY-3],[next-r-2,topY]],2);
-      mirror(m,topY-5,1);
+     for(let j=0;j<=n;j++){
+      const x=Math.round(a+(u-a)*j/Math.max(1,n)),y=Math.round(b+(v-b)*j/Math.max(1,n));
+      mirror(x,y,c);
+      if(thickness>1)mirror(x+(Math.abs(u-a)<Math.abs(v-b)?1:0),y+(Math.abs(u-a)>=Math.abs(v-b)?1:0),c);
      }
     }
+   };
+   const contour=(points,c,thickness=1)=>stroke(points.map(([u,v])=>p(u,v)),c,thickness);
+   const outline=compact?[[0,1],[.12,.78],[.22,.62],[.39,.88],[.50,.65],[.63,.78],[.76,.50],[.98,0]]:[[0,1],[.12,.72],[.23,.51],[.40,.86],[.53,.48],[.64,.70],[.77,.35],[.99,0]];
+   // Three staggered ribbons, each jagged, with ample negative space at the
+   // peaks. The outer wedge points horizontally instead of ending in a wall.
+   contour(outline,2,2);
+   contour(outline.map(([x,y])=>[x*.965,y*.88]),1,2);
+   contour(outline.map(([x,y])=>[x*.925,y*.72]),3,2);
+   // Independent feather-like points extending from the crown and shoulders.
+   contour([[.035,.85],[.10,.97],[.17,.77]],4,2);
+   contour([[.25,.56],[.31,.76],[.36,.91]],5,2);
+   contour([[.43,.79],[.48,.93],[.57,.69]],6,2);
+   contour([[.67,.62],[.70,.80],[.81,.50]],4,2);
+   // Chevron-filled arrowheads at the long ends; each successive layer is
+   // shorter and narrower. This makes the end genuinely triangular.
+   for(let j=0;j<3;j++){
+    const end=.99-j*.067,shoulder=.83-j*.075,spread=(compact?.22:.18)+j*.012;
+    contour([[shoulder,spread],[end,0]],[1,4,3][j],2);
    }
-   // Stepped corner wings lead into open lateral arrowheads and rosettes.
-   // No straight vertical side; the title is surrounded by angular islands.
-   const sr=Math.max(2,Math.min(w<100?3:6,Math.floor(h*.12),side-3));
-   const sx=Math.max(sr+3,Math.floor(side*.65));
-   diamond(sx,cy,sr,3);diamond(sx,cy,Math.max(1,sr-2),4);
-   cross(sx,cy,Math.max(1,sr-2),1);
-   if(sr>=3&&w>=100){
-    stroke([[sx-sr,cy],[sx-sr-2,cy-2],[sx-sr-2,cy-4]],2);
-    stroke([[sx+sr+2,cy-3],[sx+sr+4,cy],[sx+sr+2,cy+3]],5);
-   }
-   const wingY=Math.round((topY+cy)/2);
-   if(wingY-topY>=sr+3){
-    const rr=Math.min(sr,4);
-    stroke([[3,wingY-rr],[3+rr,wingY],[3,wingY+rr]],2);
-    stroke([[6,wingY-rr],[6+rr,wingY],[6,wingY+rr]],1);
-    stair(3,wingY-rr-2,Math.min(4,Math.max(2,rr)),1,3);
+   const diamond=(x,y,r,c)=>{
+    stroke([[x,y-r],[x+r,y],[x,y+r],[x-r,y],[x,y-r]],c,2);
+   };
+   const cross=(x,y,r,c)=>{
+    stroke([[x-r,y],[x+r,y]],c,2);stroke([[x,y-r],[x,y+r]],c,2);
+   };
+   const tile=(u,v,r,accent)=>{
+    const [x,y]=p(u,v);
+    diamond(x,y,r,accent);
+    if(r>4)diamond(x,y,r-3,1);
+    cross(x,y,Math.max(1,r-3),4);
+   };
+   const r=Math.max(2,Math.min(compact?4:8,Math.floor(ry*.14),Math.floor(rx*.07)));
+   tile(.40,compact?.64:.64,r,5);
+   tile(.64,compact?.54:.49,Math.max(2,r-2),6);
+   // Central four-pointed rosette echoes the large reference motif. The apex
+   // is connected by stepped horns, not a row of little squares.
+   const [qx,qy]=p(0,.76),q=Math.max(3,Math.min(compact?5:10,Math.floor(ry*.18)));
+   diamond(qx,qy,q,4);diamond(qx,qy,Math.max(1,q-3),5);
+   cross(qx,qy,Math.max(1,q-3),1);
+   stroke([[qx-q,qy],[qx-q-3,qy-3],[qx-q-6,qy-3],[qx-q-6,qy-7]],3,2);
+   // A scattering of detached mineral beads emphasizes the jagged silhouette.
+   for(const [u,v,c] of [[.19,.88,1],[.22,.79,4],[.32,.93,3],[.58,.85,5],[.74,.65,1],[.84,.39,6]]){
+    const [x,y]=p(u,v);mirror(x,y,c);mirror(x-1,y,c);if(!compact)mirror(x,y+1,c);
    }
    // Keep all newly born cells near woven strands, away from the typography.
    seed=[...pattern.values()];
    for(const [x,y] of seed)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-    const xx=x+dx,yy=y+dy;if(xx>=0&&xx<w&&yy>=0&&yy<h)cells[yy*w+xx]=1;
+    const xx=x+dx,yy=y+dy;if(xx>=0&&xx<w&&yy>=0&&yy<h&&!clear(xx,yy))cells[yy*w+xx]=1;
    }
    sow(true);paint();
   };
