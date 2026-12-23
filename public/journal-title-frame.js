@@ -8,22 +8,25 @@ class DiaryTitleFrame extends HTMLElement {
   if(this.cleanup)return;
   const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');this.prepend(canvas);
   const ctx=canvas.getContext('2d'),root=this.closest('#research'),motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const colors=['','#cfd9ef','#aa7bee','#64d8d1','#f4bd86','#e5a5cc','#779fe5'];
+  const colors=['','#f0e5cf','#a893e5','#5bcfc5','#e7b970','#a893e5','#5bcfc5'];
   let world,seed=[],cells,step,w,h,timer,visible=false,raf;
   const paint=()=>{
    if(!world)return;ctx.clearRect(0,0,w,h);
    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=y*w+x,v=world.cells[i];if(!v||!cells[i])continue;
-    ctx.globalAlpha=world.hold[i]>=world.generation?1:.66;ctx.fillStyle=colors[v];ctx.fillRect(x,y,1,1);
+    ctx.globalAlpha=world.hold[i]>=world.generation?1:.52;ctx.fillStyle=colors[v];ctx.fillRect(x,y,1,1);
    }
    ctx.globalAlpha=1;
   };
   const sow=(initial=false)=>{
-   for(const [x,y,v] of seed){
-    const phase=Math.floor(Math.abs(x-(w-1)/2)/3)%7;
-    const delay=initial?0:phase;
-    if(delay)world.pending.push({at:world.generation+delay,x,y,v,until:world.generation+delay+16});
-    else world.put(x,y,v,world.generation+16);
+   for(const [x,y,v,anchor] of seed){
+    const phase=Math.floor(Math.abs(x-(w-1)/2)/5)%7;
+    const delay=initial||anchor?0:phase;
+    // The geometric core holds its shape. Only the surrounding beads are
+    // periodically released into Conway evolution.
+    const hold=anchor?48:10;
+    if(delay)world.pending.push({at:world.generation+delay,x,y,v,until:world.generation+delay+hold});
+    else world.put(x,y,v,world.generation+hold);
    }
   };
   const resize=()=>{
@@ -42,82 +45,96 @@ class DiaryTitleFrame extends HTMLElement {
    cells=new Uint8Array(w*h);const pattern=new Map();
    const cx=Math.floor((w-1)/2),cy=Math.floor((h-1)/2);
    const rx=cx-3,ry=cy-3,compact=w<110;
-   // The reference informs the stepped geometry, not an imitation of a
-   // particular beadwork design. Preserve the journal's own mineral palette.
-   const clearBoxes=[...this.querySelectorAll('h2,p')].map(el=>{
-    const q=el.getBoundingClientRect(),pad=compact?5:12;
-    return {l:(q.left-a.left-ox-pad)/s,r:(q.right-a.left-ox+pad)/s,t:(q.top-a.top-oy-pad)/s,b:(q.bottom-a.top-oy+pad)/s};
-   });
-   const clear=(x,y)=>clearBoxes.some(q=>x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b);
-   const put=(x,y,c)=>{if(x>0&&x<w-1&&y>0&&y<h-1&&!clear(x,y))pattern.set(y*w+x,[x,y,c]);};
-   const mirror=(x,y,c)=>{put(x,y,c);put(w-1-x,y,c);put(x,h-1-y,c);put(w-1-x,h-1-y,c)};
-   // All points are expressed outward from the central opening. The silhouette
-   // has a tall crown, deep valleys, two angular wings and a single pointed tip
-   // at either end. Neither horizontal nor vertical rails enclose the title.
+   // An open, original woven figure. The centre is left empty by the design,
+   // not clipped to the bounds of the title or subtitle.
+   const put=(x,y,c,anchor=true)=>{
+    if(x>0&&x<w-1&&y>0&&y<h-1)pattern.set(y*w+x,[x,y,c,anchor]);
+   };
+   const mirror=(x,y,c,anchor=true)=>{
+    put(x,y,c,anchor);put(w-1-x,y,c,anchor);put(x,h-1-y,c,anchor);put(w-1-x,h-1-y,c,anchor);
+   };
    const p=(u,v)=>[cx-Math.round(rx*u),cy-Math.round(ry*v)];
-   const stroke=(points,c,thickness=1)=>{
+   const stroke=(points,c,thickness=1,anchor=true)=>{
     for(let i=1;i<points.length;i++){
      const [a,b]=points[i-1],[u,v]=points[i],n=Math.max(Math.abs(u-a),Math.abs(v-b));
      for(let j=0;j<=n;j++){
       const x=Math.round(a+(u-a)*j/Math.max(1,n)),y=Math.round(b+(v-b)*j/Math.max(1,n));
-      mirror(x,y,c);
-      if(thickness>1)mirror(x+(Math.abs(u-a)<Math.abs(v-b)?1:0),y+(Math.abs(u-a)>=Math.abs(v-b)?1:0),c);
+      mirror(x,y,c,anchor);
+      for(let d=1;d<thickness;d++)mirror(x+(Math.abs(u-a)<Math.abs(v-b)?d:0),y+(Math.abs(u-a)>=Math.abs(v-b)?d:0),c,anchor&&d<thickness-1);
      }
     }
    };
-   const contour=(points,c,thickness=1)=>stroke(points.map(([u,v])=>p(u,v)),c,thickness);
-   const outline=compact?[[0,1],[.12,.78],[.22,.62],[.39,.88],[.50,.65],[.63,.78],[.76,.50],[.98,0]]:[[0,1],[.12,.72],[.23,.51],[.40,.86],[.53,.48],[.64,.70],[.77,.35],[.99,0]];
-   // Three staggered ribbons, each jagged, with ample negative space at the
-   // peaks. The outer wedge points horizontally instead of ending in a wall.
-   contour(outline,2,2);
-   contour(outline.map(([x,y])=>[x*.965,y*.88]),1,2);
-   contour(outline.map(([x,y])=>[x*.925,y*.72]),3,2);
-   // Independent feather-like points extending from the crown and shoulders.
-   contour([[.035,.85],[.10,.97],[.17,.77]],4,2);
-   contour([[.25,.56],[.31,.76],[.36,.91]],5,2);
-   contour([[.43,.79],[.48,.93],[.57,.69]],6,2);
-   contour([[.67,.62],[.70,.80],[.81,.50]],4,2);
-   // Chevron-filled arrowheads at the long ends; each successive layer is
-   // shorter and narrower. This makes the end genuinely triangular.
-   for(let j=0;j<3;j++){
-    const end=.99-j*.067,shoulder=.83-j*.075,spread=(compact?.22:.18)+j*.012;
-    contour([[shoulder,spread],[end,0]],[1,4,3][j],2);
+   const contour=(points,c,thickness=1,anchor=true)=>stroke(points.map(([u,v])=>p(u,v)),c,thickness,anchor);
+   // One coherent stepped ribbon, not rows of parallel diagonals. Broad
+   // orthogonal shoulders are linked by short diagonal transitions.
+   const outline=compact?[[.09,.77],[.18,.77],[.18,.66],[.28,.66],[.39,.84],[.50,.84],[.50,.68],[.64,.68],[.64,.58],[.76,.58],[.98,0]]:[[.09,.78],[.16,.78],[.16,.65],[.23,.65],[.23,.52],[.29,.52],[.40,.77],[.47,.77],[.47,.61],[.55,.61],[.55,.48],[.61,.48],[.68,.64],[.73,.64],[.73,.47],[.79,.47],[.99,0]];
+   contour(outline,3,compact?2:3);
+   // Alternating inset bands built of orthogonal stair steps, rather than
+   // a second outline tracking the whole silhouette.
+   if(!compact){
+    contour([[.16,.86],[.20,.86],[.20,.73],[.25,.73],[.25,.60],[.30,.60]],1,2);
+    contour([[.39,.83],[.51,.83],[.51,.68],[.59,.68],[.59,.56]],1,2);
+    contour([[.68,.73],[.77,.73],[.77,.55]],2,2);
    }
-   const diamond=(x,y,r,c)=>{
-    stroke([[x,y-r],[x+r,y],[x,y+r],[x-r,y],[x,y-r]],c,2);
-   };
-   const cross=(x,y,r,c)=>{
-    stroke([[x-r,y],[x+r,y]],c,2);stroke([[x,y-r],[x,y+r]],c,2);
-   };
-   const tile=(u,v,r,accent)=>{
-    const [x,y]=p(u,v);
-    diamond(x,y,r,accent);
-    if(r>4)diamond(x,y,r-3,1);
-    cross(x,y,Math.max(1,r-3),4);
-   };
-   const r=Math.max(2,Math.min(compact?4:8,Math.floor(ry*.14),Math.floor(rx*.07)));
-   tile(.40,compact?.64:.64,r,5);
-   tile(.64,compact?.54:.49,Math.max(2,r-2),6);
-   // Central four-pointed rosette echoes the large reference motif. The apex
-   // is connected by stepped horns, not a row of little squares.
-   const [qx,qy]=p(0,.76),q=Math.max(3,Math.min(compact?5:10,Math.floor(ry*.18)));
-   diamond(qx,qy,q,4);diamond(qx,qy,Math.max(1,q-3),5);
-   cross(qx,qy,Math.max(1,q-3),1);
-   stroke([[qx-q,qy],[qx-q-3,qy-3],[qx-q-6,qy-3],[qx-q-6,qy-7]],3,2);
-   // A scattering of detached mineral beads emphasizes the jagged silhouette.
-   for(const [u,v,c] of [[.19,.88,1],[.22,.79,4],[.32,.93,3],[.58,.85,5],[.74,.65,1],[.84,.39,6]]){
-    const [x,y]=p(u,v);mirror(x,y,c);mirror(x-1,y,c);if(!compact)mirror(x,y+1,c);
+   // The four key ornaments: two stepped cross medallions and the two
+   // arrow-shaped terminals. Each has a solid coloured core.
+   const [qx,qy]=p(0,compact?.77:.75);
+   const r=Math.max(3,Math.min(compact?6:14,Math.floor(ry*.20),Math.floor(rx*.12)));
+   const bar=Math.max(1,Math.floor(r*.24)),inner=Math.max(2,Math.floor(r*.54));
+   const inside=(x,y)=>Math.abs(x)+Math.abs(y)<=Math.floor(r*.87)|| (Math.abs(x)<=bar&&Math.abs(y)<=r)||(Math.abs(y)<=bar&&Math.abs(x)<=r)|| (Math.abs(x)<=bar+1&&Math.abs(y)<=r-2)||(Math.abs(y)<=bar+1&&Math.abs(x)<=r-2);
+   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+    if(!inside(dx,dy))continue;
+    const a=Math.abs(dx),b=Math.abs(dy),d=a+b;
+    const edge=!inside(dx-1,dy)||!inside(dx+1,dy)||!inside(dx,dy-1)||!inside(dx,dy+1);
+    let color=edge?3:2;
+    if(d<=inner)color=d===inner?1:2;
+    if((a<=Math.max(0,bar-1)&&b<=inner-1)||(b<=Math.max(0,bar-1)&&a<=inner-1))color=1;
+    if(d<=1)color=4;
+    mirror(qx+dx,qy+dy,color,!edge||d%3!==0);
    }
-   // Keep all newly born cells near woven strands, away from the typography.
+   // A stepped extension at the crown attaches the medallion to the band.
+   if(!compact){
+    const e=Math.round(r*.75);
+    stroke([[qx-r,qy],[qx-r-4,qy],[qx-r-4,qy-e],[qx-r-8,qy-e]],1,2);
+    stroke([[qx-r-2,qy+4],[qx-r-7,qy+4],[qx-r-7,qy+e]],2,2);
+   }
+   // Solid arrowhead points. Three colour zones read as interlocking
+   // triangles, with actual horizontal shafts and vertical stepped notches.
+   const [tx,ty]=p(.99,0);
+   const length=Math.max(5,Math.min(compact?6:24,Math.round(rx*.17)));
+   const height=Math.max(4,Math.min(compact?8:17,Math.round(ry*.29)));
+   for(let i=0;i<=length;i++){
+    const hh=Math.floor(i*height/length);
+    for(let j=0;j<=hh;j++){
+     const d=hh-j;
+     // Leave a small stepped notch at the base, like the opening of a chevron.
+     if(i>length*.60&&j<Math.floor((i-length*.60)*height/length))continue;
+     const c=d<=1?1:d<=Math.max(2,Math.floor(height*.23))?3:2;
+     mirror(tx+i,ty-j,c,d>0||i%3!==0);
+    }
+   }
+   const back=tx+length;
+   stroke([[back-2,ty],[back+Math.max(2,Math.floor(length*.24)),ty]],4,2);
+   // Restrained repeated stepped crosses at the shoulders, built as small
+   // solid beads rather than independent ornamental outlines.
+   const [sx,sy]=p(compact?.40:.40,compact?.75:.70);
+   const q=Math.max(2,Math.min(compact?3:5,Math.floor(r*.44)));
+   for(let v=-q;v<=q;v++)for(let u=-q;u<=q;u++){
+    if(Math.abs(u)+Math.abs(v)>q&&Math.abs(u)>1&&Math.abs(v)>1)continue;
+    const c=(Math.abs(u)<=1||Math.abs(v)<=1)?1:2;mirror(sx+u,sy+v,c,Math.abs(u)+Math.abs(v)<q+1);
+   }
+   mirror(sx,sy,4);
+   // Life can develop along the edges, but the centre remains empty naturally
+   // because no seeds or neighbouring cells occur in the reading field.
    seed=[...pattern.values()];
-   for(const [x,y] of seed)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-    const xx=x+dx,yy=y+dy;if(xx>=0&&xx<w&&yy>=0&&yy<h&&!clear(xx,yy))cells[yy*w+xx]=1;
+   for(const [x,y] of seed)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const xx=x+dx,yy=y+dy;if(xx>=0&&xx<w&&yy>=0&&yy<h)cells[yy*w+xx]=1;
    }
    sow(true);paint();
   };
   const schedule=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(resize)};
-  const tick=()=>{if(!world)return;world.step({seed:false});if(world.generation%22===0)sow();paint()};
-  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden&&!root?.classList.contains('tr-diary-transitioning'))timer=setInterval(tick,125);else if(motion.matches&&world){world.reset({empty:true});sow(true);paint()}};
+  const tick=()=>{if(!world)return;world.step({seed:false});if(world.generation%30===0)sow();paint()};
+  const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden&&!root?.classList.contains('tr-diary-transitioning'))timer=setInterval(tick,165);else if(motion.matches&&world){world.reset({empty:true});sow(true);paint()}};
   const observer=new ResizeObserver(schedule);observer.observe(this);if(root)observer.observe(root);
   const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});io.observe(this);
   document.addEventListener('visibilitychange',sync);document.addEventListener('tr-diary-motion-change',sync);motion.addEventListener('change',sync);window.addEventListener('diarylayoutchange',schedule);document.fonts?.ready.then(schedule);schedule();
