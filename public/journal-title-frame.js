@@ -26,7 +26,7 @@ class DiaryTitleFrame extends HTMLElement {
     else world.put(x,y,v,world.generation+16);
    }
   };
-  function resize(){
+  const resize=()=>{
    if(!root||!canvas.isConnected||!this.clientWidth||!this.clientHeight)return;
    const s=parseFloat(getComputedStyle(root).getPropertyValue('--diary-grid'))||5;
    // Keep cells aligned with the same lattice as the thumbnails.
@@ -76,7 +76,7 @@ class DiaryTitleFrame extends HTMLElement {
     const xx=x+dx,yy=y+dy;if(xx>=0&&xx<w&&yy>=0&&yy<h)cells[yy*w+xx]=1;
    }
    sow(true);paint();
-  }
+  };
   const schedule=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(resize)};
   const tick=()=>{if(!world)return;world.step({seed:false});if(world.generation%22===0)sow();paint()};
   const sync=()=>{clearInterval(timer);if(visible&&!motion.matches&&!document.hidden&&!root?.classList.contains('tr-diary-transitioning'))timer=setInterval(tick,125);else if(motion.matches&&world){world.reset({empty:true});sow(true);paint()}};
